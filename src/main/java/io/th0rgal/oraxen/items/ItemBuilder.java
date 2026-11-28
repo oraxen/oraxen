@@ -4,8 +4,6 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
-import io.papermc.paper.registry.RegistryAccess;
-import io.papermc.paper.registry.RegistryKey;
 import com.jeff_media.morepersistentdatatypes.DataType;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.OraxenItems;
@@ -14,6 +12,7 @@ import io.th0rgal.oraxen.compatibilities.provided.mmoitems.WrappedMMOItem;
 import io.th0rgal.oraxen.compatibilities.provided.mythiccrucible.WrappedCrucibleItem;
 import io.th0rgal.oraxen.configs.Message;
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.nms.NMSHandler;
 import io.th0rgal.oraxen.nms.NMSHandlers;
 import io.th0rgal.oraxen.utils.*;
 import io.th0rgal.oraxen.utils.logs.Logs;
@@ -106,8 +105,6 @@ public class ItemBuilder {
     @Nullable
     private FoodComponent foodComponent;
     @Nullable
-    private Object consumableComponent;
-    @Nullable
     private ToolComponent toolComponent;
     @Nullable
     private Boolean enchantmentGlintOverride;
@@ -134,8 +131,6 @@ public class ItemBuilder {
 
     // 1.21.2+ properties
     @Nullable
-    private Object deathProtectionComponent;
-    @Nullable
     private EquippableComponent equippableComponent;
     @Nullable
     private Boolean isGlider;
@@ -156,8 +151,8 @@ public class ItemBuilder {
     @Nullable
     private Integer enchantable;
 
-    // Generic components storage using String keys
     private final Map<String, Object> genericComponents = new HashMap<>();
+    private final Set<String> unsetComponents = new HashSet<>();
 
     public ItemBuilder(final Material material) {
         this(new ItemStack(material));
@@ -590,15 +585,18 @@ public class ItemBuilder {
     }
 
     public boolean hasEquippableComponent() {
-        return VersionUtil.atOrAbove("1.21.2") && equippableComponent != null;
+        return VersionUtil.atOrAbove("1.21.2") && getEquippableComponent() != null;
     }
 
     @Nullable
     public EquippableComponent getEquippableComponent() {
+        if (isComponentUnset("equippable")) return null;
+        if (hasComponent("equippable")) return build().getItemMeta().getEquippable();
         return equippableComponent;
     }
 
     public ItemBuilder setEquippableComponent(@Nullable final EquippableComponent equippableComponent) {
+        genericComponents.remove("equippable");
         this.equippableComponent = equippableComponent;
         return this;
     }
@@ -618,30 +616,30 @@ public class ItemBuilder {
     }
 
     public boolean hasConsumableComponent() {
-        return VersionUtil.atOrAbove("1.21.2") && consumableComponent != null;
+        return hasComponent("consumable") && !isComponentUnset("consumable");
     }
 
     @Nullable
     public Object getConsumableComponent() {
-        return consumableComponent;
+        return hasConsumableComponent() ? getComponent("consumable") : null;
     }
 
     public <V> ItemBuilder setConsumableComponent(@Nullable V consumableComponent) {
-        this.consumableComponent = consumableComponent;
+        setComponent("consumable", consumableComponent);
         return this;
     }
 
     public boolean hasDeathProtectionComponent() {
-        return VersionUtil.atOrAbove("1.21.2") && deathProtectionComponent != null;
+        return hasComponent("death_protection") && !isComponentUnset("death_protection");
     }
 
     @Nullable
     public Object getDeathProtectionComponent() {
-        return deathProtectionComponent;
+        return hasDeathProtectionComponent() ? getComponent("death_protection") : null;
     }
 
     public <V> ItemBuilder setDeathProtectionComponent(@Nullable V deathProtectionComponent) {
-        this.deathProtectionComponent = deathProtectionComponent;
+        setComponent("death_protection", deathProtectionComponent);
         return this;
     }
 
@@ -914,8 +912,8 @@ public class ItemBuilder {
         clonedBuilder.enchantments.putAll(enchantments);
         clonedBuilder.persistentDataMap.putAll(persistentDataMap);
         clonedBuilder.genericComponents.putAll(genericComponents);
+        clonedBuilder.unsetComponents.addAll(unsetComponents);
         clonedBuilder.paintingVariant = paintingVariant;
-        clonedBuilder.deathProtectionComponent = deathProtectionComponent;
         clonedBuilder.attributeEntries.clear();
         clonedBuilder.attributeEntries.addAll(attributeEntries);
         if (legacyAttributeModifiers != null) {
@@ -930,7 +928,6 @@ public class ItemBuilder {
         clonedBuilder.pattern = pattern;
         clonedBuilder.patternColor = patternColor;
         clonedBuilder.foodComponent = foodComponent;
-        clonedBuilder.consumableComponent = consumableComponent;
         clonedBuilder.toolComponent = toolComponent;
         clonedBuilder.enchantmentGlintOverride = enchantmentGlintOverride;
         clonedBuilder.maxStackSize = maxStackSize;
@@ -979,11 +976,8 @@ public class ItemBuilder {
         applyAttributeModifiersComponent(itemStack);
         // Build into a local and publish once so concurrent readers never see
         // an intermediate stack.
-        ItemStack built = applyConsumableComponent(itemStack);
-        built = applyDeathProtectionComponent(built);
-        built = applyPaintingVariantComponent(built);
-        built = applyGenericComponents(built);
-        finalItemStack = built;
+        finalItemStack = genericComponents.isEmpty() && unsetComponents.isEmpty() ? itemStack
+                : NMSHandlers.getHandler().applyGenericComponents(itemStack, genericComponents, unsetComponents);
 
         return this;
     }
@@ -1035,7 +1029,7 @@ public class ItemBuilder {
     }
 
     private void applyProperties_1_21_2(ItemMeta itemMeta) {
-        if (hasEquippableComponent())
+        if (equippableComponent != null)
             itemMeta.setEquippable(equippableComponent);
         if (hasUseCooldownComponent())
             itemMeta.setUseCooldown(useCooldownComponent);
@@ -1172,56 +1166,6 @@ public class ItemBuilder {
         itemMeta.lore(lore != null ? loreLines : null);
     }
 
-    private ItemStack applyConsumableComponent(ItemStack itemStack) {
-        if (consumableComponent == null) return itemStack;
-        return NMSHandlers.getHandler().consumableComponent(itemStack, consumableComponent);
-    }
-
-    private ItemStack applyDeathProtectionComponent(ItemStack itemStack) {
-        if (deathProtectionComponent == null) return itemStack;
-        return NMSHandlers.getHandler().deathProtectionComponent(itemStack, deathProtectionComponent);
-    }
-
-    private ItemStack applyGenericComponents(ItemStack itemStack) {
-        if (genericComponents.isEmpty()) return itemStack;
-        return NMSHandlers.getHandler().applyGenericComponents(itemStack, genericComponents);
-    }
-
-    private ItemStack applyPaintingVariantComponent(ItemStack itemStack) {
-        if (paintingVariant == null) return itemStack;
-        if (!VersionUtil.atOrAbove("1.21.5")) return itemStack;
-
-        Key variantKey;
-        try {
-            variantKey = parsePaintingVariantKey(paintingVariant);
-        } catch (IllegalArgumentException exception) {
-            Logs.logWarning("Invalid painting_variant '" + paintingVariant + "'");
-            Logs.debug(exception);
-            return itemStack;
-        }
-
-        try {
-            Registry<Art> paintingRegistry = RegistryAccess.registryAccess()
-                    .getRegistry(RegistryKey.PAINTING_VARIANT);
-            Art painting = paintingRegistry.get(variantKey);
-            if (painting == null) {
-                Logs.logWarning("Unknown painting_variant '" + paintingVariant + "'");
-                return itemStack;
-            }
-            itemStack.setData(DataComponentTypes.PAINTING_VARIANT, painting);
-            return itemStack;
-        } catch (Exception exception) {
-            Logs.logWarning("Failed to set painting_variant '" + paintingVariant + "'");
-            Logs.debug(exception);
-            return itemStack;
-        }
-    }
-
-    private Key parsePaintingVariantKey(String value) {
-        String normalized = value.toLowerCase(Locale.ROOT);
-        return normalized.contains(":") ? Key.key(normalized) : Key.key("oraxen", normalized);
-    }
-
     public void save() {
         regen();
         OraxenItems.getMap().entrySet().stream().filter(entry -> entry.getValue().containsValue(this)).findFirst()
@@ -1239,7 +1183,7 @@ public class ItemBuilder {
                     if (!getItemFlags().isEmpty())
                         yamlConfiguration.set(itemId + ".ItemFlags",
                                 this.itemFlags.stream().map(ItemFlag::name).toList());
-                    if (hasEquippableComponent()) {
+                    if (this.equippableComponent != null && !isComponentUnset("equippable")) {
                         yamlConfiguration.set(itemId + ".components.equippable.slot",
                                 this.equippableComponent.getSlot().name());
                         if (this.equippableComponent.getModel() != null)
@@ -1321,8 +1265,7 @@ public class ItemBuilder {
 
     public ItemStack[] buildArray(final int amount) {
         final ItemStack built = build();
-        final int max = hasMaxStackSize() ? maxStackSize
-                : type != null ? type.getMaxStackSize() : itemStack.getType().getMaxStackSize();
+        final int max = built.getMaxStackSize();
         final int rest = max == amount ? amount : amount % max;
         final int iterations = amount > max ? (amount - rest) / max : 0;
         final ItemStack[] output = new ItemStack[iterations + (rest > 0 ? 1 : 0)];
@@ -1394,15 +1337,35 @@ public class ItemBuilder {
      * @param component The component object
      */
     public void setComponent(String type, Object component) {
-        genericComponents.put(type, component);
+        String key = NMSHandler.normalizeComponentKey(type);
+        if (component == null) genericComponents.remove(key);
+        else genericComponents.put(key, component);
+    }
+
+    public void unsetComponent(String type) {
+        String key = NMSHandler.normalizeComponentKey(type);
+        unsetComponents.add(key);
+        if (key.equals("max_stack_size")) setMaxStackSize(null);
+    }
+
+    public boolean isComponentUnset(String type) {
+        return unsetComponents.contains(NMSHandler.normalizeComponentKey(type));
+    }
+
+    Set<String> unsetComponents() {
+        return Collections.unmodifiableSet(unsetComponents);
     }
 
     public String getPaintingVariant() {
-        return paintingVariant;
+        return isComponentUnset("painting_variant") ? null : paintingVariant;
     }
 
     public void setPaintingVariant(String paintingVariant) {
         this.paintingVariant = paintingVariant;
+        if (VersionUtil.atOrAbove("1.21.5")) {
+            if (paintingVariant == null) setComponent("painting_variant", null);
+            else NMSHandlers.getHandler().setComponent(this, "painting_variant", ItemComponents.paintingVariantId(paintingVariant));
+        }
     }
 
     /**
@@ -1413,7 +1376,7 @@ public class ItemBuilder {
      */
     @SuppressWarnings("unchecked")
     public <T> T getComponent(String type) {
-        return (T) genericComponents.get(type);
+        return (T) genericComponents.get(NMSHandler.normalizeComponentKey(type));
     }
 
     /**
@@ -1423,7 +1386,7 @@ public class ItemBuilder {
      * @return true if the component exists
      */
     public boolean hasComponent(String type) {
-        return genericComponents.containsKey(type);
+        return genericComponents.containsKey(NMSHandler.normalizeComponentKey(type));
     }
 
 }

@@ -424,15 +424,12 @@ public final class RecipeIngredients {
             Class<?> valued = Class.forName("io.papermc.paper.datacomponent.DataComponentType$Valued");
             Method getData = ItemStack.class.getMethod("getData", valued);
             Object component = value;
-            if (value instanceof ConfigurationSection || value instanceof Map<?, ?>) {
-                MemoryConfiguration configuration = new MemoryConfiguration();
-                values(value).forEach(configuration::set);
-                component = configuration;
-            } else if (Set.of("damage", "max_damage", "max_stack_size", "repair_cost").contains(key.getKey())) {
+            if (Set.of("damage", "max_damage", "max_stack_size", "repair_cost").contains(key.getKey())) {
                 if (!(value instanceof Number number) || number.intValue() < 0 || number.doubleValue() != number.intValue())
                     throw new IllegalArgumentException("Component requires a nonnegative integer: " + name);
                 component = ((Number) value).intValue();
-            } else if (!key.getKey().equals("enchantment_glint_override") || !(value instanceof Boolean)) {
+            } else if (!(value instanceof ConfigurationSection || value instanceof Map<?, ?>)
+                    && (!key.getKey().equals("enchantment_glint_override") || !(value instanceof Boolean))) {
                 throw new IllegalArgumentException("Unsupported scalar component predicate: " + name);
             }
             if (NMSHandlers.getHandler() == null)

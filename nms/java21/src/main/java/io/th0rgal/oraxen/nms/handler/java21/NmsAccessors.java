@@ -12,10 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagNetworkSerialization;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.JukeboxSong;
-import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.phys.BlockHitResult;
 import org.bukkit.NamespacedKey;
@@ -147,16 +145,6 @@ final class NmsAccessors {
         return (Optional<DataComponentType<?>>) registryOptional.invoke(BuiltInRegistries.DATA_COMPONENT_TYPE, identifier(id));
     }
 
-    @SuppressWarnings("unchecked")
-    static Optional<MobEffect> mobEffect(String id) throws ReflectiveOperationException {
-        return (Optional<MobEffect>) registryOptional.invoke(BuiltInRegistries.MOB_EFFECT, identifier(id));
-    }
-
-    @SuppressWarnings("unchecked")
-    static Optional<SoundEvent> soundEvent(String id) throws ReflectiveOperationException {
-        return (Optional<SoundEvent>) registryOptional.invoke(BuiltInRegistries.SOUND_EVENT, identifier(id));
-    }
-
     static EntityType<?> entityType(String id) throws ReflectiveOperationException {
         return (EntityType<?>) registryValue.invoke(BuiltInRegistries.ENTITY_TYPE, identifier(id));
     }
@@ -179,10 +167,6 @@ final class NmsAccessors {
 
     static SlotDisplay stackDisplay(ItemStack item) {
         return new SlotDisplay.ItemStackSlotDisplay(CraftItemStack.asNMSCopy(item));
-    }
-
-    static TeleportRandomlyConsumeEffect teleportRandomlyEffect(float diameter, boolean directionalParticles) {
-        return new TeleportRandomlyConsumeEffect(diameter);
     }
 
     static ItemStack asBukkitCopy(net.minecraft.world.item.ItemStack nmsItem) {

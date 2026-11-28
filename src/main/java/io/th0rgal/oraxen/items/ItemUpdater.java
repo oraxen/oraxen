@@ -542,21 +542,10 @@ public class ItemUpdater implements Listener {
         ItemBuilder newItemBuilder = optionalBuilder.get();
         NMSHandler nmsHandler = NMSHandlers.getHandler();
 
-        ItemStack newItem = nmsHandler.copyItemNBTTags(oldItem, newItemBuilder.build());
+        ItemStack built = newItemBuilder.build();
+        ItemStack newItem = newItemBuilder.isComponentUnset("custom_data") ? built
+                : nmsHandler.copyItemNBTTags(oldItem, built);
         newItem.setAmount(oldItem.getAmount());
-        boolean clearDeathProtection = false;
-        Object deathProtectionComponent = null;
-        if (VersionUtil.atOrAbove("1.21.2")) {
-            if (newItemBuilder.hasDeathProtectionComponent()) {
-                deathProtectionComponent = Optional.ofNullable(nmsHandler.deathProtectionComponent(newItem))
-                        .orElseGet(newItemBuilder::getDeathProtectionComponent);
-            } else {
-                // Keep the material default (totems) and never copy a removed YAML component
-                // from the old stack.
-                deathProtectionComponent = nmsHandler.deathProtectionComponent(new ItemStack(newItem.getType()));
-                clearDeathProtection = deathProtectionComponent == null;
-            }
-        }
 
         ItemUtils.editItemMeta(newItem, itemMeta -> {
             ItemMeta oldMeta = oldItem.getItemMeta();
@@ -582,10 +571,12 @@ public class ItemUpdater implements Listener {
                     itemMeta.addEnchant(entry.getKey(), entry.getValue(), true);
             }
 
-            Integer cmd = CustomModelDataHelper.getCustomModelData(newMeta);
-            if (cmd == null)
-                cmd = CustomModelDataHelper.getCustomModelData(oldMeta);
-            CustomModelDataHelper.setCustomModelData(itemMeta, cmd);
+            if (!newItemBuilder.hasComponent("custom_model_data")) {
+                Integer cmd = CustomModelDataHelper.getCustomModelData(newMeta);
+                if (cmd == null)
+                    cmd = CustomModelDataHelper.getCustomModelData(oldMeta);
+                CustomModelDataHelper.setCustomModelData(itemMeta, cmd);
+            }
 
             // If OraxenItem has no lore, we should assume that 3rd-party plugin has added lore
             if (Settings.OVERRIDE_ITEM_LORE.toBool()) {
@@ -659,8 +650,9 @@ public class ItemUpdater implements Listener {
                 if (newMeta.hasUseRemainder()) itemMeta.setUseRemainder(newMeta.getUseRemainder());
                 else if (oldMeta.hasUseRemainder()) itemMeta.setUseRemainder(oldMeta.getUseRemainder());
 
-                if (newMeta.hasDamageResistant()) itemMeta.setDamageResistant(newMeta.getDamageResistant());
-                else if (oldMeta.hasDamageResistant()) itemMeta.setDamageResistant(oldMeta.getDamageResistant());
+                if (!newItemBuilder.isComponentUnset("damage_resistant")
+                        && !newMeta.hasDamageResistant() && oldMeta.hasDamageResistant())
+                    itemMeta.setDamageResistant(oldMeta.getDamageResistant());
 
                 if (newMeta.hasTooltipStyle()) itemMeta.setTooltipStyle(newMeta.getTooltipStyle());
                 else if (oldMeta.hasTooltipStyle()) itemMeta.setTooltipStyle(oldMeta.getTooltipStyle());
@@ -704,10 +696,8 @@ public class ItemUpdater implements Listener {
             else itemPdc.set(UNSTACKABLE_KEY, DataType.UUID, UUID.randomUUID());
         });
 
-        if (clearDeathProtection) return nmsHandler.removeDeathProtectionComponent(newItem);
-        return deathProtectionComponent != null
-                ? nmsHandler.deathProtectionComponent(newItem, deathProtectionComponent)
-                : newItem;
+        // Metadata transfer can restore components from the old stack or the base material.
+        return nmsHandler.applyGenericComponents(newItem, Map.of(), newItemBuilder.unsetComponents());
     }
 
 }

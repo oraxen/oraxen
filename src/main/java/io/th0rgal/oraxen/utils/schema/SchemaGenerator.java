@@ -589,6 +589,11 @@ public class SchemaGenerator {
     private static JsonObject generateComponents() {
         JsonObject components = new JsonObject();
 
+        addSimpleComponent(components, "unset_components", "array",
+                "Component IDs to remove, including defaults inherited from the material", "1.21.2+");
+        addSimpleComponent(components, "custom_data", "object",
+                "Custom item data merged with existing data without replacing Bukkit persistent data", "1.21.2+");
+
         // durability
         JsonObject durability = new JsonObject();
         durability.addProperty("type", "object");
@@ -686,6 +691,7 @@ public class SchemaGenerator {
         slotProp.addProperty("description", "Equipment slot this item can be equipped to");
         equipProps.add("slot", slotProp);
         addComponentProp(equipProps, "model", "string", "Model to use when equipped", null, null);
+        addComponentProp(equipProps, "asset_id", "string", "Equipment model ID (alias for model)", null, null);
         addComponentProp(equipProps, "equip_sound", "string", "Sound to play when equipped", null, null);
         addComponentProp(equipProps, "dispensable", "boolean", "Can be equipped by dispensers", null, true);
         addComponentProp(equipProps, "swappable", "boolean", "Can be swapped with other equipment", null, true);
@@ -718,6 +724,7 @@ public class SchemaGenerator {
         addComponentProp(cooldownProps, "seconds", "number", "Cooldown duration in seconds", 0, null);
         addComponentProp(cooldownProps, "group", "string", "Cooldown group (items in same group share cooldown)", null,
                 null);
+        addComponentProp(cooldownProps, "cooldown_group", "string", "Cooldown group ID (alias for group)", null, null);
         useCooldown.add("properties", cooldownProps);
         components.add("use_cooldown", useCooldown);
 
@@ -734,6 +741,8 @@ public class SchemaGenerator {
         addComponentProp(remainderProps, "mmoitems_type", "string", "MMOItems item type", null, null);
         addComponentProp(remainderProps, "ecoitem_id", "string", "EcoItems item ID", null, null);
         addComponentProp(remainderProps, "amount", "integer", "Amount of remainder items", 1, 1);
+        addComponentProp(remainderProps, "id", "string", "Vanilla item ID for remainder", null, null);
+        addComponentProp(remainderProps, "count", "integer", "Amount of vanilla remainder items", 1, 1);
         useRemainder.add("properties", remainderProps);
         components.add("use_remainder", useRemainder);
 
@@ -745,6 +754,7 @@ public class SchemaGenerator {
         JsonObject jukeboxProps = new JsonObject();
         addComponentProp(jukeboxProps, "show_in_tooltip", "boolean", "Show song in tooltip", null, true);
         addComponentProp(jukeboxProps, "song_key", "string", "Namespaced key of the song", null, null);
+        addComponentProp(jukeboxProps, "song", "string", "Namespaced key of the song (alias for song_key)", null, null);
         jukebox.add("properties", jukeboxProps);
         components.add("jukebox_playable", jukebox);
 

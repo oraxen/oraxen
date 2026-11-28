@@ -272,7 +272,8 @@ public final class ItemProperties {
     }
 
     private void applyItemModelComponent(ItemBuilder item) {
-        if (!oraxenMeta.hasPackInfos() || oraxenMeta.isExcludedFromItemModel() || item.hasItemModel()) return;
+        if (!oraxenMeta.hasPackInfos() || oraxenMeta.isExcludedFromItemModel()
+                || item.hasItemModel() || item.hasComponent("item_model")) return;
         item.setItemModel(new NamespacedKey(OraxenPlugin.get(), section.getName()));
     }
 

@@ -15,11 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagNetworkSerialization;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.JukeboxSong;
-import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.phys.BlockHitResult;
 import org.bukkit.NamespacedKey;
@@ -121,14 +119,6 @@ final class NmsAccessors {
         return BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(Identifier.parse(id));
     }
 
-    static Optional<MobEffect> mobEffect(String id) {
-        return BuiltInRegistries.MOB_EFFECT.getOptional(Identifier.parse(id));
-    }
-
-    static Optional<SoundEvent> soundEvent(String id) {
-        return BuiltInRegistries.SOUND_EVENT.getOptional(Identifier.parse(id));
-    }
-
     static EntityType<?> entityType(String id) {
         return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
     }
@@ -151,18 +141,6 @@ final class NmsAccessors {
 
     static SlotDisplay stackDisplay(ItemStack item) {
         return new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(CraftItemStack.asNMSCopy(item)));
-    }
-
-    static TeleportRandomlyConsumeEffect teleportRandomlyEffect(float diameter, boolean directionalParticles) {
-        if (is263OrAbove) {
-            try {
-                return TeleportRandomlyConsumeEffect.class.getConstructor(float.class, boolean.class)
-                        .newInstance(diameter, directionalParticles);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Failed to create 26.3 teleport effect", e);
-            }
-        }
-        return new TeleportRandomlyConsumeEffect(diameter);
     }
 
     static ItemStack asBukkitCopy(net.minecraft.world.item.ItemStack nmsItem) {
