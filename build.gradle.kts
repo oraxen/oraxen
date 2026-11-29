@@ -363,6 +363,10 @@ paper {
         description = "Allows the player to use the /oraxen command"
         default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.TRUE
     }
+    permissions.create("oraxen.protection.bypass") {
+        description = "Bypasses protection-plugin checks performed by Oraxen"
+        default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.FALSE
+    }
     permissions.create("oraxen.introduction") {
         description = "Allows the player to receive Oraxen's first-run introduction guide"
         default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.OP

@@ -1,5 +1,7 @@
 package io.th0rgal.oraxen.protection;
 
+import io.th0rgal.oraxen.utils.logs.Logs;
+import net.momirealms.antigrieflib.AntiGriefCompatibility;
 import net.momirealms.antigrieflib.Flag;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -9,12 +11,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.logging.Level;
-import io.th0rgal.oraxen.utils.logs.Logs;
 
 public final class AntiGriefLib {
 
+    private static final String bypassPermission = "oraxen.protection.bypass";
     private static @Nullable net.momirealms.antigrieflib.AntiGriefLib antiGriefLib;
-    private static boolean debug;
+    private static volatile boolean debug;
     private static boolean initFailed;
     private static boolean testFailureLogged;
 
@@ -24,7 +26,8 @@ public final class AntiGriefLib {
     public static void init(JavaPlugin plugin) {
         try {
             net.momirealms.antigrieflib.AntiGriefLib.Builder builder = net.momirealms.antigrieflib.AntiGriefLib.builder(plugin)
-                    .silentLogs(!debug);
+                    .silentLogs(!debug)
+                    .bypassPermission(bypassPermission);
 
             Plugin worldGuard = Bukkit.getPluginManager().getPlugin("WorldGuard");
             if (worldGuard != null && classExists("com.sk89q.worldguard.WorldGuard")) {
@@ -88,7 +91,20 @@ public final class AntiGriefLib {
         if (antiGriefLib == null) return !initFailed;
 
         try {
-            return antiGriefLib.test(player, flag, value);
+            if (!debug) return antiGriefLib.test(player, flag, value);
+
+            // Match the pinned AntiGriefLib check order so diagnostics never repeat a provider check.
+            String permission = antiGriefLib.bypassPermission();
+            if (permission != null && player.hasPermission(permission)) return true;
+
+            for (AntiGriefCompatibility provider : antiGriefLib.providers()) {
+                if (!provider.test(player, flag, value)) {
+                    antiGriefLib.plugin().getLogger().info(provider.id() + " denied " + flag
+                            + " for " + player.getName() + " at " + value);
+                    return false;
+                }
+            }
+            return true;
         } catch (Exception | LinkageError exception) {
             // Fail closed: never treat a broken protection integration as permission.
             if (!testFailureLogged) {
