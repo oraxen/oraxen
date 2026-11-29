@@ -163,7 +163,7 @@ public final class ItemComponents {
             if (consumable.get("animation") instanceof String animation)
                 consumable.put("animation", animation.toLowerCase(Locale.ROOT));
             // Resource-pack sounds do not need a registered sound event.
-            if (consumable.get("sound") instanceof String sound && !resourceId(sound).startsWith("minecraft:"))
+            if (consumable.get("sound") instanceof String sound)
                 consumable.put("sound", Map.of("sound_id", resourceId(sound)));
             translateEffects(consumable, "on_consume_effects");
         });
