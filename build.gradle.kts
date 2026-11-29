@@ -99,7 +99,7 @@ allprojects {
                 includeGroup("net.Indyuce") // MMOItems
             }
         }
-        maven("https://repo.codemc.org/repository/maven-public/") {
+        maven("https://repo.codemc.io/repository/maven-public/") {
             content { includeGroup("nl.rutgerkok") } // BlockLocker
         }
         maven("https://repo.codemc.io/repository/maven-releases/") {

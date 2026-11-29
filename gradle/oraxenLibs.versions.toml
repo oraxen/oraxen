@@ -54,7 +54,7 @@ libreforge = { module = "com.willfp:libreforge", version = "4.36.0" }
 score = { module = "com.github.Ssomar-Developement:SCore", version = "5.25.3.9" }
 
 # BlockLocker https://github.com/rutgerkok/BlockLocker
-# Repo: https://repo.codemc.org/repository/maven-public/
+# Repo: https://repo.codemc.io/repository/maven-public/
 blocklocker = { module = "nl.rutgerkok:blocklocker", version = "1.13-SNAPSHOT" }
 
 # Skript https://github.com/SkriptLang/Skript
