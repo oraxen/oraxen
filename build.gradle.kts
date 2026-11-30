@@ -333,7 +333,7 @@ paper {
         "CrateReloaded", "ItemBridge", "WorldEdit", "FastAsyncWorldEdit", "WorldGuard", "Towny",
         "Factions", "Lands", "PlotSquared", "NBTAPI", "ModelEngine", "ViaVersion", "ViaBackwards",
         "HuskClaims", "HuskTowns", "BentoBox", "Skript",
-        "ExecutableItems", "SCore", "EcoItems", "BlockLocker",
+        "ExecutableItems", "SCore", "BlockLocker",
         // Remaining protection plugins detected reflectively by the shaded AntiGriefLib
         // (net.momirealms:antigrieflib). Without a declared dependency their classes are
         // invisible to Oraxen's isolated Paper-plugin classloader, so the hook is silently
@@ -351,6 +351,14 @@ paper {
                 load = net.minecrell.pluginyml.paper.PaperPluginDescription.RelativeLoadOrder.BEFORE
                 joinClasspath = true
             }
+        }
+        // eco soft-depends on Oraxen, so forcing EcoItems (which depends on eco) to load
+        // first creates a load-order cycle. Oraxen reloads EcoItems-based items once
+        // EcoItems has registered them instead (see WrappedEcoItem).
+        register("EcoItems") {
+            required = false
+            load = net.minecrell.pluginyml.paper.PaperPluginDescription.RelativeLoadOrder.OMIT
+            joinClasspath = true
         }
         // Equivalent of the old plugin.yml loadbefore entry
         register("Realistic_World") {
