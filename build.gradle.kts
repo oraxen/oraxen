@@ -8,9 +8,9 @@ plugins {
     id("xyz.jpenilla.run-paper") version "2.3.1"
     id("net.minecrell.plugin-yml.paper") version "0.6.0" // Generates paper-plugin.yml
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.21" apply false
-    id("com.gradleup.shadow") version "9.4.1"
+    id("com.gradleup.shadow") version "9.6.1"
     id("maven-publish")
-    id("org.ajoberstar.grgit.service") version "5.2.0"
+    id("org.ajoberstar.grgit.service") version "5.3.3"
 }
 
 
@@ -151,10 +151,10 @@ dependencies {
     }
     testRuntimeOnly(oraxenLibs.aws.url.connection)
     testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.14.5")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation("org.mockito:mockito-core:5.11.0")
-    testImplementation("org.mockito:mockito-junit-jupiter:5.11.0")
+    testImplementation("org.mockito:mockito-core:5.25.0")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     testImplementation(oraxenLibs.blocklocker) {
         isTransitive = false
     }
@@ -172,7 +172,7 @@ dependencies {
     testImplementation("net.kyori:adventure-text-minimessage:4.18.0")
     testImplementation("net.kyori:adventure-text-serializer-legacy:4.18.0")
     testImplementation("com.google.guava:guava:33.0.0-jre")
-    testImplementation("com.google.code.gson:gson:2.14.0")
+    testImplementation("com.google.code.gson:gson:2.15.0")
 }
 
 
