@@ -36,8 +36,14 @@ public final class HostingProviderFactory {
     public static HostingProvider createHostingProvider(boolean allowSelfHost) {
         HostingProvider provider = switch (Settings.UPLOAD_TYPE.toString().toLowerCase(Locale.ROOT)) {
             case "polymath" -> new Polymath(Settings.POLYMATH_SERVER.toString());
-            case "s3" -> new S3(OraxenPlugin.get().getConfigsManager().getSettings()
-                    .getConfigurationSection("pack.upload.s3"));
+            case "s3" -> {
+                if (!isAwsSdkLoaded()) {
+                    Logs.logError("S3 pack hosting requires a server restart after enabling it, falling back to Polymath");
+                    yield new Polymath(Settings.POLYMATH_SERVER.toString());
+                }
+                yield new S3(OraxenPlugin.get().getConfigsManager().getSettings()
+                        .getConfigurationSection("pack.upload.s3"));
+            }
             case "lobfile" -> {
                 ConfigurationSection lobfileConfig = OraxenPlugin.get().getConfigsManager().getSettings()
                         .getConfigurationSection("pack.upload.lobfile");
@@ -66,6 +72,16 @@ public final class HostingProviderFactory {
             provider = new Polymath(Settings.POLYMATH_SERVER.toString());
         }
         return provider;
+    }
+
+    /** OraxenPluginLoader only downloads the AWS SDK when S3 hosting was configured at startup. */
+    private static boolean isAwsSdkLoaded() {
+        try {
+            Class.forName("software.amazon.awssdk.services.s3.S3Client", false, HostingProviderFactory.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
     }
 
     private static HostingProvider createExternalProvider() {
