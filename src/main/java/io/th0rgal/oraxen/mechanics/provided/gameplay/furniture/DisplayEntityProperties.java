@@ -9,6 +9,8 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
@@ -176,6 +178,10 @@ public class DisplayEntityProperties {
     }
 
     public boolean ensureSameDisplayProperties(@NotNull Entity entity) {
+        return ensureSameDisplayProperties(entity, null);
+    }
+
+    public boolean ensureSameDisplayProperties(@NotNull Entity entity, @Nullable Quaternionfc modelRotation) {
         if (!(entity instanceof ItemDisplay itemDisplay)) return false;
         itemDisplay.setItemDisplayTransform(displayTransform);
         itemDisplay.setBillboard(Objects.requireNonNullElse(trackingRotation, Display.Billboard.FIXED));
@@ -186,6 +192,7 @@ public class DisplayEntityProperties {
         itemDisplay.setInterpolationDuration(Objects.requireNonNullElse(interpolationDuration, 0));
         itemDisplay.setInterpolationDelay(Objects.requireNonNullElse(interpolationDelay, 0));
         Transformation transformation = itemDisplay.getTransformation();
+        if (modelRotation != null) transformation.getLeftRotation().set(modelRotation);
         float defaultScale = displayTransform == ItemDisplay.ItemDisplayTransform.FIXED ? 0.5f : 1f;
         transformation.getScale().set(Objects.requireNonNullElse(scale, new Vector3f(defaultScale)));
         transformation.getTranslation().set(Objects.requireNonNullElse(translation, new Vector3f(0,0,0)));

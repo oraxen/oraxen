@@ -220,6 +220,7 @@ public class FurnitureFactory extends MechanicFactory {
         return List.of(
                 MechanicConfigProperty.enumType("type", "Entity type for the furniture",
                         List.of("DISPLAY_ENTITY", "ITEM_FRAME", "GLOW_ITEM_FRAME", "ARMOR_STAND")),
+                MechanicConfigProperty.string("rotation", "Model rotation in degrees formatted 'X,Y,Z'; display entities and armor stands only"),
                 MechanicConfigProperty.integer("hardness", "Break hardness (higher = slower to break)", 1, 0),
                 MechanicConfigProperty.object("appearance", "Placed furniture appearance; uses the same options as pack", Map.of(
                         "model", MechanicConfigProperty.string("model", "Placed furniture model path"),

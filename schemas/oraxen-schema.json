@@ -8742,6 +8742,10 @@
         "beds": {
           "type": "array",
           "description": "List of spots where players lie down, formatted \u0027\u003cx\u003e,\u003cy\u003e,\u003cz\u003e [skip_night] [reset_phantoms] [night_only] [set_respawn]\u0027. The offset is where the head rests. The options default to true, true, true and false. Requires Minecraft 1.21.2 or newer"
+        },
+        "rotation": {
+          "type": "string",
+          "description": "Model rotation in degrees formatted \u0027X,Y,Z\u0027; display entities and armor stands only"
         }
       }
     },

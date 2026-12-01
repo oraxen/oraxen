@@ -43,10 +43,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.EulerAngle;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.*;
@@ -70,6 +72,7 @@ public class FurnitureMechanic extends Mechanic {
     public static final NamespacedKey EVOLUTION_KEY = new NamespacedKey(OraxenPlugin.get(), "evolution");
     public static final NamespacedKey STAGE_INDEX_KEY = new NamespacedKey(OraxenPlugin.get(), "stage_index");
     public static final NamespacedKey BARRIER_KEY = new NamespacedKey(OraxenPlugin.get(), "barriers");
+    private static final NamespacedKey MODEL_ROTATION_KEY = new NamespacedKey(OraxenPlugin.get(), "furniture_model_rotation");
 
     private final int hardness;
     private final boolean breakable;
@@ -94,6 +97,7 @@ public class FurnitureMechanic extends Mechanic {
     private float seatHeight;
     private final BlockEvents events;
     private FurnitureType furnitureType;
+    private final EulerAngle modelRotation;
     private final DisplayEntityProperties displayEntityProperties;
     private final FurnitureHitbox hitbox;
     private final List<FurnitureHitbox> hitboxes;
@@ -208,6 +212,16 @@ public class FurnitureMechanic extends Mechanic {
             Logs.logWarning("Allowed ones are: <gold>" + Arrays.stream(FurnitureType.values()).map(Enum::name).toList());
             Logs.logWarning("Setting type to ITEM_FRAME for furniture: <gold>" + getItemID());
             furnitureType = FurnitureType.ITEM_FRAME;
+        }
+
+        if (furnitureType == FurnitureType.ITEM_FRAME || furnitureType == FurnitureType.GLOW_ITEM_FRAME) {
+            if (section.contains("rotation"))
+                Logs.logWarning("Ignoring rotation for furniture <gold>" + getItemID() + "</gold>: item frames do not support model rotation.");
+            modelRotation = null;
+        } else {
+            Vector degrees = VectorUtils.readConfigVector(section, "rotation", false);
+            modelRotation = degrees == null ? null : new EulerAngle(Math.toRadians(degrees.getX()),
+                    Math.toRadians(degrees.getY()), Math.toRadians(degrees.getZ()));
         }
 
         boolean smallFromConfig = section.contains("small");
@@ -1071,6 +1085,7 @@ public class FurnitureMechanic extends Mechanic {
         // Set scale to .5 if FIXED aka ItemFrame to fix size. Also flip it 90 degrees on pitch
         boolean isFixed = properties.getDisplayTransform().equals(ItemDisplay.ItemDisplayTransform.FIXED);
         Transformation transform = itemDisplay.getTransformation();
+        transform.getLeftRotation().set(getDisplayModelRotation());
         if (properties.hasScale()) {
             transform.getScale().set(properties.getScale());
         } else transform.getScale().set(isFixed ? new Vector3f(0.5f, 0.5f, 0.5f) : new Vector3f(1f, 1f, 1f));
@@ -1124,6 +1139,7 @@ public class FurnitureMechanic extends Mechanic {
         armorStand.setCanPickupItems(false);
         armorStand.setCollidable(false);
         armorStand.setRotation(yaw, 0);
+        applyArmorStandModelRotation(armorStand);
         armorStand.addEquipmentLock(EquipmentSlot.HEAD, ArmorStand.LockType.ADDING_OR_CHANGING);
         armorStand.addEquipmentLock(EquipmentSlot.HAND, ArmorStand.LockType.ADDING_OR_CHANGING);
         armorStand.addEquipmentLock(EquipmentSlot.OFF_HAND, ArmorStand.LockType.ADDING_OR_CHANGING);
@@ -1132,6 +1148,35 @@ public class FurnitureMechanic extends Mechanic {
         armorStand.addEquipmentLock(EquipmentSlot.FEET, ArmorStand.LockType.ADDING_OR_CHANGING);
         var equipment = armorStand.getEquipment();
         if (equipment != null) equipment.setHelmet(item);
+    }
+
+    public Quaternionf getDisplayModelRotation() {
+        Quaternionf rotation = new Quaternionf();
+        if (modelRotation != null)
+            rotation.rotateXYZ((float) modelRotation.getX(), (float) modelRotation.getY(), (float) modelRotation.getZ());
+        return rotation;
+    }
+
+    public void syncModelRotation(Entity entity) {
+        if (entity instanceof ItemDisplay itemDisplay && furnitureType == FurnitureType.DISPLAY_ENTITY) {
+            Transformation transform = itemDisplay.getTransformation();
+            transform.getLeftRotation().set(getDisplayModelRotation());
+            itemDisplay.setTransformation(transform);
+        } else if (entity instanceof ArmorStand armorStand && furnitureType == FurnitureType.ARMOR_STAND) {
+            applyArmorStandModelRotation(armorStand);
+        }
+    }
+
+    private void applyArmorStandModelRotation(ArmorStand armorStand) {
+        PersistentDataContainer pdc = armorStand.getPersistentDataContainer();
+        if (modelRotation != null) {
+            armorStand.setHeadPose(modelRotation);
+            pdc.set(MODEL_ROTATION_KEY, PersistentDataType.BYTE, (byte) 1);
+        } else if (pdc.has(MODEL_ROTATION_KEY, PersistentDataType.BYTE)) {
+            // Only clear poses that were set by the furniture rotation option.
+            armorStand.setHeadPose(EulerAngle.ZERO);
+            pdc.remove(MODEL_ROTATION_KEY);
+        }
     }
 
     private void setBarrierHitbox(Entity entity, Location location, float yaw) {

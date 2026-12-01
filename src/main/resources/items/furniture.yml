@@ -55,6 +55,7 @@ chair:
   mechanics:
     furniture:
       type: DISPLAY_ENTITY
+      # rotation: 15,0,0 # Tilt just the model by 15 degrees around the X axis.
       hitboxes:
         - 0,0,0 1.0,2.0
       properties:
