@@ -899,13 +899,13 @@ public class ConfigsManager {
     }
 
     public void assignAllUsedModelDatas() {
-        migrateFurnitureBarriers();
+        migrateFurnitureConfigs();
         Map<Material, Map<Integer, String>> assignedModelDatas = new HashMap<>();
         for (File file : getItemFiles())
             assignUsedModelData(file, assignedModelDatas);
     }
 
-    private void migrateFurnitureBarriers() {
+    private void migrateFurnitureConfigs() {
         Map<File, YamlConfiguration> configurations = new LinkedHashMap<>();
         List<ConfigurationSection> items = new ArrayList<>();
         for (File file : getItemFiles()) {

@@ -19,7 +19,7 @@ public final class FurnitureConfigMigration {
 
     private FurnitureConfigMigration() {}
 
-    /** Migrate before templates are loaded, since the two legacy keys inherited independently. */
+    /** Migrate furniture settings that depend on the original template values before templates are loaded. */
     public static Set<ConfigurationSection> migrateBarriers(List<ConfigurationSection> items) {
         Set<ConfigurationSection> updated = new LinkedHashSet<>();
         Map<String, ConfigurationSection> templates = new HashMap<>();
@@ -27,10 +27,7 @@ public final class FurnitureConfigMigration {
             if (ItemMigrator.migrateUppercaseSections(item)) updated.add(item);
             ConfigurationSection furniture = OraxenYaml.getConfigurationSection(item, "mechanics.furniture");
             if (!item.isBoolean("template") || furniture == null) continue;
-            ConfigurationSection snapshot = new MemoryConfiguration();
-            snapshot.set("barrier", furniture.get("barrier"));
-            snapshot.set("barriers", furniture.get("barriers"));
-            templates.put(item.getName(), snapshot);
+            templates.put(item.getName(), furniture);
         }
 
         updated.addAll(migrateAppearances(items));
@@ -39,9 +36,30 @@ public final class FurnitureConfigMigration {
             ConfigurationSection furniture = OraxenYaml.getConfigurationSection(item, "mechanics.furniture");
             if (furniture == null) continue;
             ConfigurationSection template = templates.get(item.getString("template"));
+            if (migrateLegacyProperties(furniture, template == null ? null : template.getString("type")))
+                updated.add(item);
+        }
+
+        // Keep template maps intact until every child's partial overrides have been resolved.
+        templates.replaceAll((id, furniture) -> {
+            ConfigurationSection snapshot = new MemoryConfiguration();
+            OraxenYaml.copyConfigurationSection(furniture, snapshot);
+            return snapshot;
+        });
+
+        for (ConfigurationSection item : items) {
+            ConfigurationSection furniture = OraxenYaml.getConfigurationSection(item, "mechanics.furniture");
+            if (furniture == null) continue;
+            ConfigurationSection template = templates.get(item.getString("template"));
+            ConfigurationSection effective = furniture;
             if (template != null) {
-                if (migrateInheritedBarriers(furniture, template)) updated.add(item);
-            } else if (migrateBarriers(furniture)) updated.add(item);
+                effective = new MemoryConfiguration();
+                OraxenYaml.copyConfigurationSection(template, effective);
+                OraxenYaml.copyConfigurationSection(furniture, effective);
+            }
+            if (migrateVectors(furniture, effective)) updated.add(item);
+            if (template != null ? migrateInheritedBarriers(furniture, template) : migrateBarriers(furniture))
+                updated.add(item);
         }
         return updated;
     }
@@ -71,7 +89,7 @@ public final class FurnitureConfigMigration {
 
         boolean updated = false;
         updated |= migrateLegacyProperties(furniture, inheritedType);
-        updated |= migrateVectors(furniture);
+        updated |= migrateVectors(furniture, furniture);
         updated |= migrateHitbox(furniture);
         updated |= migrateSeat(furniture);
         updated |= migrateBarriers(furniture);
@@ -171,15 +189,17 @@ public final class FurnitureConfigMigration {
         return furniture.getString("type", inheritedType != null ? inheritedType : defaultType).equals("ARMOR_STAND");
     }
 
-    private static boolean migrateVectors(ConfigurationSection furniture) {
+    private static boolean migrateVectors(ConfigurationSection furniture, ConfigurationSection effective) {
         ConfigurationSection properties = furniture.getConfigurationSection("properties");
-        boolean updated = migrateVector(properties, "scale", 1, false);
-        updated |= migrateVector(properties, "translation", 0, false);
-        updated |= migrateVector(properties, "offset", 0, false);
+        ConfigurationSection effectiveProperties = OraxenYaml.getConfigurationSection(effective, "properties");
+        boolean updated = migrateVector(properties, effectiveProperties, "scale", 1, false);
+        updated |= migrateVector(properties, effectiveProperties, "translation", 0, false);
+        updated |= migrateVector(properties, effectiveProperties, "offset", 0, false);
 
         ConfigurationSection text = furniture.getConfigurationSection("text_entity");
-        updated |= migrateVector(text, "scale", 1, true);
-        updated |= migrateVector(text, "offset", 0, true);
+        ConfigurationSection effectiveText = OraxenYaml.getConfigurationSection(effective, "text_entity");
+        updated |= migrateVector(text, effectiveText, "scale", 1, true);
+        updated |= migrateVector(text, effectiveText, "offset", 0, true);
 
         List<?> texts = furniture.getList("text_entities");
         if (texts == null) return updated;
@@ -201,9 +221,10 @@ public final class FurnitureConfigMigration {
         return updated || listUpdated;
     }
 
-    private static boolean migrateVector(ConfigurationSection section, String key, int fallback, boolean allowList) {
-        if (section == null) return false;
-        String compact = compactVector(section.get(key), fallback, allowList);
+    private static boolean migrateVector(ConfigurationSection section, ConfigurationSection effective,
+            String key, int fallback, boolean allowList) {
+        if (section == null || !section.contains(key)) return false;
+        String compact = compactVector(OraxenYaml.getIgnoreCase(effective, key), fallback, allowList);
         if (compact == null) return false;
         section.set(key, compact);
         return true;
