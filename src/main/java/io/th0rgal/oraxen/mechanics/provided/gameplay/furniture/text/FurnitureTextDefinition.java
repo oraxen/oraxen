@@ -2,9 +2,11 @@ package io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.text;
 
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.PluginUtils;
+import io.th0rgal.oraxen.utils.VectorUtils;
 import net.kyori.adventure.text.Component;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -85,8 +87,10 @@ public final class FurnitureTextDefinition {
         Alignment alignment = parseAlignment(section.getString("alignment", "CENTER"));
         Billboard billboard = parseBillboard(section.getString("billboard", "CENTER"));
 
-        Vector3f translation = readVector(section, "offset", new Vector3f(0f, 0.6f, 0f));
-        Vector3f scale = readVector(section, "scale", new Vector3f(1f, 1f, 1f));
+        Vector configuredOffset = VectorUtils.readConfigVector(section, "offset", false);
+        Vector3f translation = configuredOffset != null ? configuredOffset.toVector3f() : new Vector3f(0f, 0.6f, 0f);
+        Vector configuredScale = VectorUtils.readConfigVector(section, "scale", true);
+        Vector3f scale = configuredScale != null ? configuredScale.toVector3f() : new Vector3f(1f);
 
         float viewRange = (float) section.getDouble("view_range", 32.0);
         int refreshTicks = Math.max(0, section.getInt("refresh_ticks", 0));
@@ -120,41 +124,6 @@ public final class FurnitureTextDefinition {
             start = end;
         }
         return false;
-    }
-
-    private static Vector3f readVector(ConfigurationSection section, String path, Vector3f fallback) {
-        ConfigurationSection sub = section.getConfigurationSection(path);
-        if (sub != null) {
-            return new Vector3f(
-                    (float) sub.getDouble("x", fallback.x),
-                    (float) sub.getDouble("y", fallback.y),
-                    (float) sub.getDouble("z", fallback.z)
-            );
-        }
-        Object raw = section.get(path);
-        if (raw instanceof List<?> list && list.size() == 3) {
-            Float x = parseFloat(list.get(0));
-            Float y = parseFloat(list.get(1));
-            Float z = parseFloat(list.get(2));
-            if (x == null || y == null || z == null) return new Vector3f(fallback);
-            return new Vector3f(
-                    x,
-                    y,
-                    z
-            );
-        }
-        return new Vector3f(fallback);
-    }
-
-    private static Float parseFloat(Object value) {
-        if (value instanceof Number number) return number.floatValue();
-        if (value instanceof String string) {
-            try {
-                return Float.parseFloat(string);
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return null;
     }
 
     private static Alignment parseAlignment(String value) {

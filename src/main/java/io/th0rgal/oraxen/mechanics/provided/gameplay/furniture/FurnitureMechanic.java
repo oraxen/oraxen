@@ -501,7 +501,8 @@ public class FurnitureMechanic extends Mechanic {
             for (int i = 0; i < list.size(); i++) {
                 Object raw = list.get(i);
                 if (raw instanceof Map<?, ?> map) {
-                    ConfigurationSection temp = new MemoryConfiguration();
+                    ConfigurationSection temp = new MemoryConfiguration()
+                            .createSection(section.getCurrentPath() + ".text_entities[" + i + "]");
                     copyMapToSection(map, temp);
                     defs.add(FurnitureTextDefinition.parse(temp));
                 }

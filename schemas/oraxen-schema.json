@@ -8612,27 +8612,10 @@
           "properties": {
             "scale": {
               "type": [
-                "object",
+                "string",
                 "number"
               ],
-              "description": "Entity scale; armor stands also accept a number for uniform scaling",
-              "properties": {
-                "y": {
-                  "type": "number",
-                  "description": "Y-axis scale",
-                  "default": 1.0
-                },
-                "z": {
-                  "type": "number",
-                  "description": "Z-axis scale",
-                  "default": 1.0
-                },
-                "x": {
-                  "type": "number",
-                  "description": "X-axis scale",
-                  "default": 1.0
-                }
-              }
+              "description": "Entity scale formatted as X,Y,Z or a number for uniform scaling"
             },
             "brightness": {
               "type": "object",
@@ -8655,25 +8638,8 @@
               }
             },
             "translation": {
-              "type": "object",
-              "description": "Position offset in blocks",
-              "properties": {
-                "z": {
-                  "type": "number",
-                  "description": "Z-axis offset",
-                  "default": 0.0
-                },
-                "y": {
-                  "type": "number",
-                  "description": "Y-axis offset",
-                  "default": 0.0
-                },
-                "x": {
-                  "type": "number",
-                  "description": "X-axis offset",
-                  "default": 0.0
-                }
-              }
+              "type": "string",
+              "description": "Position offset in blocks formatted as X,Y,Z"
             },
             "display_transform": {
               "type": "string",
@@ -8689,6 +8655,10 @@
                 "GROUND",
                 "FIXED"
               ]
+            },
+            "offset": {
+              "type": "string",
+              "description": "Alias for translation, formatted as X,Y,Z"
             }
           }
         },

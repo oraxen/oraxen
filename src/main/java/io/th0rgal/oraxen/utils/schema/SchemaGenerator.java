@@ -1125,7 +1125,7 @@ public class SchemaGenerator {
 
         // Type mapping
         String type = switch (prop.type()) {
-            case STRING -> "string";
+            case STRING, STRING_OR_NUMBER -> "string";
             case INTEGER -> "integer";
             case DOUBLE -> "number";
             case BOOLEAN -> "boolean";
@@ -1133,9 +1133,10 @@ public class SchemaGenerator {
             case OBJECT, OBJECT_OR_NUMBER -> "object";
             case ENUM -> "string";
         };
-        if (prop.type() == MechanicConfigProperty.Type.OBJECT_OR_NUMBER) {
+        if (prop.type() == MechanicConfigProperty.Type.OBJECT_OR_NUMBER
+                || prop.type() == MechanicConfigProperty.Type.STRING_OR_NUMBER) {
             JsonArray types = new JsonArray();
-            types.add("object");
+            types.add(type);
             types.add("number");
             json.add("type", types);
         } else json.addProperty("type", type);

@@ -1,11 +1,13 @@
 package io.th0rgal.oraxen.mechanics.provided.gameplay.furniture;
 
+import io.th0rgal.oraxen.utils.VectorUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
@@ -50,17 +52,11 @@ public class DisplayEntityProperties {
         shadowRadius = (float) configSection.getDouble("shadow_radius");
         displayWidth = (float) configSection.getDouble("displayWidth", 0);
         displayHeight = (float) configSection.getDouble("displayHeight", 0);
-        if (configSection.isConfigurationSection("scale"))
-            scale = new Vector3f((float) configSection.getDouble("scale.x", 1.0),
-                    (float) configSection.getDouble("scale.y", 1.0),
-                    (float) configSection.getDouble("scale.z", 1.0));
-        else scale = null;
-
-        if (configSection.isConfigurationSection("translation"))
-            translation = new Vector3f((float) configSection.getDouble("translation.x", 0.0),
-                    (float) configSection.getDouble("translation.y", 0.0),
-                    (float) configSection.getDouble("translation.z", 0.0));
-        else translation = null;
+        Vector configuredScale = VectorUtils.readConfigVector(configSection, "scale", true);
+        scale = configuredScale != null ? configuredScale.toVector3f() : null;
+        String translationKey = configSection.contains("translation") ? "translation" : "offset";
+        Vector configuredTranslation = VectorUtils.readConfigVector(configSection, translationKey, false);
+        translation = configuredTranslation != null ? configuredTranslation.toVector3f() : null;
 
         if (viewRange == 0) viewRange = null;
         if (interpolationDuration == 0) interpolationDuration = null;

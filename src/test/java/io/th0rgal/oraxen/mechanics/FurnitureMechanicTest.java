@@ -220,12 +220,12 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     }
 
     @Test
-    void readsUnifiedDisplayPropertiesAndIgnoresArmorStandOffset() {
+    void readsUnifiedDisplayPropertiesAndPrefersTranslationOverOffset() {
         ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
         section.set("properties.display_transform", "FIXED");
-        section.set("properties.scale.y", 2.0);
-        section.set("properties.translation.x", 0.25);
-        section.set("properties.offset.y", 10.0);
+        section.set("properties.scale", "1,2,1");
+        section.set("properties.translation", "0.25,0,0");
+        section.set("properties.offset", "0,10,0");
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
 
         assertEquals(ItemDisplay.ItemDisplayTransform.FIXED, mechanic.getDisplayEntityProperties().getDisplayTransform());
@@ -237,10 +237,10 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     @Test
     void furnitureUpdateAppliesDisplayScaleAndTranslation() {
         ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
-        section.set("properties.scale.y", 2.0);
-        section.set("properties.translation.x", 0.25);
+        section.set("properties.scale", 0.75);
+        section.set("properties.translation", "0.25,0,0");
         Transformation scaled = updatedTransformation(new FurnitureMechanic(mechanicFactory(), section));
-        assertEquals(new Vector3f(1, 2, 1), scaled.getScale());
+        assertEquals(new Vector3f(0.75f), scaled.getScale());
         assertEquals(new Vector3f(0.25f, 0, 0), scaled.getTranslation());
 
         // Placement shrinks FIXED displays without a configured scale, so updating must keep that size
@@ -263,8 +263,8 @@ class FurnitureMechanicTest extends MechanicTestSupport {
     @Test
     void readsUnifiedArmorStandPropertiesAndModelScaleWhileIgnoringDisplayProperties() throws Exception {
         ConfigurationSection section = mechanicSection("furniture", "type", "ARMOR_STAND");
-        section.set("properties.scale.y", 0.5);
-        section.set("properties.translation.x", 0.25);
+        section.set("properties.scale", "1,0.5,1");
+        section.set("properties.offset", "0.25,0,0");
         // These values would fail display property parsing if it ran for an armor stand.
         section.set("properties.display_transform", "INVALID");
         section.set("properties.brightness.block_light", 100);

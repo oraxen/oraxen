@@ -1,6 +1,9 @@
 package io.th0rgal.oraxen.utils;
 
+import io.th0rgal.oraxen.utils.logs.Logs;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 
 public class VectorUtils {
 
@@ -19,6 +22,29 @@ public class VectorUtils {
         } catch (NumberFormatException ignored) {
             return null;
         }
+    }
+
+    @Nullable
+    public static Vector readConfigVector(ConfigurationSection section, String key, boolean allowUniformScale) {
+        Object value = section.get(key);
+        if (value == null) return null;
+
+        if (value instanceof String string) {
+            double[] coordinates = parseCoordinates(string);
+            if (coordinates != null && Float.isFinite((float) coordinates[0])
+                    && Float.isFinite((float) coordinates[1]) && Float.isFinite((float) coordinates[2]))
+                return new Vector(coordinates[0], coordinates[1], coordinates[2]);
+        } else if (allowUniformScale && value instanceof Number number && Float.isFinite(number.floatValue())) {
+            double scale = number.doubleValue();
+            return new Vector(scale, scale, scale);
+        }
+
+        String path = section.getCurrentPath();
+        if (path == null || path.isEmpty()) path = key;
+        else path += "." + key;
+        Logs.logWarning("Invalid furniture vector at " + path + ". Expected X,Y,Z"
+                + (allowUniformScale ? " or a number for uniform scale" : "") + "; using the default.");
+        return null;
     }
 
     public static void rotateAroundAxisX(Vector v, double angle) {

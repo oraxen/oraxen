@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.mechanics.provided.gameplay.furniture;
 
+import io.th0rgal.oraxen.utils.VectorUtils;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
@@ -24,31 +25,9 @@ public class ArmorStandProperties {
             this.scale = null;
             return;
         }
-        // Accept both "translation" and "offset" as aliases.
-        ConfigurationSection translationSection = configSection.getConfigurationSection("translation");
-        if (translationSection == null) translationSection = configSection.getConfigurationSection("offset");
-        if (translationSection != null) {
-            this.translation = new Vector(
-                    translationSection.getDouble("x", 0.0),
-                    translationSection.getDouble("y", 0.0),
-                    translationSection.getDouble("z", 0.0)
-            );
-        } else {
-            this.translation = null;
-        }
-        // Accept either scalar scale (scale: 0.5) or vector scale ({x,y,z}).
-        if (configSection.isDouble("scale") || configSection.isInt("scale")) {
-            double uniformScale = configSection.getDouble("scale");
-            this.scale = new Vector(uniformScale, uniformScale, uniformScale);
-        } else if (configSection.isConfigurationSection("scale")) {
-            this.scale = new Vector(
-                    configSection.getDouble("scale.x", 1.0),
-                    configSection.getDouble("scale.y", 1.0),
-                    configSection.getDouble("scale.z", 1.0)
-            );
-        } else {
-            this.scale = null;
-        }
+        String translationKey = configSection.contains("translation") ? "translation" : "offset";
+        this.translation = VectorUtils.readConfigVector(configSection, translationKey, false);
+        this.scale = VectorUtils.readConfigVector(configSection, "scale", true);
     }
 
     public boolean hasTranslation() {

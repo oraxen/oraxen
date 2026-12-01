@@ -248,17 +248,10 @@ public class FurnitureFactory extends MechanicFactory {
                         "display_transform", MechanicConfigProperty.enumType("display_transform", "Display transform mode",
                                 List.of("NONE", "THIRDPERSON_LEFTHAND", "THIRDPERSON_RIGHTHAND", "FIRSTPERSON_LEFTHAND",
                                         "FIRSTPERSON_RIGHTHAND", "HEAD", "GUI", "GROUND", "FIXED")),
-                        "scale", MechanicConfigProperty.builder("scale", MechanicConfigProperty.Type.OBJECT_OR_NUMBER)
-                                .description("Entity scale; armor stands also accept a number for uniform scaling").nested(Map.of(
-                                "x", MechanicConfigProperty.decimal("x", "X-axis scale", 1.0),
-                                "y", MechanicConfigProperty.decimal("y", "Y-axis scale", 1.0),
-                                "z", MechanicConfigProperty.decimal("z", "Z-axis scale", 1.0)
-                        )).build(),
-                        "translation", MechanicConfigProperty.object("translation", "Position offset in blocks", Map.of(
-                                "x", MechanicConfigProperty.decimal("x", "X-axis offset", 0.0),
-                                "y", MechanicConfigProperty.decimal("y", "Y-axis offset", 0.0),
-                                "z", MechanicConfigProperty.decimal("z", "Z-axis offset", 0.0)
-                        )),
+                        "scale", MechanicConfigProperty.builder("scale", MechanicConfigProperty.Type.STRING_OR_NUMBER)
+                                .description("Entity scale formatted as X,Y,Z or a number for uniform scaling").build(),
+                        "translation", MechanicConfigProperty.string("translation", "Position offset in blocks formatted as X,Y,Z"),
+                        "offset", MechanicConfigProperty.string("offset", "Alias for translation, formatted as X,Y,Z"),
                         "brightness", MechanicConfigProperty.object("brightness", "Light levels", Map.of(
                                 "block", MechanicConfigProperty.integer("block", "Block light level", 0, 0, 15),
                                 "sky", MechanicConfigProperty.integer("sky", "Sky light level", 0, 0, 15)
