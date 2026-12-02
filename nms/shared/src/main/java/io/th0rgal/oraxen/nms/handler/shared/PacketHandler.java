@@ -298,19 +298,10 @@ final class PacketHandler {
         List<ClientboundPlayerInfoUpdatePacket.Entry> entries = new ArrayList<>(packet.entries().size());
         boolean changed = false;
         for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
-            Component displayName = entry.displayName();
-            if (displayName == null) {
-                entries.add(entry);
-                continue;
-            }
-            Component transformed = transform(displayName);
-            if (transformed.equals(displayName)) {
-                entries.add(entry);
-                continue;
-            }
-            changed = true;
-            entries.add(new ClientboundPlayerInfoUpdatePacket.Entry(entry.profileId(), entry.profile(), entry.listed(),
-                    entry.latency(), entry.gameMode(), transformed, entry.showHat(), entry.listOrder(), entry.chatSession()));
+            ClientboundPlayerInfoUpdatePacket.Entry transformedEntry =
+                    NmsAccessors.transformPlayerInfoEntry(entry, PacketHandler::transform);
+            changed |= transformedEntry != entry;
+            entries.add(transformedEntry);
         }
         return changed ? new ClientboundPlayerInfoUpdatePacket(packet.actions(), entries) : packet;
     }

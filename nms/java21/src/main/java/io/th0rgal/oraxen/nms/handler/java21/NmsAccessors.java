@@ -7,6 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.resources.ResourceKey;
@@ -180,6 +181,16 @@ final class NmsAccessors {
 
     static Optional<Holder<JukeboxSong>> jukeboxSong(ServerLevel level, net.minecraft.world.item.ItemStack nmsItem) {
         return JukeboxSong.fromStack(level.registryAccess(), nmsItem);
+    }
+
+    static ClientboundPlayerInfoUpdatePacket.Entry transformPlayerInfoEntry(
+            ClientboundPlayerInfoUpdatePacket.Entry entry, UnaryOperator<Component> transform) {
+        Component displayName = entry.displayName();
+        if (displayName == null) return entry;
+        Component transformed = transform.apply(displayName);
+        if (transformed.equals(displayName)) return entry;
+        return new ClientboundPlayerInfoUpdatePacket.Entry(entry.profileId(), entry.profile(), entry.listed(),
+                entry.latency(), entry.gameMode(), transformed, entry.showHat(), entry.listOrder(), entry.chatSession());
     }
 
     static ClientboundSetPlayerTeamPacket transformPlayerTeam(ClientboundSetPlayerTeamPacket packet,

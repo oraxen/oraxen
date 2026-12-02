@@ -24,8 +24,8 @@ general:
     signs: true # Format sign text when placed or edited.
     chat: true # Format text and glyphs in chat. Disable if this conflicts with your chat plugin.
     books: true # Format glyphs in books.
-    scoreboard: true # Format scoreboard titles, lines, and team text made by any plugin. Requires Paper 1.21.2+.
-    tablist: true # Format tablist header, footer, and player display names made by any plugin. Requires Paper 1.21.2+.
+    scoreboard: true # Format scoreboard titles, lines, and team text made by any plugin. Requires Paper 1.21.4+.
+    tablist: true # Format tablist header, footer, and player display names made by any plugin. Requires Paper 1.21.4+.
 
 configuration:
   defaults:

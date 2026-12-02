@@ -172,6 +172,18 @@ final class NmsAccessors {
         return JukeboxSong.fromStack(nmsItem);
     }
 
+    static net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry transformPlayerInfoEntry(
+            net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entry,
+            UnaryOperator<Component> transform) {
+        Component displayName = entry.displayName();
+        if (displayName == null) return entry;
+        Component transformed = transform.apply(displayName);
+        if (transformed.equals(displayName)) return entry;
+        return new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(
+                entry.profileId(), entry.profile(), entry.listed(), entry.latency(), entry.gameMode(),
+                transformed, entry.showHat(), entry.listOrder(), entry.chatSession());
+    }
+
     /**
      * Rebuilds team text without linking to the team-color and parameter accessor
      * signatures, which changed between 26.1 and 26.3.

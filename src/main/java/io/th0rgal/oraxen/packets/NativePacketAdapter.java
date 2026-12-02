@@ -3,6 +3,7 @@ package io.th0rgal.oraxen.packets;
 import io.th0rgal.oraxen.nms.NMSHandler;
 import io.th0rgal.oraxen.nms.NMSHandlers;
 import io.th0rgal.oraxen.utils.SnapshotVersion;
+import io.th0rgal.oraxen.utils.VersionUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -33,8 +34,9 @@ public class NativePacketAdapter implements PacketAdapter {
     public void registerTextFormattingListener() {
         handler().formatInventoryTitles(true);
         handler().formatTitles(true);
-        handler().formatScoreboards(true);
-        handler().formatTablist(true);
+        boolean modernDisplayPackets = VersionUtil.atOrAbove("1.21.4");
+        handler().formatScoreboards(modernDisplayPackets);
+        handler().formatTablist(modernDisplayPackets);
     }
 
     @Override
