@@ -9,6 +9,7 @@ import io.papermc.paper.network.ChannelInitializeListenerHolder;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.PacketHelpers;
+import io.th0rgal.oraxen.utils.VersionUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -63,8 +64,7 @@ final class PacketHandler {
     private final Scoreboard objectiveScoreboard = new Scoreboard();
     private volatile boolean formatInventoryTitles;
     private volatile boolean formatTitles;
-    private volatile boolean formatScoreboards;
-    private volatile boolean formatTablist;
+    private final boolean supportsDisplayFormatting = VersionUtil.atOrAbove("1.21.4");
     private volatile boolean hideScoreboardNumbers;
 
     PacketHandler() {
@@ -143,14 +143,6 @@ final class PacketHandler {
         formatTitles = enabled;
     }
 
-    void formatScoreboards(boolean enabled) {
-        formatScoreboards = enabled;
-    }
-
-    void formatTablist(boolean enabled) {
-        formatTablist = enabled;
-    }
-
     void hideScoreboardNumbers(boolean enabled) {
         hideScoreboardNumbers = enabled;
     }
@@ -182,10 +174,12 @@ final class PacketHandler {
             if (packet instanceof ClientboundSetSubtitleTextPacket subtitle) return transformSubtitle(subtitle);
             if (packet instanceof ClientboundSetActionBarTextPacket actionBar) return transformActionBar(actionBar);
             if (packet instanceof ClientboundSetObjectivePacket objective) return transformObjective(objective);
-            if (packet instanceof ClientboundSetScorePacket score) return transformScore(score);
-            if (packet instanceof ClientboundSetPlayerTeamPacket team) return transformPlayerTeam(team);
-            if (packet instanceof ClientboundTabListPacket tabList) return transformTabList(tabList);
-            if (packet instanceof ClientboundPlayerInfoUpdatePacket playerInfo) return transformPlayerInfo(playerInfo);
+            if (supportsDisplayFormatting) {
+                if (packet instanceof ClientboundSetScorePacket score) return transformScore(score);
+                if (packet instanceof ClientboundSetPlayerTeamPacket team) return transformPlayerTeam(team);
+                if (packet instanceof ClientboundTabListPacket tabList) return transformTabList(tabList);
+                if (packet instanceof ClientboundPlayerInfoUpdatePacket playerInfo) return transformPlayerInfo(playerInfo);
+            }
         } catch (Throwable exception) {
             if (Settings.DEBUG.toBool())
                 Logs.logWarning("Failed to transform outgoing packet " + packet.getClass().getSimpleName() + ": " + exception.getMessage());
@@ -237,7 +231,7 @@ final class PacketHandler {
     }
 
     private ClientboundOpenScreenPacket transformOpenScreen(ClientboundOpenScreenPacket packet) {
-        if (!formatInventoryTitles || !Settings.FORMAT_INVENTORY_TITLES.toBool()) return packet;
+        if (!formatInventoryTitles) return packet;
         return new ClientboundOpenScreenPacket(packet.getContainerId(), packet.getType(), transform(packet.getTitle()));
     }
 
@@ -258,10 +252,11 @@ final class PacketHandler {
 
     private ClientboundSetObjectivePacket transformObjective(ClientboundSetObjectivePacket packet) {
         if (packet.getMethod() == ClientboundSetObjectivePacket.METHOD_REMOVE) return packet;
-        boolean format = formatScoreboards && Settings.FORMAT_SCOREBOARD.toBool();
+        boolean format = supportsDisplayFormatting && Settings.FORMAT_SCOREBOARD.toBool();
         if (!format && !hideScoreboardNumbers) return packet;
 
-        Component displayName = format ? transform(packet.getDisplayName()) : packet.getDisplayName();
+        Component displayName = format ? transformDisplay(packet.getDisplayName()) : packet.getDisplayName();
+        if (!hideScoreboardNumbers && displayName == packet.getDisplayName()) return packet;
         NumberFormat numberFormat = hideScoreboardNumbers
                 ? BlankFormat.INSTANCE
                 : packet.getNumberFormat().orElse(null);
@@ -271,8 +266,8 @@ final class PacketHandler {
     }
 
     private ClientboundSetScorePacket transformScore(ClientboundSetScorePacket packet) {
-        if (!formatScoreboards || !Settings.FORMAT_SCOREBOARD.toBool()) return packet;
-        Optional<Component> display = packet.display().map(PacketHandler::transform);
+        if (!Settings.FORMAT_SCOREBOARD.toBool()) return packet;
+        Optional<Component> display = packet.display().map(PacketHandler::transformDisplay);
         if (display.isEmpty()) {
             // Keep the score owner as the stable protocol identifier. Modern clients can
             // render a rich display name over it, which also supports legacy string lines.
@@ -284,29 +279,41 @@ final class PacketHandler {
     }
 
     private ClientboundSetPlayerTeamPacket transformPlayerTeam(ClientboundSetPlayerTeamPacket packet) {
-        if (!formatScoreboards || !Settings.FORMAT_SCOREBOARD.toBool()) return packet;
-        return NmsAccessors.transformPlayerTeam(packet, PacketHandler::transform);
+        if (!Settings.FORMAT_SCOREBOARD.toBool()) return packet;
+        return NmsAccessors.transformPlayerTeam(packet, PacketHandler::transformDisplay);
     }
 
     private ClientboundTabListPacket transformTabList(ClientboundTabListPacket packet) {
-        if (!formatTablist || !Settings.FORMAT_TABLIST.toBool()) return packet;
-        return new ClientboundTabListPacket(transform(packet.header()), transform(packet.footer()));
+        if (!Settings.FORMAT_TABLIST.toBool()) return packet;
+        Component header = transformDisplay(packet.header());
+        Component footer = transformDisplay(packet.footer());
+        if (header == packet.header() && footer == packet.footer()) return packet;
+        return new ClientboundTabListPacket(header, footer);
     }
 
     private ClientboundPlayerInfoUpdatePacket transformPlayerInfo(ClientboundPlayerInfoUpdatePacket packet) {
-        if (!formatTablist || !Settings.FORMAT_TABLIST.toBool()) return packet;
-        List<ClientboundPlayerInfoUpdatePacket.Entry> entries = new ArrayList<>(packet.entries().size());
-        boolean changed = false;
-        for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
-            ClientboundPlayerInfoUpdatePacket.Entry transformedEntry =
-                    NmsAccessors.transformPlayerInfoEntry(entry, PacketHandler::transform);
-            changed |= transformedEntry != entry;
-            entries.add(transformedEntry);
+        if (!Settings.FORMAT_TABLIST.toBool()) return packet;
+        if (!packet.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME)) return packet;
+        var originalEntries = packet.entries();
+        List<ClientboundPlayerInfoUpdatePacket.Entry> entries = null;
+        for (int i = 0; i < originalEntries.size(); i++) {
+            var original = originalEntries.get(i);
+            var transformed = NmsAccessors.transformPlayerInfoEntry(original, PacketHandler::transformDisplay);
+            if (transformed != original) {
+                if (entries == null) entries = new ArrayList<>(originalEntries);
+                entries.set(i, transformed);
+            }
         }
-        return changed ? new ClientboundPlayerInfoUpdatePacket(packet.actions(), entries) : packet;
+        return entries == null ? packet : new ClientboundPlayerInfoUpdatePacket(packet.actions(), entries);
+    }
+
+    private static Component transformDisplay(Component component) {
+        var original = PaperAdventure.asAdventure(component);
+        var translated = PacketHelpers.translateTitle(original);
+        return translated.equals(original) ? component : PaperAdventure.asVanilla(translated);
     }
 
     private static Component transform(Component component) {
-        return PaperAdventure.asVanilla(PacketHelpers.translateComponent(PaperAdventure.asAdventure(component)));
+        return PaperAdventure.asVanilla(PacketHelpers.translateTitle(PaperAdventure.asAdventure(component)));
     }
 }

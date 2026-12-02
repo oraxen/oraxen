@@ -217,7 +217,11 @@ public class OraxenPlugin extends JavaPlugin {
                 Logs.logWarning("PacketEvents is unavailable, legacy packet features will be disabled.");
             packetAdapter = new PacketAdapter.EmptyAdapter();
         }
-        packetAdapter.whenEnabled(PacketAdapter::registerTextFormattingListener);
+        packetAdapter.whenEnabled(adapter -> {
+            if (Settings.FORMAT_INVENTORY_TITLES.toBool())
+                packetAdapter.registerInventoryListener();
+            packetAdapter.registerTitleListener();
+        });
     }
 
     private void postLoading() {
@@ -261,8 +265,9 @@ public class OraxenPlugin extends JavaPlugin {
         Message.PLUGIN_UNLOADED.log();
         // The native adapter reaches the NMS handler, so remove the listeners before shutting it down.
         if (packetAdapter != null) {
-            packetAdapter.removeTextFormattingListener();
-            packetAdapter.setScoreboardNumbersHidden(false);
+            packetAdapter.removeInventoryListener();
+            packetAdapter.removeTitleListener();
+            packetAdapter.removeScoreboardListener();
         }
         NMSHandlers.shutdown();
     }

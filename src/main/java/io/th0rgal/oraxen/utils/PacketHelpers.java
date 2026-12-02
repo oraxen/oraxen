@@ -21,7 +21,7 @@ public class PacketHelpers {
     public static String translateJson(String json) {
         if (json == null) return null;
         try {
-            return AdventureUtils.GSON_SERIALIZER.serialize(translateComponent(AdventureUtils.GSON_SERIALIZER.deserialize(json)));
+            return AdventureUtils.GSON_SERIALIZER.serialize(translateTitle(AdventureUtils.GSON_SERIALIZER.deserialize(json)));
         } catch (RuntimeException exception) {
             if (Settings.DEBUG.toBool()) {
                 Logs.logWarning("PacketHelpers.translateJson failed, returning original payload: " + exception.getMessage());
@@ -30,7 +30,7 @@ public class PacketHelpers {
         }
     }
 
-    public static Component translateComponent(Component component) {
+    public static Component translateTitle(Component component) {
         if (component instanceof TextComponent text && text.children().isEmpty()) {
             String content = text.content();
             if (content.indexOf('\\') >= 0 && !hasLegacyCodes(content)) {
@@ -52,7 +52,7 @@ public class PacketHelpers {
     @Nullable
     public static Component translatePlainText(String text) {
         Component original = Component.text(text);
-        Component translated = translateComponent(original);
+        Component translated = translateTitle(original);
         return translated.equals(original) ? null : translated;
     }
 

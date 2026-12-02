@@ -3,7 +3,6 @@ package io.th0rgal.oraxen.packets;
 import io.th0rgal.oraxen.nms.NMSHandler;
 import io.th0rgal.oraxen.nms.NMSHandlers;
 import io.th0rgal.oraxen.utils.SnapshotVersion;
-import io.th0rgal.oraxen.utils.VersionUtil;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -31,25 +30,33 @@ public class NativePacketAdapter implements PacketAdapter {
     }
 
     @Override
-    public void registerTextFormattingListener() {
+    public void registerInventoryListener() {
         handler().formatInventoryTitles(true);
+    }
+
+    @Override
+    public void registerScoreboardListener() {
+        handler().hideScoreboardNumbers(true);
+    }
+
+    @Override
+    public void registerTitleListener() {
         handler().formatTitles(true);
-        boolean modernDisplayPackets = VersionUtil.atOrAbove("1.21.4");
-        handler().formatScoreboards(modernDisplayPackets);
-        handler().formatTablist(modernDisplayPackets);
     }
 
     @Override
-    public void removeTextFormattingListener() {
+    public void removeInventoryListener() {
         handler().formatInventoryTitles(false);
-        handler().formatTitles(false);
-        handler().formatScoreboards(false);
-        handler().formatTablist(false);
     }
 
     @Override
-    public void setScoreboardNumbersHidden(boolean enabled) {
-        handler().hideScoreboardNumbers(enabled);
+    public void removeScoreboardListener() {
+        handler().hideScoreboardNumbers(false);
+    }
+
+    @Override
+    public void removeTitleListener() {
+        handler().formatTitles(false);
     }
 
     @Override

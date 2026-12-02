@@ -37,9 +37,12 @@ public interface PacketAdapter {
         if (enabled && whenEnabled != null) whenEnabled.accept(this);
         return enabled;
     }
-    void registerTextFormattingListener();
-    void removeTextFormattingListener();
-    void setScoreboardNumbersHidden(boolean enabled);
+    void registerInventoryListener();
+    void registerScoreboardListener();
+    void registerTitleListener();
+    void removeInventoryListener();
+    void removeScoreboardListener();
+    void removeTitleListener();
 
     String getLatestMCVersion();
     boolean isNewer(SnapshotVersion snapshot);
@@ -69,15 +72,29 @@ public interface PacketAdapter {
         }
 
         @Override
-        public void registerTextFormattingListener() {
+        public void registerInventoryListener() {
         }
 
         @Override
-        public void removeTextFormattingListener() {
+        public void registerScoreboardListener() {
         }
 
         @Override
-        public void setScoreboardNumbersHidden(boolean enabled) {
+        public void registerTitleListener() {
+        }
+
+        @Override
+        public void removeInventoryListener() {
+
+        }
+
+        @Override
+        public void removeScoreboardListener() {
+        }
+
+        @Override
+        public void removeTitleListener() {
+
         }
 
         @Override public String getLatestMCVersion() {

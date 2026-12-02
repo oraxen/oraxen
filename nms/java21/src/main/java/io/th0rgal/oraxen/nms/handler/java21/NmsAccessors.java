@@ -21,6 +21,7 @@ import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
@@ -198,35 +199,51 @@ final class NmsAccessors {
         var parameters = packet.getParameters().orElse(null);
         if (parameters == null) return packet;
 
+        Component oldName = parameters.getDisplayName();
+        Component oldPrefix = parameters.getPlayerPrefix();
+        Component oldSuffix = parameters.getPlayerSuffix();
+        Component name = transform.apply(oldName);
+        Component prefix = transform.apply(oldPrefix);
+        Component suffix = transform.apply(oldSuffix);
+        if (name == oldName && prefix == oldPrefix && suffix == oldSuffix) return packet;
+
         PlayerTeam team = new PlayerTeam(new Scoreboard(), packet.getName());
-        team.setDisplayName(transform.apply(parameters.getDisplayName()));
-        team.setPlayerPrefix(transform.apply(parameters.getPlayerPrefix()));
-        team.setPlayerSuffix(transform.apply(parameters.getPlayerSuffix()));
+        team.setDisplayName(name);
+        team.setPlayerPrefix(prefix);
+        team.setPlayerSuffix(suffix);
         team.setColor(parameters.getColor());
-        team.setCollisionRule(teamParameterEnum(parameters, "getCollisionRule", net.minecraft.world.scores.Team.CollisionRule.class));
-        team.setNameTagVisibility(teamParameterEnum(parameters, "getNametagVisibility", net.minecraft.world.scores.Team.Visibility.class));
+        try {
+            team.setCollisionRule((Team.CollisionRule) TeamAccessors.COLLISION_RULE.read(parameters));
+            team.setNameTagVisibility((Team.Visibility) TeamAccessors.VISIBILITY.read(parameters));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to copy team rules", e);
+        }
         team.unpackOptions(parameters.getOptions());
         team.getPlayers().addAll(packet.getPlayers());
         return ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team,
                 packet.getTeamAction() == ClientboundSetPlayerTeamPacket.Action.ADD);
     }
 
+    private static final class TeamAccessors {
+        private static final TeamRule COLLISION_RULE = rule("getCollisionRule", Team.CollisionRule.class);
+        private static final TeamRule VISIBILITY = rule("getNametagVisibility", Team.Visibility.class);
 
-    /**
-     * 1.21.4 serializes these team fields as Strings, while later 1.21.x versions
-     * expose the enum directly in the packet parameters.
-     */
-    private static <T extends Enum<T>> T teamParameterEnum(Object parameters, String methodName, Class<T> enumClass) {
-        try {
-            Object value = parameters.getClass().getMethod(methodName).invoke(parameters);
-            if (enumClass.isInstance(value)) return enumClass.cast(value);
-            if (value instanceof String name) {
-                Object parsed = enumClass.getMethod("byName", String.class).invoke(null, name);
-                if (enumClass.isInstance(parsed)) return enumClass.cast(parsed);
+        // 1.21.4 exposes rule names as strings; newer versions return the enums directly.
+        private static TeamRule rule(String name, Class<?> enumType) {
+            try {
+                Method getter = ClientboundSetPlayerTeamPacket.Parameters.class.getMethod(name);
+                Method byName = getter.getReturnType() == String.class ? enumType.getMethod("byName", String.class) : null;
+                return new TeamRule(getter, byName);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Failed to resolve team rule " + name, e);
             }
-            throw new IllegalStateException("Unsupported team parameter value " + value);
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Failed to read team parameter " + methodName, exception);
+        }
+    }
+
+    private record TeamRule(Method getter, Method byName) {
+        Object read(Object parameters) throws ReflectiveOperationException {
+            Object value = getter.invoke(parameters);
+            return byName == null ? value : byName.invoke(null, value);
         }
     }
 

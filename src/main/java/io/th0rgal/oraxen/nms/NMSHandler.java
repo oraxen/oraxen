@@ -58,12 +58,6 @@ public interface NMSHandler {
     default void formatTitles(boolean enabled) {
     }
 
-    default void formatScoreboards(boolean enabled) {
-    }
-
-    default void formatTablist(boolean enabled) {
-    }
-
     default void hideScoreboardNumbers(boolean enabled) {
     }
 

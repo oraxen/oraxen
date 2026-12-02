@@ -9,6 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.resources.Identifier;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
@@ -172,14 +174,14 @@ final class NmsAccessors {
         return JukeboxSong.fromStack(nmsItem);
     }
 
-    static net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry transformPlayerInfoEntry(
-            net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry entry,
+    static ClientboundPlayerInfoUpdatePacket.Entry transformPlayerInfoEntry(
+            ClientboundPlayerInfoUpdatePacket.Entry entry,
             UnaryOperator<Component> transform) {
         Component displayName = entry.displayName();
         if (displayName == null) return entry;
         Component transformed = transform.apply(displayName);
         if (transformed.equals(displayName)) return entry;
-        return new net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry(
+        return new ClientboundPlayerInfoUpdatePacket.Entry(
                 entry.profileId(), entry.profile(), entry.listed(), entry.latency(), entry.gameMode(),
                 transformed, entry.showHat(), entry.listOrder(), entry.chatSession());
     }
@@ -193,60 +195,62 @@ final class NmsAccessors {
         var parameters = packet.getParameters().orElse(null);
         if (parameters == null) return packet;
 
-        PlayerTeam team = new PlayerTeam(new Scoreboard(), packet.getName());
-        team.setDisplayName(transform.apply((Component) invokeParameter(parameters, "getDisplayName", "displayName")));
-        team.setPlayerPrefix(transform.apply((Component) invokeParameter(parameters, "getPlayerPrefix", "playerPrefix")));
-        team.setPlayerSuffix(transform.apply((Component) invokeParameter(parameters, "getPlayerSuffix", "playerSuffix")));
-        team.setCollisionRule((net.minecraft.world.scores.Team.CollisionRule)
-                invokeParameter(parameters, "getCollisionRule", "collisionRule"));
-        team.setNameTagVisibility((net.minecraft.world.scores.Team.Visibility)
-                invokeParameter(parameters, "getNametagVisibility", "nameTagVisibility"));
-        copyTeamOptions(team, invokeParameter(parameters, "getOptions", "options"));
-        copyTeamColor(team, invokeParameter(parameters, "getColor", "color"));
-        team.getPlayers().addAll(packet.getPlayers());
-        return ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team,
-                packet.getTeamAction() == ClientboundSetPlayerTeamPacket.Action.ADD);
+        try {
+            Component oldName = (Component) TeamAccessors.NAME.invoke(parameters);
+            Component oldPrefix = (Component) TeamAccessors.PREFIX.invoke(parameters);
+            Component oldSuffix = (Component) TeamAccessors.SUFFIX.invoke(parameters);
+            Component name = transform.apply(oldName);
+            Component prefix = transform.apply(oldPrefix);
+            Component suffix = transform.apply(oldSuffix);
+            if (name == oldName && prefix == oldPrefix && suffix == oldSuffix) return packet;
+
+            PlayerTeam team = new PlayerTeam(new Scoreboard(), packet.getName());
+            team.setDisplayName(name);
+            team.setPlayerPrefix(prefix);
+            team.setPlayerSuffix(suffix);
+            team.setCollisionRule((Team.CollisionRule) TeamAccessors.COLLISION_RULE.invoke(parameters));
+            team.setNameTagVisibility((Team.Visibility) TeamAccessors.VISIBILITY.invoke(parameters));
+            TeamAccessors.UNPACK_OPTIONS.invoke(team, TeamAccessors.OPTIONS.invoke(parameters));
+            TeamAccessors.SET_COLOR.invoke(team, TeamAccessors.COLOR.invoke(parameters));
+            team.getPlayers().addAll(packet.getPlayers());
+            return ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team,
+                    packet.getTeamAction() == ClientboundSetPlayerTeamPacket.Action.ADD);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to copy team packet", e);
+        }
     }
 
-    private static Object invokeParameter(Object parameters, String... names) {
-        for (String name : names) {
-            try {
-                return parameters.getClass().getMethod(name).invoke(parameters);
-            } catch (NoSuchMethodException ignored) {
-                // Try the accessor spelling used by the other runtime generation.
-            } catch (ReflectiveOperationException exception) {
-                throw new IllegalStateException("Failed to read team packet parameter " + name, exception);
-            }
-        }
-        throw new IllegalStateException("Missing team packet parameter accessor " + String.join("/", names));
-    }
+    private static final class TeamAccessors {
+        private static final Method NAME = getter("getDisplayName", "displayName");
+        private static final Method PREFIX = getter("getPlayerPrefix", "playerPrefix");
+        private static final Method SUFFIX = getter("getPlayerSuffix", "playerSuffix");
+        private static final Method COLLISION_RULE = getter("getCollisionRule", "collisionRule");
+        private static final Method VISIBILITY = getter("getNametagVisibility", "nameTagVisibility");
+        private static final Method OPTIONS = getter("getOptions", "options");
+        private static final Method COLOR = getter("getColor", "color");
+        private static final Method UNPACK_OPTIONS = setter("unpackOptions", OPTIONS);
+        private static final Method SET_COLOR = setter("setColor", COLOR);
 
-    private static void copyTeamOptions(PlayerTeam team, Object value) {
-        int options = ((Number) value).intValue();
-        for (Method method : PlayerTeam.class.getMethods()) {
-            if (!method.getName().equals("unpackOptions") || method.getParameterCount() != 1) continue;
+        private static Method getter(String oldName, String newName) {
             try {
-                if (method.getParameterTypes()[0] == byte.class) method.invoke(team, (byte) options);
-                else method.invoke(team, options);
-                return;
-            } catch (ReflectiveOperationException exception) {
-                throw new IllegalStateException("Failed to copy team packet options", exception);
+                Class<?> type = ClientboundSetPlayerTeamPacket.Parameters.class;
+                try {
+                    return type.getMethod(oldName);
+                } catch (NoSuchMethodException ignored) {
+                    return type.getMethod(newName);
+                }
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("Failed to resolve team parameter " + oldName, e);
             }
         }
-        throw new IllegalStateException("Missing PlayerTeam unpackOptions method");
-    }
 
-    private static void copyTeamColor(PlayerTeam team, Object color) {
-        for (Method method : PlayerTeam.class.getMethods()) {
-            if (!method.getName().equals("setColor") || method.getParameterCount() != 1) continue;
+        private static Method setter(String name, Method getter) {
             try {
-                method.invoke(team, color);
-                return;
-            } catch (ReflectiveOperationException exception) {
-                throw new IllegalStateException("Failed to copy team packet color", exception);
+                return PlayerTeam.class.getMethod(name, getter.getReturnType());
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("Failed to resolve PlayerTeam." + name, e);
             }
         }
-        throw new IllegalStateException("Missing PlayerTeam setColor method");
     }
 
     static boolean advanceTimeWithoutEvent(org.bukkit.World world, long amount) {
