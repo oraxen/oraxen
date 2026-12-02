@@ -5,7 +5,9 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +18,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
@@ -26,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Version-specific calls used by the shared handler sources in {@code nms/shared}.
@@ -175,6 +180,24 @@ final class NmsAccessors {
 
     static Optional<Holder<JukeboxSong>> jukeboxSong(ServerLevel level, net.minecraft.world.item.ItemStack nmsItem) {
         return JukeboxSong.fromStack(level.registryAccess(), nmsItem);
+    }
+
+    static ClientboundSetPlayerTeamPacket transformPlayerTeam(ClientboundSetPlayerTeamPacket packet,
+            UnaryOperator<Component> transform) {
+        var parameters = packet.getParameters().orElse(null);
+        if (parameters == null) return packet;
+
+        PlayerTeam team = new PlayerTeam(new Scoreboard(), packet.getName());
+        team.setDisplayName(transform.apply(parameters.getDisplayName()));
+        team.setPlayerPrefix(transform.apply(parameters.getPlayerPrefix()));
+        team.setPlayerSuffix(transform.apply(parameters.getPlayerSuffix()));
+        team.setColor(parameters.getColor());
+        team.setCollisionRule(parameters.getCollisionRule());
+        team.setNameTagVisibility(parameters.getNametagVisibility());
+        team.unpackOptions(parameters.getOptions());
+        team.getPlayers().addAll(packet.getPlayers());
+        return ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team,
+                packet.getTeamAction() == ClientboundSetPlayerTeamPacket.Action.ADD);
     }
 
     static boolean advanceTimeWithoutEvent(org.bukkit.World world, long amount) {

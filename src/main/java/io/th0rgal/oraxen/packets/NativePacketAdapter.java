@@ -30,33 +30,24 @@ public class NativePacketAdapter implements PacketAdapter {
     }
 
     @Override
-    public void registerInventoryListener() {
+    public void registerTextFormattingListener() {
         handler().formatInventoryTitles(true);
-    }
-
-    @Override
-    public void registerScoreboardListener() {
-        handler().hideScoreboardNumbers(true);
-    }
-
-    @Override
-    public void registerTitleListener() {
         handler().formatTitles(true);
+        handler().formatScoreboards(true);
+        handler().formatTablist(true);
     }
 
     @Override
-    public void removeInventoryListener() {
+    public void removeTextFormattingListener() {
         handler().formatInventoryTitles(false);
-    }
-
-    @Override
-    public void removeScoreboardListener() {
-        handler().hideScoreboardNumbers(false);
-    }
-
-    @Override
-    public void removeTitleListener() {
         handler().formatTitles(false);
+        handler().formatScoreboards(false);
+        handler().formatTablist(false);
+    }
+
+    @Override
+    public void setScoreboardNumbersHidden(boolean enabled) {
+        handler().hideScoreboardNumbers(enabled);
     }
 
     @Override

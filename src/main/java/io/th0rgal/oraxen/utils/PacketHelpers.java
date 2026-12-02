@@ -4,6 +4,7 @@ import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import org.jetbrains.annotations.Nullable;
 
 public class PacketHelpers {
 
@@ -20,7 +21,7 @@ public class PacketHelpers {
     public static String translateJson(String json) {
         if (json == null) return null;
         try {
-            return AdventureUtils.GSON_SERIALIZER.serialize(translateTitle(AdventureUtils.GSON_SERIALIZER.deserialize(json)));
+            return AdventureUtils.GSON_SERIALIZER.serialize(translateComponent(AdventureUtils.GSON_SERIALIZER.deserialize(json)));
         } catch (RuntimeException exception) {
             if (Settings.DEBUG.toBool()) {
                 Logs.logWarning("PacketHelpers.translateJson failed, returning original payload: " + exception.getMessage());
@@ -29,7 +30,7 @@ public class PacketHelpers {
         }
     }
 
-    public static Component translateTitle(Component component) {
+    public static Component translateComponent(Component component) {
         if (component instanceof TextComponent text && text.children().isEmpty()) {
             String content = text.content();
             if (content.indexOf('\\') >= 0 && !hasLegacyCodes(content)) {
@@ -41,6 +42,18 @@ public class PacketHelpers {
         return AdventureUtils.MINI_MESSAGE.deserialize(
             AdventureUtils.removeBackslashes(AdventureUtils.parseMiniMessageThroughLegacy(component))
         );
+    }
+
+    /**
+     * Translates protocol identifier text into a rich display component when it contains
+     * formattable content. Returns null when the input has no display formatting, allowing
+     * callers to preserve the protocol's fallback-to-identifier behavior.
+     */
+    @Nullable
+    public static Component translatePlainText(String text) {
+        Component original = Component.text(text);
+        Component translated = translateComponent(original);
+        return translated.equals(original) ? null : translated;
     }
 
     private static boolean hasLegacyCodes(String content) {

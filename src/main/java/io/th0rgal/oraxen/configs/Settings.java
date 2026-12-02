@@ -30,6 +30,8 @@ public enum Settings {
     FORMAT_SIGNS("general.formatting.signs"),
     FORMAT_CHAT("general.formatting.chat"),
     FORMAT_BOOKS("general.formatting.books"),
+    FORMAT_SCOREBOARD("general.formatting.scoreboard"),
+    FORMAT_TABLIST("general.formatting.tablist"),
 
     // Glyphs
     SHOW_PERMISSION_EMOJIS("glyphs.emoji-list-permission-only"),

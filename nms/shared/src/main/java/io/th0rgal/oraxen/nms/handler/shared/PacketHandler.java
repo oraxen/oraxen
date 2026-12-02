@@ -13,6 +13,7 @@ import io.th0rgal.oraxen.utils.logs.Logs;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.BlankFormat;
+import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
@@ -25,8 +26,12 @@ import net.minecraft.network.protocol.game.ClientboundRecipeBookRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundRecipeBookAddPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
+import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundTabListPacket;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
@@ -44,6 +49,7 @@ import org.bukkit.entity.Entity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -57,6 +63,8 @@ final class PacketHandler {
     private final Scoreboard objectiveScoreboard = new Scoreboard();
     private volatile boolean formatInventoryTitles;
     private volatile boolean formatTitles;
+    private volatile boolean formatScoreboards;
+    private volatile boolean formatTablist;
     private volatile boolean hideScoreboardNumbers;
 
     PacketHandler() {
@@ -135,6 +143,14 @@ final class PacketHandler {
         formatTitles = enabled;
     }
 
+    void formatScoreboards(boolean enabled) {
+        formatScoreboards = enabled;
+    }
+
+    void formatTablist(boolean enabled) {
+        formatTablist = enabled;
+    }
+
     void hideScoreboardNumbers(boolean enabled) {
         hideScoreboardNumbers = enabled;
     }
@@ -166,6 +182,10 @@ final class PacketHandler {
             if (packet instanceof ClientboundSetSubtitleTextPacket subtitle) return transformSubtitle(subtitle);
             if (packet instanceof ClientboundSetActionBarTextPacket actionBar) return transformActionBar(actionBar);
             if (packet instanceof ClientboundSetObjectivePacket objective) return transformObjective(objective);
+            if (packet instanceof ClientboundSetScorePacket score) return transformScore(score);
+            if (packet instanceof ClientboundSetPlayerTeamPacket team) return transformPlayerTeam(team);
+            if (packet instanceof ClientboundTabListPacket tabList) return transformTabList(tabList);
+            if (packet instanceof ClientboundPlayerInfoUpdatePacket playerInfo) return transformPlayerInfo(playerInfo);
         } catch (Throwable exception) {
             if (Settings.DEBUG.toBool())
                 Logs.logWarning("Failed to transform outgoing packet " + packet.getClass().getSimpleName() + ": " + exception.getMessage());
@@ -217,7 +237,7 @@ final class PacketHandler {
     }
 
     private ClientboundOpenScreenPacket transformOpenScreen(ClientboundOpenScreenPacket packet) {
-        if (!formatInventoryTitles) return packet;
+        if (!formatInventoryTitles || !Settings.FORMAT_INVENTORY_TITLES.toBool()) return packet;
         return new ClientboundOpenScreenPacket(packet.getContainerId(), packet.getType(), transform(packet.getTitle()));
     }
 
@@ -237,13 +257,65 @@ final class PacketHandler {
     }
 
     private ClientboundSetObjectivePacket transformObjective(ClientboundSetObjectivePacket packet) {
-        if (!hideScoreboardNumbers || packet.getMethod() == ClientboundSetObjectivePacket.METHOD_REMOVE) return packet;
+        if (packet.getMethod() == ClientboundSetObjectivePacket.METHOD_REMOVE) return packet;
+        boolean format = formatScoreboards && Settings.FORMAT_SCOREBOARD.toBool();
+        if (!format && !hideScoreboardNumbers) return packet;
+
+        Component displayName = format ? transform(packet.getDisplayName()) : packet.getDisplayName();
+        NumberFormat numberFormat = hideScoreboardNumbers
+                ? BlankFormat.INSTANCE
+                : packet.getNumberFormat().orElse(null);
         Objective nativeObjective = new Objective(objectiveScoreboard, packet.getObjectiveName(), ObjectiveCriteria.DUMMY,
-                packet.getDisplayName(), packet.getRenderType(), false, BlankFormat.INSTANCE);
+                displayName, packet.getRenderType(), false, numberFormat);
         return new ClientboundSetObjectivePacket(nativeObjective, packet.getMethod());
     }
 
+    private ClientboundSetScorePacket transformScore(ClientboundSetScorePacket packet) {
+        if (!formatScoreboards || !Settings.FORMAT_SCOREBOARD.toBool()) return packet;
+        Optional<Component> display = packet.display().map(PacketHandler::transform);
+        if (display.isEmpty()) {
+            // Keep the score owner as the stable protocol identifier. Modern clients can
+            // render a rich display name over it, which also supports legacy string lines.
+            var fallbackDisplay = PacketHelpers.translatePlainText(packet.owner());
+            if (fallbackDisplay != null) display = Optional.of(PaperAdventure.asVanilla(fallbackDisplay));
+        }
+        if (display.equals(packet.display())) return packet;
+        return new ClientboundSetScorePacket(packet.owner(), packet.objectiveName(), packet.score(), display, packet.numberFormat());
+    }
+
+    private ClientboundSetPlayerTeamPacket transformPlayerTeam(ClientboundSetPlayerTeamPacket packet) {
+        if (!formatScoreboards || !Settings.FORMAT_SCOREBOARD.toBool()) return packet;
+        return NmsAccessors.transformPlayerTeam(packet, PacketHandler::transform);
+    }
+
+    private ClientboundTabListPacket transformTabList(ClientboundTabListPacket packet) {
+        if (!formatTablist || !Settings.FORMAT_TABLIST.toBool()) return packet;
+        return new ClientboundTabListPacket(transform(packet.header()), transform(packet.footer()));
+    }
+
+    private ClientboundPlayerInfoUpdatePacket transformPlayerInfo(ClientboundPlayerInfoUpdatePacket packet) {
+        if (!formatTablist || !Settings.FORMAT_TABLIST.toBool()) return packet;
+        List<ClientboundPlayerInfoUpdatePacket.Entry> entries = new ArrayList<>(packet.entries().size());
+        boolean changed = false;
+        for (ClientboundPlayerInfoUpdatePacket.Entry entry : packet.entries()) {
+            Component displayName = entry.displayName();
+            if (displayName == null) {
+                entries.add(entry);
+                continue;
+            }
+            Component transformed = transform(displayName);
+            if (transformed.equals(displayName)) {
+                entries.add(entry);
+                continue;
+            }
+            changed = true;
+            entries.add(new ClientboundPlayerInfoUpdatePacket.Entry(entry.profileId(), entry.profile(), entry.listed(),
+                    entry.latency(), entry.gameMode(), transformed, entry.showHat(), entry.listOrder(), entry.chatSession()));
+        }
+        return changed ? new ClientboundPlayerInfoUpdatePacket(packet.actions(), entries) : packet;
+    }
+
     private static Component transform(Component component) {
-        return PaperAdventure.asVanilla(PacketHelpers.translateTitle(PaperAdventure.asAdventure(component)));
+        return PaperAdventure.asVanilla(PacketHelpers.translateComponent(PaperAdventure.asAdventure(component)));
     }
 }

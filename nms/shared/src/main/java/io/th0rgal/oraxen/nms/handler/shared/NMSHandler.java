@@ -276,6 +276,16 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
     }
 
     @Override
+    public void formatScoreboards(boolean enabled) {
+        packetHandler.formatScoreboards(enabled);
+    }
+
+    @Override
+    public void formatTablist(boolean enabled) {
+        packetHandler.formatTablist(enabled);
+    }
+
+    @Override
     public void hideScoreboardNumbers(boolean enabled) {
         packetHandler.hideScoreboardNumbers(enabled);
     }

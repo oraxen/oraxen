@@ -112,7 +112,7 @@ class PacketHelpersTest {
 
     private void assertBothPaths(Component input, Consumer<Component> assertion) {
         assertAll(
-                () -> assertion.accept(PacketHelpers.translateTitle(input)),
+                () -> assertion.accept(PacketHelpers.translateComponent(input)),
                 () -> assertion.accept(AdventureUtils.GSON_SERIALIZER.deserialize(
                         PacketHelpers.translateJson(AdventureUtils.GSON_SERIALIZER.serialize(input)))));
     }

@@ -12,7 +12,7 @@ import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
-import io.th0rgal.oraxen.OraxenPlugin;
+import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.packets.packetevents.InventoryPacketListener;
 import io.th0rgal.oraxen.packets.packetevents.ScoreboardPacketListener;
 import io.th0rgal.oraxen.packets.packetevents.TitlePacketListener;
@@ -47,49 +47,33 @@ public class PacketEventsAdapter implements PacketAdapter {
     }
 
     @Override
-    public void registerInventoryListener() {
-        if(inventoryPacketListener!= null) {
-            OraxenPlugin.get().getLogger().severe("[PacketEventsAdapter]: Inventory Listener is already registered!");
-            return;
-        }
-        inventoryPacketListener = register(new InventoryPacketListener(), PacketListenerPriority.NORMAL);
+    public void registerTextFormattingListener() {
+        if (Settings.FORMAT_INVENTORY_TITLES.toBool() && inventoryPacketListener == null)
+            inventoryPacketListener = register(new InventoryPacketListener(), PacketListenerPriority.NORMAL);
+        if (titlePacketListener == null)
+            titlePacketListener = register(new TitlePacketListener(), PacketListenerPriority.NORMAL);
     }
 
     @Override
-    public void registerScoreboardListener() {
-        // Every pack generation registers it again, so keep the existing listener.
-        if(scoreboardPacketListener != null) return;
-        scoreboardPacketListener = register(new ScoreboardPacketListener(), PacketListenerPriority.NORMAL);
-    }
-
-    @Override
-    public void registerTitleListener() {
-        if(titlePacketListener != null) {
-            OraxenPlugin.get().getLogger().severe("[PacketEventsAdapter]: Title Listener is already registered!");
-            return;
-        }
-        titlePacketListener = register(new TitlePacketListener(), PacketListenerPriority.NORMAL);
-    }
-
-    @Override
-    public void removeInventoryListener() {
-        if(inventoryPacketListener != null)
+    public void removeTextFormattingListener() {
+        if (inventoryPacketListener != null)
             PacketEvents.getAPI().getEventManager().unregisterListener(inventoryPacketListener);
         inventoryPacketListener = null;
-    }
-
-    @Override
-    public void removeScoreboardListener() {
-        if(scoreboardPacketListener != null)
-            PacketEvents.getAPI().getEventManager().unregisterListener(scoreboardPacketListener);
-        scoreboardPacketListener = null;
-    }
-
-    @Override
-    public void removeTitleListener() {
-        if(titlePacketListener != null)
+        if (titlePacketListener != null)
             PacketEvents.getAPI().getEventManager().unregisterListener(titlePacketListener);
         titlePacketListener = null;
+    }
+
+    @Override
+    public void setScoreboardNumbersHidden(boolean enabled) {
+        if (enabled) {
+            // Every pack generation registers it again, so keep the existing listener.
+            if (scoreboardPacketListener == null)
+                scoreboardPacketListener = register(new ScoreboardPacketListener(), PacketListenerPriority.NORMAL);
+        } else if (scoreboardPacketListener != null) {
+            PacketEvents.getAPI().getEventManager().unregisterListener(scoreboardPacketListener);
+            scoreboardPacketListener = null;
+        }
     }
 
     @Override

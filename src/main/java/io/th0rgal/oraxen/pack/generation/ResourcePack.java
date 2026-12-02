@@ -579,7 +579,7 @@ public class ResourcePack {
         if (Settings.HIDE_SCOREBOARD_NUMBERS.toBool())
             textShaderGenerator.hideScoreboardNumbers();
         else if (OraxenPlugin.get().getPacketAdapter() != null)
-            OraxenPlugin.get().getPacketAdapter().removeScoreboardListener();
+            OraxenPlugin.get().getPacketAdapter().setScoreboardNumbersHidden(false);
     }
 
     /** Runs registered pack modifier callbacks. */
