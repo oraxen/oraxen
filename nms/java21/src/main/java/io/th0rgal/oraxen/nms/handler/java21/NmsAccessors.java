@@ -203,12 +203,31 @@ final class NmsAccessors {
         team.setPlayerPrefix(transform.apply(parameters.getPlayerPrefix()));
         team.setPlayerSuffix(transform.apply(parameters.getPlayerSuffix()));
         team.setColor(parameters.getColor());
-        team.setCollisionRule(parameters.getCollisionRule());
-        team.setNameTagVisibility(parameters.getNametagVisibility());
+        team.setCollisionRule(teamParameterEnum(parameters, "getCollisionRule", net.minecraft.world.scores.Team.CollisionRule.class));
+        team.setNameTagVisibility(teamParameterEnum(parameters, "getNametagVisibility", net.minecraft.world.scores.Team.Visibility.class));
         team.unpackOptions(parameters.getOptions());
         team.getPlayers().addAll(packet.getPlayers());
         return ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team,
                 packet.getTeamAction() == ClientboundSetPlayerTeamPacket.Action.ADD);
+    }
+
+
+    /**
+     * 1.21.4 serializes these team fields as Strings, while later 1.21.x versions
+     * expose the enum directly in the packet parameters.
+     */
+    private static <T extends Enum<T>> T teamParameterEnum(Object parameters, String methodName, Class<T> enumClass) {
+        try {
+            Object value = parameters.getClass().getMethod(methodName).invoke(parameters);
+            if (enumClass.isInstance(value)) return enumClass.cast(value);
+            if (value instanceof String name) {
+                Object parsed = enumClass.getMethod("byName", String.class).invoke(null, name);
+                if (enumClass.isInstance(parsed)) return enumClass.cast(parsed);
+            }
+            throw new IllegalStateException("Unsupported team parameter value " + value);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Failed to read team parameter " + methodName, exception);
+        }
     }
 
     static boolean advanceTimeWithoutEvent(org.bukkit.World world, long amount) {
