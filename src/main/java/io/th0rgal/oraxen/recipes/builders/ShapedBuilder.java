@@ -15,12 +15,12 @@ public class ShapedBuilder extends WorkbenchBuilder {
     }
 
     @Override
-    public void saveRecipe(String name) {
-        saveRecipe(name, null);
+    public boolean saveRecipe(String name) {
+        return saveRecipe(name, null);
     }
 
     @Override
-    public void saveRecipe(String name, String permission) {
+    public boolean saveRecipe(String name, String permission) {
 
         Map<ItemStack, Character> letterByItem = new HashMap<>();
         char letter = 'A';
@@ -60,8 +60,9 @@ public class ShapedBuilder extends WorkbenchBuilder {
         }
         if (permission != null && !permission.isEmpty())
             newCraftSection.set("permission", permission);
-        saveConfig();
+        if (!saveConfig()) return false;
         close();
+        return true;
     }
 
 }

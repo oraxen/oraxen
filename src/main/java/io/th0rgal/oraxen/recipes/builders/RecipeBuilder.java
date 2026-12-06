@@ -44,8 +44,8 @@ public abstract class RecipeBuilder {
         inventory = existingBuilder != null && existingBuilder.builderName.equals(builderName)
                 ? existingBuilder.inventory
                 : createInventory(player, Component.text(inventoryTitle));
-        player.openInventory(inventory);
         MAP.put(playerId, this);
+        player.openInventory(inventory);
     }
 
     abstract Inventory createInventory(Player player, Component inventoryTitle);
@@ -54,9 +54,9 @@ public abstract class RecipeBuilder {
         MAP.remove(player.getUniqueId());
     }
 
-    public abstract void saveRecipe(String name);
+    public abstract boolean saveRecipe(String name);
 
-    public abstract void saveRecipe(String name, String permission);
+    public abstract boolean saveRecipe(String name, String permission);
 
     /**
      * @return the names of required slots that are still empty; the recipe can only be saved when this is empty
@@ -91,12 +91,17 @@ public abstract class RecipeBuilder {
         return config;
     }
 
-    public void saveConfig() {
+    public boolean saveConfig() {
+        if (config == null || configFile == null) return false;
         try {
             config.save(configFile);
+            return true;
         } catch (IOException e) {
             Logs.logError("Failed to save the recipe configuration.");
             Logs.debug(e);
+            config = null;
+            configFile = null;
+            return false;
         }
     }
 

@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.commands;
 
 import io.th0rgal.oraxen.commands.arguments.ArgumentSuggestions;
+import io.th0rgal.oraxen.commands.arguments.DoubleArgument;
 import io.th0rgal.oraxen.commands.arguments.IntegerArgument;
 import io.th0rgal.oraxen.commands.arguments.StringArgument;
 import io.th0rgal.oraxen.commands.arguments.TextArgument;
@@ -16,6 +17,8 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.bukkit.entity.Player;
 
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class RecipesCommand {
     OraxenCommand getRecipesCommand() {
@@ -75,14 +78,45 @@ public class RecipesCommand {
                 });
     }
 
+    private <T extends RecipeBuilder> void openBuilder(Player player, Class<T> builderType,
+                                                       Function<Player, T> factory, Consumer<T> configure) {
+        RecipeBuilder existing = RecipeBuilder.get(player.getUniqueId());
+        if (builderType.isInstance(existing)) {
+            T builder = builderType.cast(existing);
+            configure.accept(builder);
+            builder.open();
+            return;
+        }
+        T builder = factory.apply(player);
+        configure.accept(builder);
+    }
+
+    private <T extends CookingBuilder> OraxenCommand getCookingBuilderCommand(String name, Class<T> builderType,
+                                                                              Function<Player, T> factory) {
+        return new OraxenCommand(name)
+                .withPermission("oraxen.command.recipes.builder")
+                .withArguments(new IntegerArgument("cookingtime"))
+                .withArguments(new DoubleArgument("experience"))
+                .executes((sender, args) -> {
+                    if (sender instanceof Player player) {
+                        int cookingTime = (Integer) args.get("cookingtime");
+                        double experience = (Double) args.get("experience");
+                        openBuilder(player, builderType, factory, builder -> {
+                            builder.setCookingTime(cookingTime);
+                            builder.setExperience(experience);
+                        });
+                    } else
+                        Message.NOT_PLAYER.send(sender);
+                });
+    }
+
     private OraxenCommand getShapedBuilderCommand() {
         return new OraxenCommand("shaped")
                 .withPermission("oraxen.command.recipes.builder")
                 .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        final RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        (recipe != null ? recipe : new ShapedBuilder(player)).open();
-                    } else
+                    if (sender instanceof Player player)
+                        openBuilder(player, ShapedBuilder.class, ShapedBuilder::new, builder -> {});
+                    else
                         Message.NOT_PLAYER.send(sender);
                 });
     }
@@ -91,98 +125,36 @@ public class RecipesCommand {
         return new OraxenCommand("shapeless")
                 .withPermission("oraxen.command.recipes.builder")
                 .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        final RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        (recipe != null ? recipe : new ShapelessBuilder(player)).open();
-                    } else
+                    if (sender instanceof Player player)
+                        openBuilder(player, ShapelessBuilder.class, ShapelessBuilder::new, builder -> {});
+                    else
                         Message.NOT_PLAYER.send(sender);
                 });
     }
 
     private OraxenCommand getFurnaceBuilderCommand() {
-        return new OraxenCommand("furnace")
-                .withPermission("oraxen.command.recipes.builder")
-                .withArguments(new IntegerArgument("cookingtime"))
-                .withArguments(new IntegerArgument("experience"))
-                .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        recipe = recipe != null ? recipe : new FurnaceBuilder(player);
-                        if (recipe instanceof FurnaceBuilder furnace) {
-                            furnace.setCookingTime((Integer) args.get("cookingtime"));
-                            furnace.setExperience((Integer) args.get("experience"));
-                        }
-                        recipe.open();
-                    } else
-                        Message.NOT_PLAYER.send(sender);
-                });
+        return getCookingBuilderCommand("furnace", FurnaceBuilder.class, FurnaceBuilder::new);
     }
 
     private OraxenCommand getBlastingBuilderCommand() {
-        return new OraxenCommand("blasting")
-                .withPermission("oraxen.command.recipes.builder")
-                .withArguments(new IntegerArgument("cookingtime"))
-                .withArguments(new IntegerArgument("experience"))
-                .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        recipe = recipe != null ? recipe : new BlastingBuilder(player);
-                        if (recipe instanceof BlastingBuilder blasting) {
-                            blasting.setCookingTime((Integer) args.get("cookingtime"));
-                            blasting.setExperience((Integer) args.get("experience"));
-                        }
-                        recipe.open();
-                    } else
-                        Message.NOT_PLAYER.send(sender);
-                });
+        return getCookingBuilderCommand("blasting", BlastingBuilder.class, BlastingBuilder::new);
     }
 
     private OraxenCommand getCampfireBuilderCommand() {
-        return new OraxenCommand("campfire")
-                .withPermission("oraxen.command.recipes.builder")
-                .withArguments(new IntegerArgument("cookingtime"))
-                .withArguments(new IntegerArgument("experience"))
-                .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        recipe = recipe != null ? recipe : new CampfireBuilder(player);
-                        if (recipe instanceof CampfireBuilder campfire) {
-                            campfire.setCookingTime((Integer) args.get("cookingtime"));
-                            campfire.setExperience((Integer) args.get("experience"));
-                        }
-                        recipe.open();
-                    } else
-                        Message.NOT_PLAYER.send(sender);
-                });
+        return getCookingBuilderCommand("campfire", CampfireBuilder.class, CampfireBuilder::new);
     }
 
     private OraxenCommand getSmokingBuilderCommand() {
-        return new OraxenCommand("smoking")
-                .withPermission("oraxen.command.recipes.builder")
-                .withArguments(new IntegerArgument("cookingtime"))
-                .withArguments(new IntegerArgument("experience"))
-                .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        recipe = recipe != null ? recipe : new SmokingBuilder(player);
-                        if (recipe instanceof SmokingBuilder smoking) {
-                            smoking.setCookingTime((Integer) args.get("cookingtime"));
-                            smoking.setExperience((Integer) args.get("experience"));
-                        }
-                        recipe.open();
-                    } else
-                        Message.NOT_PLAYER.send(sender);
-                });
+        return getCookingBuilderCommand("smoking", SmokingBuilder.class, SmokingBuilder::new);
     }
 
     private OraxenCommand getStonecuttingBuilderCommand() {
         return new OraxenCommand("stonecutting")
                 .withPermission("oraxen.command.recipes.builder")
                 .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        final RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        (recipe != null ? recipe : new StonecuttingBuilder(player)).open();
-                    } else
+                    if (sender instanceof Player player)
+                        openBuilder(player, StonecuttingBuilder.class, StonecuttingBuilder::new, builder -> {});
+                    else
                         Message.NOT_PLAYER.send(sender);
                 });
     }
@@ -191,10 +163,9 @@ public class RecipesCommand {
         return new OraxenCommand("smithing")
                 .withPermission("oraxen.command.recipes.builder")
                 .executes((sender, args) -> {
-                    if (sender instanceof Player player) {
-                        final RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        (recipe != null ? recipe : new SmithingBuilder(player)).open();
-                    } else
+                    if (sender instanceof Player player)
+                        openBuilder(player, SmithingBuilder.class, SmithingBuilder::new, builder -> {});
+                    else
                         Message.NOT_PLAYER.send(sender);
                 });
     }
@@ -205,11 +176,10 @@ public class RecipesCommand {
                 .withOptionalArguments(new IntegerArgument("experience_cost"))
                 .executes((sender, args) -> {
                     if (sender instanceof Player player) {
-                        RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        recipe = recipe != null ? recipe : new AnvilBuilder(player);
-                        if (recipe instanceof AnvilBuilder anvil && args.get("experience_cost") instanceof Integer experienceCost)
-                            anvil.setExperienceCost(experienceCost);
-                        recipe.open();
+                        openBuilder(player, AnvilBuilder.class, AnvilBuilder::new, anvil -> {
+                            if (args.get("experience_cost") instanceof Integer experienceCost)
+                                anvil.setExperienceCost(experienceCost);
+                        });
                     } else
                         Message.NOT_PLAYER.send(sender);
                 });
@@ -221,11 +191,10 @@ public class RecipesCommand {
                 .withOptionalArguments(new IntegerArgument("experience"))
                 .executes((sender, args) -> {
                     if (sender instanceof Player player) {
-                        RecipeBuilder recipe = RecipeBuilder.get(player.getUniqueId());
-                        recipe = recipe != null ? recipe : new GrindstoneBuilder(player);
-                        if (recipe instanceof GrindstoneBuilder grindstone && args.get("experience") instanceof Integer experience)
-                            grindstone.setExperience(experience);
-                        recipe.open();
+                        openBuilder(player, GrindstoneBuilder.class, GrindstoneBuilder::new, grindstone -> {
+                            if (args.get("experience") instanceof Integer experience)
+                                grindstone.setExperience(experience);
+                        });
                     } else
                         Message.NOT_PLAYER.send(sender);
                 });
@@ -252,7 +221,12 @@ public class RecipesCommand {
                                     NamedTextColor.RED));
                             return;
                         }
-                        recipe.saveRecipe(name, permission);
+                        if (!recipe.saveRecipe(name, permission)) {
+                            AdventureUtils.sendMessage(sender, Component.text(
+                                    "Failed to save recipe \"" + name + "\". Check the server logs and try again.",
+                                    NamedTextColor.RED));
+                            return;
+                        }
                         Message.RECIPE_SAVE.send(sender, AdventureUtils.tagResolver("name", name));
                     } else
                         Message.NOT_PLAYER.send(sender);

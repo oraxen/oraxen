@@ -16,12 +16,12 @@ public class ShapelessBuilder extends WorkbenchBuilder {
     }
 
     @Override
-    public void saveRecipe(String name) {
-        saveRecipe(name, null);
+    public boolean saveRecipe(String name) {
+        return saveRecipe(name, null);
     }
 
     @Override
-    public void saveRecipe(String name, String permission) {
+    public boolean saveRecipe(String name, String permission) {
         ItemStack[] content = getInventory().getContents();
 
         ConfigurationSection newCraftSection = getConfig().createSection(name);
@@ -40,8 +40,9 @@ public class ShapelessBuilder extends WorkbenchBuilder {
 
         if (permission != null && !permission.isEmpty())
             newCraftSection.set("permission", permission);
-        saveConfig();
+        if (!saveConfig()) return false;
         close();
+        return true;
     }
 
 }
