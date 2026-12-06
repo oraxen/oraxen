@@ -16,10 +16,8 @@ import io.th0rgal.oraxen.utils.ZipUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.Collections;
 import java.util.Collection;
 import java.util.List;
@@ -189,7 +187,7 @@ public class MultiVersionPackGenerator {
         uploadAndSendPacks(switchingFromSinglePack);
     }
 
-    private void generatePackVersion(PackVersion packVersion, List<MaterializedFile> materializedFiles, JsonObject originalMcmeta) throws IOException {
+    private void generatePackVersion(PackVersion packVersion, List<MaterializedFile> materializedFiles, JsonObject originalMcmeta) {
         Logs.logInfo("Generating pack for Minecraft " + packVersion.getMinecraftVersion() + " (format " + packVersion.getPackFormat() + ")");
 
         MinecraftVersion minecraftVersion = new MinecraftVersion(packVersion.getMinecraftVersion());
@@ -224,15 +222,7 @@ public class MultiVersionPackGenerator {
             addOriginalPackMcmeta(versionOutput, materializedFiles);
         } else {
             // Create pack.mcmeta for this version (preserving user customizations from the original)
-            File tempMcmeta = createPackMcmeta(packVersion, originalMcmeta);
-            try {
-                byte[] mcmetaContent = Files.readAllBytes(tempMcmeta.toPath());
-                java.io.ByteArrayInputStream mcmetaStream = new java.io.ByteArrayInputStream(mcmetaContent);
-                versionOutput.add(new VirtualFile("", "pack.mcmeta", mcmetaStream));
-            } finally {
-                // Always clean up temp file, even if exception occurs
-                Files.deleteIfExists(tempMcmeta.toPath());
-            }
+            versionOutput.add(createPackMcmeta(packVersion, originalMcmeta));
         }
 
         // Generate the zip file
@@ -253,7 +243,7 @@ public class MultiVersionPackGenerator {
         }
     }
 
-    private File createPackMcmeta(PackVersion packVersion, JsonObject originalMcmeta) throws IOException {
+    private VirtualFile createPackMcmeta(PackVersion packVersion, JsonObject originalMcmeta) {
         JsonObject mcmeta = PackMcmetaUtils.createPackMcmeta(
             packVersion.getPackFormat(),
             packVersion.getMinFormatInclusive(),
@@ -261,13 +251,7 @@ public class MultiVersionPackGenerator {
             originalMcmeta
         );
 
-        File tempFile = new File(packFolder, "pack.mcmeta." + packVersion.getFileIdentifier() + ".tmp");
-        if (!PackMcmetaUtils.writePackMcmeta(tempFile.toPath(), mcmeta)) {
-            Files.deleteIfExists(tempFile.toPath());
-            throw new IOException("Failed to write temporary pack.mcmeta for " + packVersion.getMinecraftVersion());
-        }
-
-        return tempFile;
+        return PackMcmetaUtils.toVirtualFile(mcmeta);
     }
 
     private void writeLegacyPack(List<MaterializedFile> materializedFiles) {

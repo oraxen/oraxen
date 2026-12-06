@@ -95,6 +95,11 @@ public class PackMcmetaUtils {
         }
     }
 
+    public static VirtualFile toVirtualFile(JsonObject mcmeta) {
+        return new VirtualFile("", "pack.mcmeta",
+                new ByteArrayInputStream(GSON.toJson(mcmeta).getBytes(StandardCharsets.UTF_8)));
+    }
+
     public static void mergeOverlayEntriesIntoOutput(List<VirtualFile> output, JsonArray additionalEntries) {
         JsonArray entriesToMerge = new JsonArray();
         if (additionalEntries != null) {
