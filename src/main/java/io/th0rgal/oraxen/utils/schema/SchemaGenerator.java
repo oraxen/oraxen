@@ -7,6 +7,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.mechanics.MechanicConfigProperty;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
 import io.th0rgal.oraxen.mechanics.MechanicsManager;
+import io.th0rgal.oraxen.mechanics.provided.misc.misc.MiscMechanicFactory;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -26,6 +27,7 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -1068,15 +1070,7 @@ public class SchemaGenerator {
         addMechanicIfAbsent(mechanics, "itemtype", "misc", "Define item type behavior",
                 Map.of("type", prop("string", "Item type identifier", null, null)));
 
-        addMechanicIfAbsent(mechanics, "misc", "misc", "Miscellaneous properties",
-                Map.of(
-                        "disable_vanilla_interactions", prop("boolean", "Deny vanilla right-click, consume, and bow-shoot behavior", null, false),
-                        "can_strip_logs", prop("boolean", "Let this item strip logs", null, false),
-                        "piglins_ignore_when_equipped", prop("boolean", "Piglins ignore a player who has this item equipped", null, false),
-                        "compostable", prop("boolean", "This item can be composted", null, false),
-                        "compost_chance", prop("number", "Chance that composting this item raises the composter level", 0, 0.65),
-                        "prevent_renaming", prop("boolean", "Whether item renaming in anvils is prevented", null, false),
-                        "allow_in_vanilla_recipes", prop("boolean", "Allow this item in vanilla recipes", null, false)));
+        addMechanicIfAbsent(mechanics, "misc", "misc", "Miscellaneous properties", annotatedProperties(MiscMechanicFactory.class));
 
         return mechanics;
     }
@@ -1094,6 +1088,13 @@ public class SchemaGenerator {
         }
 
         mechanics.add(id, mechanic);
+    }
+
+    private static Map<String, JsonObject> annotatedProperties(Class<? extends MechanicFactory> factoryClass) {
+        Map<String, JsonObject> properties = new LinkedHashMap<>();
+        for (MechanicConfigProperty property : MechanicFactory.scanConfigProperties(factoryClass))
+            properties.put(property.name(), convertPropertyToJson(property));
+        return properties;
     }
 
     /**

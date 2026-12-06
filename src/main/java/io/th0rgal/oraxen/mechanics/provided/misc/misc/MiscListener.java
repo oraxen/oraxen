@@ -119,6 +119,8 @@ public class MiscListener implements Listener {
             block.getWorld().playEffect(block.getLocation(), Effect.COMPOSTER_FILL_ATTEMPT, filled ? 1 : 0, 1);
             if (player.getGameMode() != GameMode.CREATIVE) item.setAmount(item.getAmount() - 1);
             Utils.swingHand(player, event.getHand());
+            event.setUseInteractedBlock(Event.Result.DENY);
+            event.setUseItemInHand(Event.Result.DENY);
         }
 
     }
