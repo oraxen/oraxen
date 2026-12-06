@@ -1,25 +1,19 @@
 package io.th0rgal.oraxen.recipes.loaders;
 
-import io.th0rgal.oraxen.recipes.RecipeProcessing;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.SmokingRecipe;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.RecipeChoice;
 
-public class SmokingLoader extends RecipeLoader {
+public class SmokingLoader extends CookingLoader<SmokingRecipe> {
 
     public SmokingLoader(ConfigurationSection section) {
-        super(section);
+        super(section, 100);
     }
 
     @Override
-    public void registerRecipe() {
-        int time = getSection().getInt("cooking-time", getSection().getInt("cookingTime", 100));
-        double experience = getSection().getDouble("experience", 0);
-        if (time <= 0 || !Double.isFinite(experience) || experience < 0)
-            throw new IllegalArgumentException("Recipe '" + getRecipeName() + "' has invalid cooking settings");
-        SmokingRecipe recipe = new SmokingRecipe(getUniqueKey(), getValidResult(),
-                getRequiredChoice("input"), (float) experience, time);
-        recipe.setGroup(getGroup());
-        RecipeProcessing.register(recipe, recipe.getInputChoice());
-        loadRecipe(recipe);
+    protected SmokingRecipe createRecipe(NamespacedKey key, ItemStack result, RecipeChoice input, float experience, int cookingTime) {
+        return new SmokingRecipe(key, result, input, experience, cookingTime);
     }
 }
