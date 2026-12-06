@@ -18,7 +18,7 @@ import java.util.Objects;
 
 public class DisplayEntityProperties {
     //private final Color glowColor;
-    private Integer viewRange;
+    private Float viewRange;
     private final Display.Brightness brightness;
     private ItemDisplay.ItemDisplayTransform displayTransform;
     private Display.Billboard trackingRotation;
@@ -45,9 +45,12 @@ public class DisplayEntityProperties {
     }
 
     public DisplayEntityProperties(ConfigurationSection configSection) {
-        String itemID = configSection.getParent().getParent().getParent().getName();
+        this(configSection, configSection.getParent().getParent().getParent().getName());
+    }
+
+    public DisplayEntityProperties(ConfigurationSection configSection, String itemID) {
         //glowColor = Utils.toColor(configSection.getString("glow_color", ""));
-        viewRange = configSection.getInt("view_range");
+        viewRange = (float) configSection.getDouble("view_range");
         interpolationDuration = configSection.getInt("interpolation_duration");
         interpolationDelay = configSection.getInt("interpolation_delay");
         shadowStrength = (float) configSection.getDouble("shadow_strength");
@@ -60,7 +63,7 @@ public class DisplayEntityProperties {
         Vector configuredTranslation = VectorUtils.readConfigVector(configSection, translationKey, false);
         translation = configuredTranslation != null ? configuredTranslation.toVector3f() : null;
 
-        if (viewRange == 0) viewRange = null;
+        if (viewRange == 0f) viewRange = null;
         if (interpolationDuration == 0) interpolationDuration = null;
         if (interpolationDelay == 0) interpolationDelay = null;
         if (shadowStrength == 0f) shadowStrength = null;
@@ -97,7 +100,7 @@ public class DisplayEntityProperties {
         return viewRange != null;
     }
 
-    public int getViewRange() {
+    public float getViewRange() {
         return viewRange;
     }
 
@@ -185,10 +188,10 @@ public class DisplayEntityProperties {
         if (!(entity instanceof ItemDisplay itemDisplay)) return false;
         itemDisplay.setItemDisplayTransform(displayTransform);
         itemDisplay.setBillboard(Objects.requireNonNullElse(trackingRotation, Display.Billboard.FIXED));
-        itemDisplay.setBrightness(Objects.requireNonNullElse(brightness, new Display.Brightness(0,0)));
+        itemDisplay.setBrightness(brightness);
         itemDisplay.setShadowRadius(Objects.requireNonNullElse(shadowRadius, 0f));
-        itemDisplay.setShadowStrength(Objects.requireNonNullElse(shadowStrength, 0f));
-        itemDisplay.setViewRange(Objects.requireNonNullElse(viewRange, 0));
+        itemDisplay.setShadowStrength(Objects.requireNonNullElse(shadowStrength, 1f));
+        itemDisplay.setViewRange(Objects.requireNonNullElse(viewRange, 1f));
         itemDisplay.setInterpolationDuration(Objects.requireNonNullElse(interpolationDuration, 0));
         itemDisplay.setInterpolationDelay(Objects.requireNonNullElse(interpolationDelay, 0));
         Transformation transformation = itemDisplay.getTransformation();
