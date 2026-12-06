@@ -21,12 +21,12 @@ public class StonecuttingBuilder extends RecipeBuilder {
     }
 
     @Override
-    public void saveRecipe(String name) {
-        saveRecipe(name, null);
+    public boolean saveRecipe(String name) {
+        return saveRecipe(name, null);
     }
 
     @Override
-    public void saveRecipe(String name, String permission) {
+    public boolean saveRecipe(String name, String permission) {
 
         ItemStack input = getInventory().getItem(0);
         int recipeCount = 0;
@@ -39,9 +39,10 @@ public class StonecuttingBuilder extends RecipeBuilder {
 
             if (permission != null && !permission.isEmpty()) newCraftSection.set("permission", permission);
 
-            saveConfig();
             recipeCount++;
         }
+        if (recipeCount > 0 && !saveConfig()) return false;
         close();
+        return true;
     }
 }

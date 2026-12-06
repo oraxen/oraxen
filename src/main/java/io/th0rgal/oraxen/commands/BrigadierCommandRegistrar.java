@@ -5,6 +5,7 @@ import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -25,6 +26,7 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSele
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.commands.arguments.BooleanArgument;
+import io.th0rgal.oraxen.commands.arguments.DoubleArgument;
 import io.th0rgal.oraxen.commands.arguments.EntitySelectorArgument;
 import io.th0rgal.oraxen.commands.arguments.GreedyStringArgument;
 import io.th0rgal.oraxen.commands.arguments.IntegerArgument;
@@ -225,6 +227,7 @@ final class BrigadierCommandRegistrar {
                     .toLocation(context.getSource().getLocation().getWorld());
         }
         if (argument instanceof IntegerArgument) return context.getArgument(name, Integer.class);
+        if (argument instanceof DoubleArgument) return context.getArgument(name, Double.class);
         if (argument instanceof BooleanArgument) return context.getArgument(name, Boolean.class);
         if (argument instanceof StringArgument || argument instanceof GreedyStringArgument)
             return context.getArgument(name, String.class);
@@ -237,6 +240,7 @@ final class BrigadierCommandRegistrar {
         if (argument instanceof EntitySelectorArgument.ManyEntities) return ArgumentTypes.entities();
         if (argument instanceof LocationArgument) return ArgumentTypes.finePosition();
         if (argument instanceof IntegerArgument) return IntegerArgumentType.integer();
+        if (argument instanceof DoubleArgument) return DoubleArgumentType.doubleArg();
         if (argument instanceof BooleanArgument) return BoolArgumentType.bool();
         if (argument instanceof GreedyStringArgument) return StringArgumentType.greedyString();
         if (argument instanceof StringArgument) return TOKEN;

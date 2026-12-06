@@ -26,7 +26,7 @@ class ShapelessBuilderTest {
         when(inventory.getContents()).thenReturn(new ItemStack[]{result, original, null, original});
         doReturn(inventory).when(builder).getInventory();
         doReturn(config).when(builder).getConfig();
-        doNothing().when(builder).saveConfig();
+        doReturn(true).when(builder).saveConfig();
         doNothing().when(builder).close();
         doAnswer(invocation -> {
             ConfigurationSection section = invocation.getArgument(0);
