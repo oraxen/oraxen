@@ -56,6 +56,7 @@ public class MultiVersionUploadManager {
      * @param sendToPlayers Whether to send packs to online players
      */
     public void uploadAndSendToPlayers(PackVersionManager versionManager, boolean reload, boolean sendToPlayers) {
+        PackVersionManager previousVersions = this.versionManager;
         this.versionManager = versionManager;
         cancelled = false;
 
@@ -75,7 +76,7 @@ public class MultiVersionUploadManager {
         SchedulerUtil.runTaskAsync(() -> {
             try {
                 if (cancelled) return;
-                UploadSummary summary = uploadAllVersions(versionManager);
+                UploadSummary summary = uploadAllVersions(versionManager, previousVersions);
                 if (cancelled) return;
                 if (summary.allCancelled()) {
                     Logs.logWarning("Multi-version pack upload was cancelled by a plugin");
@@ -128,8 +129,9 @@ public class MultiVersionUploadManager {
     /**
      * Uploads all pack versions and checks if any content changed since the last upload.
      * Versions whose pre-upload event is cancelled are skipped and keep no upload data.
+     * Versions whose ZIP failed to build are not uploaded and keep their previous upload data.
      */
-    private UploadSummary uploadAllVersions(PackVersionManager versionManager) {
+    private UploadSummary uploadAllVersions(PackVersionManager versionManager, PackVersionManager previousVersions) {
         Collection<PackVersion> versions = versionManager.getAllVersions();
         Logs.logInfo("Uploading " + versions.size() + " pack versions...");
 
@@ -140,6 +142,12 @@ public class MultiVersionUploadManager {
         int cancelledVersions = 0;
         for (PackVersion packVersion : versions) {
             if (cancelled) return UploadSummary.ABORTED;
+            if (packVersion.isBuildFailed()) {
+                keepPreviousUpload(packVersion, previousVersions);
+                String sha1Hex = packVersion.getPackSHA1Hex();
+                if (sha1Hex != null) currentSHA1s.put(packVersion.getMinecraftVersion(), sha1Hex);
+                continue;
+            }
             try {
                 HostingProvider provider = createProviderPerVersion && versionIndex++ > 0
                         ? HostingProviderFactory.createHostingProvider(false)
@@ -178,6 +186,13 @@ public class MultiVersionUploadManager {
         }
 
         return new UploadSummary(false, anyChanged);
+    }
+
+    private void keepPreviousUpload(PackVersion packVersion, PackVersionManager previousVersions) {
+        PackVersion previous = previousVersions == null ? null : previousVersions.getVersion(packVersion.getMinecraftVersion());
+        if (previous != null) packVersion.copyUploadFrom(previous);
+        Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion()
+                + " because its pack failed to build" + (packVersion.getPackURL() != null ? ", keeping the previous download URL" : ""));
     }
 
     private VersionUploadResult uploadPackVersion(PackVersion packVersion, HostingProvider provider) throws IOException {

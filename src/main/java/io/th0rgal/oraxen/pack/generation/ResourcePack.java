@@ -283,8 +283,13 @@ public class ResourcePack {
                     PackObfuscator.obfuscate(output);
                     PackPipeline.sparsifyGeneratedOverlays(output, mergedImportOverlayEntries);
                     if (shutdownRequested) return;
-                    ZipUtils.writeZipFile(packFile, output);
+                    boolean written = ZipUtils.writeZipFile(packFile, output);
                     if (shutdownRequested) return;
+                    if (!written) {
+                        Logs.logWarning("Skipped resource pack upload, players keep the previous pack");
+                        finishGeneration();
+                        return;
+                    }
                     pack = packFile;
                     SchedulerUtil.runTask(this::uploadGeneratedPackAndFinish);
                 } catch (Exception exception) {
