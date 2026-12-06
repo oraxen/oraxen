@@ -158,6 +158,10 @@ public class ResourcePack {
             }
 
             startSinglePackGenerationAsync();
+        } catch (UncheckedIOException exception) {
+            Logs.logError("Failed to read the resource pack files, keeping the previous pack");
+            Logs.debug(exception);
+            finishGeneration();
         } catch (RuntimeException exception) {
             finishGeneration();
             throw exception;
@@ -290,7 +294,7 @@ public class ResourcePack {
                         finishGeneration();
                         return;
                     }
-                    pack = packFile;
+                    usePackFile(packFile);
                     SchedulerUtil.runTask(this::uploadGeneratedPackAndFinish);
                 } catch (Exception exception) {
                     handleGenerationFailure(packWorker, "async pack writing", exception);
@@ -349,7 +353,7 @@ public class ResourcePack {
     }
 
     private void handleGenerationFailure(ExecutorService packWorker, String phase, Exception exception) {
-        Logs.logError("Failed during " + phase);
+        Logs.logError("Failed during " + phase + ", keeping the previous pack");
         Logs.debug(exception);
         packWorker.shutdown();
         // Reset directly — do not rely on scheduler which may be unavailable during shutdown
@@ -392,13 +396,6 @@ public class ResourcePack {
             Logs.logError("HappyHUD detected with hide_scoreboard_numbers enabled!");
             Logs.logWarning(
                     "Recommend following this guide for compatibility: https://docs.oraxen.com/compatibility/happyhud");
-        }
-
-        try {
-            Files.deleteIfExists(pack.toPath());
-        } catch (IOException e) {
-            Logs.logWarning("Failed to delete an obsolete resource pack archive.");
-            Logs.debug(e);
         }
 
         if (!isMcmetaGenerationDisabled()) {
@@ -604,8 +601,7 @@ public class ResourcePack {
             handleCustomArmor(output);
             Collections.sort(output);
         } catch (IOException e) {
-            Logs.logError("Failed to collect resource pack files; generated output may be incomplete.");
-            Logs.debug(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -685,10 +681,23 @@ public class ResourcePack {
 
         // Use MultiVersionPackGenerator for multi-version zip and upload
         File packFile = resolvePackFile();
-        pack = packFile;
         MultiVersionPackGenerator multiVersionGenerator = new MultiVersionPackGenerator(packFolder, packFile,
                 textShaderGenerator.getGeneratedCoreShaderHashes());
-        multiVersionGenerator.generateMultipleVersions(output, switchingFromSinglePack, mergedImportOverlayEntries);
+        if (multiVersionGenerator.generateMultipleVersions(output, switchingFromSinglePack, mergedImportOverlayEntries))
+            usePackFile(packFile);
+    }
+
+    /** Switches to the newly written pack and deletes the previous one if the output location changed. */
+    private void usePackFile(File packFile) {
+        File previous = pack;
+        pack = packFile;
+        if (previous.equals(packFile)) return;
+        try {
+            Files.deleteIfExists(previous.toPath());
+        } catch (IOException e) {
+            Logs.logWarning("Failed to delete an obsolete resource pack archive.");
+            Logs.debug(e);
+        }
     }
 
     private File resolvePackFile() {

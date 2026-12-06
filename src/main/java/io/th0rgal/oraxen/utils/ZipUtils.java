@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -52,37 +53,50 @@ public class ZipUtils {
      */
     public static boolean writeZipFile(final File outputFile,
             final List<VirtualFile> fileList) {
-
-        final int compressionLevel = compressionLevel();
-        Path target = outputFile.toPath().toAbsolutePath();
-        Path temporary = null;
         try {
-            Files.createDirectories(target.getParent());
-            // Root-level ZIPs are not collected as pack sources, so a leftover temporary file is ignored.
-            temporary = Files.createTempFile(target.getParent(), ".oraxen-pack-", ".zip");
-            try (final OutputStream fos = Files.newOutputStream(temporary);
-                final ZipOutputStream zos = new ZipOutputStream(fos, StandardCharsets.UTF_8)) {
-                zos.setLevel(compressionLevel);
-                zos.setComment(Settings.COMMENT.toString());
-                for (final VirtualFile file : fileList) {
-                    addToZip(file.getPath(), file.getInputStream(), zos);
-                }
-            }
-            if (Settings.PACK_SIZE_SPOOFING.toBool()) ZipSizeSpoofer.spoof(temporary);
-            replace(temporary, target);
+            writeZip(outputFile.toPath(), fileList, compressionLevel(), Settings.COMMENT.toString(),
+                    Settings.PACK_SIZE_SPOOFING.toBool());
             return true;
         } catch (final IOException | RuntimeException ex) {
             Logs.logError("Failed to write resource pack zip " + outputFile.getName() + ", keeping the previous one");
             Logs.debug(ex);
             return false;
-        } finally {
-            if (temporary != null) {
-                try {
-                    Files.deleteIfExists(temporary);
-                } catch (IOException ignored) {
+        }
+    }
+
+    static void writeZip(Path target, List<VirtualFile> files, int compressionLevel, String comment,
+            boolean spoofSize) throws IOException {
+        target = target.toAbsolutePath();
+        Files.createDirectories(target.getParent());
+        // Root-level ZIPs are not collected as pack sources, so a leftover temporary file is ignored.
+        Path temporary = createTemporary(target.getParent());
+        int written = 0;
+        try {
+            try (OutputStream output = Files.newOutputStream(temporary);
+                ZipOutputStream zos = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
+                zos.setLevel(compressionLevel);
+                zos.setComment(comment);
+                for (; written < files.size(); written++) {
+                    VirtualFile file = files.get(written);
+                    addToZip(file.getPath(), file.getInputStream(), zos);
                 }
             }
+            if (spoofSize) ZipSizeSpoofer.spoof(temporary);
+            replace(temporary, target);
+        } finally {
+            for (int i = written + 1; i < files.size(); i++) files.get(i).closeUnreadInput();
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException ignored) {
+            }
         }
+    }
+
+    private static Path createTemporary(Path directory) throws IOException {
+        if (!directory.getFileSystem().supportedFileAttributeViews().contains("posix"))
+            return Files.createTempFile(directory, ".oraxen-pack-", ".zip");
+        return Files.createTempFile(directory, ".oraxen-pack-", ".zip",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-r--r--")));
     }
 
     private static void replace(Path source, Path target) throws IOException {
@@ -101,14 +115,7 @@ public class ZipUtils {
             return;
         }
 
-        if (fis == null) {
-            Logs.logWarning("Skipping zip entry with null input stream: " + zipFilePath);
-            try {
-                zos.closeEntry();
-            } catch (IOException ignored) {
-            }
-            return;
-        }
+        if (fis == null) throw new IOException("Failed to open zip entry " + zipFilePath);
 
         try (InputStream in = fis) {
             in.transferTo(zos);

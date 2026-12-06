@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -44,6 +45,9 @@ public class MultiVersionUploadManager {
     private static final Object trackingLock = new Object();
     private static Map<String, String> previousSHA1s = new HashMap<>();
 
+    // Last successful upload per Minecraft version, kept for versions whose next pack fails to build.
+    private final Map<String, PackVersion> lastUploads = new ConcurrentHashMap<>();
+
     public MultiVersionUploadManager(OraxenPlugin plugin) {
         this.plugin = plugin;
     }
@@ -56,7 +60,6 @@ public class MultiVersionUploadManager {
      * @param sendToPlayers Whether to send packs to online players
      */
     public void uploadAndSendToPlayers(PackVersionManager versionManager, boolean reload, boolean sendToPlayers) {
-        PackVersionManager previousVersions = this.versionManager;
         this.versionManager = versionManager;
         cancelled = false;
 
@@ -76,7 +79,7 @@ public class MultiVersionUploadManager {
         SchedulerUtil.runTaskAsync(() -> {
             try {
                 if (cancelled) return;
-                UploadSummary summary = uploadAllVersions(versionManager, previousVersions);
+                UploadSummary summary = uploadAllVersions(versionManager);
                 if (cancelled) return;
                 if (summary.allCancelled()) {
                     Logs.logWarning("Multi-version pack upload was cancelled by a plugin");
@@ -131,7 +134,7 @@ public class MultiVersionUploadManager {
      * Versions whose pre-upload event is cancelled are skipped and keep no upload data.
      * Versions whose ZIP failed to build are not uploaded and keep their previous upload data.
      */
-    private UploadSummary uploadAllVersions(PackVersionManager versionManager, PackVersionManager previousVersions) {
+    private UploadSummary uploadAllVersions(PackVersionManager versionManager) {
         Collection<PackVersion> versions = versionManager.getAllVersions();
         Logs.logInfo("Uploading " + versions.size() + " pack versions...");
 
@@ -143,7 +146,7 @@ public class MultiVersionUploadManager {
         for (PackVersion packVersion : versions) {
             if (cancelled) return UploadSummary.ABORTED;
             if (packVersion.isBuildFailed()) {
-                keepPreviousUpload(packVersion, previousVersions);
+                keepPreviousUpload(packVersion);
                 String sha1Hex = packVersion.getPackSHA1Hex();
                 if (sha1Hex != null) currentSHA1s.put(packVersion.getMinecraftVersion(), sha1Hex);
                 continue;
@@ -188,8 +191,8 @@ public class MultiVersionUploadManager {
         return new UploadSummary(false, anyChanged);
     }
 
-    private void keepPreviousUpload(PackVersion packVersion, PackVersionManager previousVersions) {
-        PackVersion previous = previousVersions == null ? null : previousVersions.getVersion(packVersion.getMinecraftVersion());
+    private void keepPreviousUpload(PackVersion packVersion) {
+        PackVersion previous = lastUploads.get(packVersion.getMinecraftVersion());
         if (previous != null) packVersion.copyUploadFrom(previous);
         Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion()
                 + " because its pack failed to build" + (packVersion.getPackURL() != null ? ", keeping the previous download URL" : ""));
@@ -202,6 +205,7 @@ public class MultiVersionUploadManager {
             packVersion.setPackURL(null);
             packVersion.setPackSHA1(null);
             packVersion.setPackUUID(null);
+            lastUploads.remove(packVersion.getMinecraftVersion());
             Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion() + ", cancelled by a plugin");
             return VersionUploadResult.CANCELLED;
         }
@@ -223,6 +227,7 @@ public class MultiVersionUploadManager {
         packVersion.setPackURLSource(urlSource);
         packVersion.setPackSHA1(sha1);
         packVersion.setPackUUID(uuid);
+        lastUploads.put(packVersion.getMinecraftVersion(), packVersion);
 
         // Snapshot the provider so the event exposes this upload's data,
         // not whatever the shared provider holds when the main thread processes it.

@@ -48,6 +48,11 @@ public class VirtualFile implements Comparable<VirtualFile> {
         }
     }
 
+    /** Closes an input stream that was opened eagerly and will not be read. */
+    public void closeUnreadInput() {
+        IOUtils.closeQuietly(inputStream);
+    }
+
     public void setInputStream(InputStream inputStream) {
         this.inputStream = inputStream;
         inputStreamSupplier = null;
