@@ -948,7 +948,7 @@ public class FurnitureMechanic extends Mechanic {
             return appearance != null && appearance.hasStage(activeModel) ? applyAppearance(item, activeModel)
                     : withItemModel(item, new NamespacedKey("oraxen", getItemID() + "/" + activeModel));
         }
-        int stageIndex = entity.getPersistentDataContainer().getOrDefault(STAGE_INDEX_KEY, PersistentDataType.INTEGER, 0);
+        int stageIndex = entity.getPersistentDataContainer().getOrDefault(STAGE_INDEX_KEY, PersistentDataType.INTEGER, initialStageIndex);
         GrowthStage stage = hasGrowthStages() ? getGrowthStage(stageIndex) : null;
         String modelKey = stage != null ? stage.getModelKey() : null;
         if (appearance == null && modelKey != null && !modelKey.isEmpty() && VersionUtil.atOrAbove("1.21.2")) {
@@ -959,11 +959,10 @@ public class FurnitureMechanic extends Mechanic {
         }
         if (modelKey != null && !modelKey.isEmpty()) return applyAppearance(item, modelKey);
         NamespacedKey model = getPlacementModel(entity);
-        if (model == null && jukeboxModel && appearance == null) model = new NamespacedKey("oraxen", getItemID());
         ItemStack result = applyAppearance(item, null);
         if (model != null) return withItemModel(result, model);
-        // The saved surface no longer has a model, so restore the regular one.
-        if (appearance == null && entity.getPersistentDataContainer().has(PLACEMENT_KEY))
+        // Replace a previous jukebox or placement model with the regular one.
+        if (appearance == null && (jukeboxModel || entity.getPersistentDataContainer().has(PLACEMENT_KEY)))
             ItemUtils.editItemMeta(result, meta -> meta.setItemModel(getDefaultItemModel()));
         return result;
     }
@@ -1355,7 +1354,7 @@ public class FurnitureMechanic extends Mechanic {
         FurnitureMechanic mechanic = OraxenFurniture.getFurnitureMechanic(itemId);
         if (mechanic != null && mechanic.appearance != null) {
             if (modelKey == null || mechanic.appearance.hasStage(modelKey)) {
-                setFurnitureItem(entity, modelKey == null ? mechanic.applyAppearance(entity, furnitureItem) : mechanic.applyAppearance(furnitureItem, modelKey));
+                setFurnitureItem(entity, mechanic.applyAppearance(furnitureItem, modelKey));
                 return;
             }
             // Older servers can still use separate stage items when the appearance has no stage model.
