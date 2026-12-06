@@ -532,13 +532,22 @@ public class SchemaGenerator {
         addProperty(properties, "enchantable", "boolean", "Allow enchanting this item", false, null, null);
 
         JsonObject craftRemainder = new JsonObject();
-        craftRemainder.addProperty("type", "object");
         craftRemainder.addProperty("description", "Item returned for each use of this item in a crafting recipe");
+        JsonArray craftRemainderForms = new JsonArray();
+        JsonObject craftRemainderShorthand = new JsonObject();
+        craftRemainderShorthand.addProperty("type", "string");
+        craftRemainderShorthand.addProperty("description", "Item shorthand such as oraxen:empty_jar or minecraft:bucket");
+        craftRemainderForms.add(craftRemainderShorthand);
+        JsonObject craftRemainderSelector = new JsonObject();
+        craftRemainderSelector.addProperty("type", "object");
         JsonObject craftRemainderProps = new JsonObject();
+        addComponentProp(craftRemainderProps, "item", "string", "Item shorthand to return", null, null);
         addComponentProp(craftRemainderProps, "oraxen-item", "string", "Oraxen item ID to return", null, null);
         addComponentProp(craftRemainderProps, "minecraft-type", "string", "Vanilla material to return", null, null);
         addComponentProp(craftRemainderProps, "amount", "integer", "Amount returned per use", 1, 1);
-        craftRemainder.add("properties", craftRemainderProps);
+        craftRemainderSelector.add("properties", craftRemainderProps);
+        craftRemainderForms.add(craftRemainderSelector);
+        craftRemainder.add("oneOf", craftRemainderForms);
         properties.add("craft_remainder", craftRemainder);
 
         // ItemFlags

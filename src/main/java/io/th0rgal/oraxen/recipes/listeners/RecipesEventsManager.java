@@ -4,7 +4,6 @@ import com.jeff_media.morepersistentdatatypes.DataType;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.configs.Settings;
-import io.th0rgal.oraxen.items.CraftRemainder;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
 import io.th0rgal.oraxen.mechanics.MechanicsManager;
 import io.th0rgal.oraxen.mechanics.provided.misc.misc.MiscMechanic;
@@ -229,7 +228,7 @@ public class RecipesEventsManager implements Listener {
 
     // Other recipe types return their own remainders, such as the original book when cloning one.
     private static boolean hasCustomRemainders(Recipe recipe, ItemStack[] matrix) {
-        return (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) && CraftRemainder.hasCustom(matrix);
+        return (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) && CountedCrafting.hasCraftRemainders(matrix);
     }
 
     private static RecipeCrafting.Matcher vanillaMatcher(NamespacedKey key, World world) {

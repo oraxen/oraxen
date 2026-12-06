@@ -2,20 +2,16 @@ package io.th0rgal.oraxen.recipes;
 
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.items.ItemBuilder;
+import io.th0rgal.oraxen.items.ItemReference;
 import io.th0rgal.oraxen.nms.NMSHandlers;
 import io.th0rgal.oraxen.items.ItemUpdater;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
 import io.th0rgal.oraxen.mechanics.MechanicsManager;
-import io.th0rgal.oraxen.compatibilities.provided.mythiccrucible.WrappedCrucibleItem;
-import io.th0rgal.oraxen.compatibilities.provided.ecoitems.WrappedEcoItem;
-import net.Indyuce.mmoitems.MMOItems;
-import io.th0rgal.oraxen.utils.PluginUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.MemoryConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.RecipeChoice;
@@ -27,6 +23,10 @@ import org.bukkit.inventory.Recipe;
 import java.lang.reflect.Method;
 import java.util.*;
 import java.util.function.Predicate;
+
+import static io.th0rgal.oraxen.items.ItemReference.material;
+import static io.th0rgal.oraxen.items.ItemReference.selector;
+import static io.th0rgal.oraxen.items.ItemReference.values;
 
 /** Shared ingredient parsing and matching for crafting and workstation recipes. */
 public final class RecipeIngredients {
@@ -89,29 +89,14 @@ public final class RecipeIngredients {
     }
 
     public static int amount(Object input) {
-        Map<String, Object> values = values(input);
-        Object amount = values.getOrDefault("amount", 1);
-        if (!(amount instanceof Number number) || number.doubleValue() != number.intValue() || number.intValue() < 1)
-            throw new IllegalArgumentException("Ingredient amount must be a positive integer");
-        return number.intValue();
+        return ItemReference.amount(values(input));
     }
 
     public static ItemStack result(Object input) {
         if (input == null) return null;
         if (input instanceof List<?>) throw new IllegalArgumentException("Recipe results cannot be alternatives");
-        Map<String, Object> values = values(input);
-        if (values.containsKey("predicates")) throw new IllegalArgumentException("Recipe results cannot have predicates");
-        Object item = values.containsKey("item") ? values.get("item") : input;
-        ItemStack result;
-        if (item instanceof String text) {
-            if (text.startsWith("#")) throw new IllegalArgumentException("Recipe results cannot be tags");
-            result = shorthand(text);
-        } else result = explicit(values(item));
-        if (result != null) {
-            result = result.clone();
-            result.setAmount(amount(input));
-        }
-        return result;
+        if (values(input).containsKey("predicates")) throw new IllegalArgumentException("Recipe results cannot have predicates");
+        return ItemReference.parse(input).build();
     }
 
     private static RecipeChoice parse(Object input, boolean workbench, java.util.function.Function<String, RecipeChoice> tagResolver) {
@@ -128,7 +113,7 @@ public final class RecipeIngredients {
         }
         if (input instanceof String text) {
             if (text.startsWith("#")) return tagResolver.apply(text.substring(1));
-            ItemStack item = shorthand(text);
+            ItemStack item = ItemReference.parse(text).build();
             if (text.startsWith("oraxen:")) {
                 String id = text.substring(7);
                 return new MatchingChoice(List.of(item), candidate -> id.equals(OraxenItems.getIdByItem(candidate)));
@@ -147,7 +132,7 @@ public final class RecipeIngredients {
             Object tag = values.containsKey("tag") ? values.get("tag") : selector(values, "minecraft-tag");
             base = tagResolver.apply(tag.toString().replaceFirst("^#", ""));
         } else {
-            ItemStack item = explicit(values);
+            ItemStack item = values.isEmpty() ? null : new ItemReference(values, 1).build();
             if (item == null || item.getType().isAir()) return null;
             Object oraxen = selector(values, "oraxen-item");
             if (workbench && oraxen != null && hasBackpackMechanic(oraxen.toString()))
@@ -162,61 +147,9 @@ public final class RecipeIngredients {
         return new MatchingChoice(representatives(base), item -> choice.test(item) && predicate.test(item));
     }
 
-    private static ItemStack shorthand(String text) {
-        if (text.startsWith("oraxen:")) return oraxen(text.substring(7));
-        if (text.startsWith("minecraft:")) return new ItemStack(material(text.substring(10)));
-        throw new IllegalArgumentException("Item shorthand requires an oraxen: or minecraft: namespace: " + text);
-    }
-
-    private static ItemStack explicit(Map<String, Object> values) {
-        Object id;
-        if ((id = selector(values, "oraxen-item")) != null) return oraxen(id.toString());
-        if ((id = selector(values, "crucible-item")) != null) return new WrappedCrucibleItem(id.toString()).build();
-        if ((id = selector(values, "mmoitems-id")) != null) {
-            if (!PluginUtils.isEnabled("MMOItems")) return null;
-            return MMOItems.plugin.getItem(Objects.toString(selector(values, "mmoitems-type"), ""), id.toString());
-        }
-        if ((id = selector(values, "ecoitem-id")) != null) return new WrappedEcoItem(id.toString()).build();
-        if ((id = selector(values, "minecraft-type")) != null) return new ItemStack(material(id.toString()));
-        if ((id = selector(values, "minecraft-item")) instanceof ItemStack item) return item.clone();
-        if (id != null) {
-            MemoryConfiguration section = new MemoryConfiguration();
-            values.forEach(section::set);
-            return section.getItemStack(values.containsKey("minecraft-item") ? "minecraft-item" : "minecraft_item");
-        }
-        if (values.isEmpty()) return null;
-        throw new IllegalArgumentException("Missing or unsupported item selector: " + values.keySet());
-    }
-
     private static boolean hasBackpackMechanic(String id) {
         MechanicFactory factory = MechanicsManager.getMechanicFactory("backpack");
         return factory != null && factory.getMechanic(id) != null;
-    }
-
-    private static Object selector(Map<String, Object> values, String key) {
-        return values.containsKey(key) ? values.get(key) : values.get(key.replace('-', '_'));
-    }
-
-    private static ItemStack oraxen(String id) {
-        ItemBuilder builder = OraxenItems.getItemById(id);
-        if (builder == null) throw new IllegalArgumentException("Unknown Oraxen item: " + id);
-        return builder.build();
-    }
-
-    private static Material material(String id) {
-        Material material = Material.matchMaterial(id);
-        if (material == null || material.isAir() || !material.isItem()) throw new IllegalArgumentException("Invalid item material: " + id);
-        return material;
-    }
-
-    private static Map<String, Object> values(Object input) {
-        if (input instanceof ConfigurationSection section) return section.getValues(false);
-        if (input instanceof Map<?, ?> map) {
-            Map<String, Object> result = new LinkedHashMap<>();
-            map.forEach((key, value) -> result.put(key.toString(), value));
-            return result;
-        }
-        return Map.of();
     }
 
     private static RecipeChoice resolveTag(String name, Map<String, Object> definitions, Map<String, RecipeChoice> resolved, Set<String> visiting, boolean workbench) {
