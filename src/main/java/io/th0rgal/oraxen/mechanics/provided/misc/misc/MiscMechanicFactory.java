@@ -28,6 +28,9 @@ public class MiscMechanicFactory extends MechanicFactory {
     @ConfigProperty(type = PropertyType.BOOLEAN, description = "This item can be composted", defaultValue = "false")
     public static final String PROP_COMPOSTABLE = "compostable";
 
+    @ConfigProperty(type = PropertyType.DOUBLE, description = "Chance that composting this item raises the composter level", defaultValue = "0.65", min = 0.0, max = 1.0)
+    public static final String PROP_COMPOST_CHANCE = "compost_chance";
+
     @ConfigProperty(type = PropertyType.BOOLEAN, description = "Whether item renaming in anvils is prevented", defaultValue = "false")
     public static final String PROP_PREVENT_RENAMING = "prevent_renaming";
 
