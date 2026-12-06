@@ -38,7 +38,7 @@ import java.util.Map;
  *       and provides version lookup functionality.</li>
  *   <li><b>PackVersion</b> - Represents a single pack version with its format number and
  *       supported format range.</li>
- *   <li><b>ProtocolVersion</b> - Maps network protocol versions to pack formats and version strings.</li>
+ *   <li><b>MinecraftRelease</b> - Maps Minecraft versions and network protocols to pack formats.</li>
  *   <li><b>PlayerVersionDetector</b> - Detects player client versions using the ViaVersion API.</li>
  *   <li><b>MultiVersionPackSender</b> - Sends the appropriate pack version to each player based on their client.</li>
  *   <li><b>MultiVersionUploadManager</b> - Handles uploading all pack versions to the hosting provider.</li>
@@ -69,7 +69,7 @@ import java.util.Map;
  *
  * @see PackVersionManager
  * @see PackVersion
- * @see ProtocolVersion
+ * @see io.th0rgal.oraxen.utils.MinecraftRelease
  * @see PlayerVersionDetector
  * @see io.th0rgal.oraxen.pack.dispatch.MultiVersionPackSender
  * @see io.th0rgal.oraxen.pack.upload.MultiVersionUploadManager

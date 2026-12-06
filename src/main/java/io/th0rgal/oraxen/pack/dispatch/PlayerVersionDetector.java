@@ -1,6 +1,6 @@
 package io.th0rgal.oraxen.pack.dispatch;
 
-import io.th0rgal.oraxen.pack.generation.ProtocolVersion;
+import io.th0rgal.oraxen.utils.MinecraftRelease;
 import io.th0rgal.oraxen.utils.PluginUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.entity.Player;
@@ -186,13 +186,12 @@ public class PlayerVersionDetector {
 
     /**
      * Converts a protocol version number to a human-readable Minecraft version string.
-     * Delegates to ProtocolVersion.getVersionStringForProtocol() for consistency.
      *
      * @param protocol Protocol version number
      * @return Version string (e.g., "1.20.4"), or "Unknown (N)" if unknown
      */
     public static String protocolToVersionString(int protocol) {
-        return ProtocolVersion.getVersionStringForProtocol(protocol);
+        return MinecraftRelease.getVersionStringForProtocol(protocol);
     }
 
     enum VersionDetectionMethod {

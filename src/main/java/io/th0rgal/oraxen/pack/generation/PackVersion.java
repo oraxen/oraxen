@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.pack.generation;
 
 import io.th0rgal.oraxen.utils.HashUtils;
+import io.th0rgal.oraxen.utils.MinecraftRelease;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -132,7 +133,7 @@ public class PackVersion implements Comparable<PackVersion> {
      * @return true if this pack likely supports the protocol
      */
     public boolean supportsProtocol(int protocolVersion) {
-        int estimatedFormat = ProtocolVersion.getPackFormatForProtocol(protocolVersion);
+        int estimatedFormat = MinecraftRelease.getResourcePackFormatForProtocol(protocolVersion);
         return supportsFormat(estimatedFormat);
     }
 
