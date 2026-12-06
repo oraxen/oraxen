@@ -22,6 +22,7 @@ public class PackVersion implements Comparable<PackVersion> {
     private volatile UUID packUUID;
     private volatile Supplier<String> packURL = () -> null;
     private volatile byte[] packSHA1;
+    private volatile boolean buildFailed;
 
     /**
      * Creates a new pack version.
@@ -96,6 +97,22 @@ public class PackVersion implements Comparable<PackVersion> {
 
     public void setPackUUID(UUID packUUID) {
         this.packUUID = packUUID;
+    }
+
+    /** Whether this generation failed to build the ZIP, so the previous ZIP and upload are kept. */
+    public boolean isBuildFailed() {
+        return buildFailed;
+    }
+
+    public void setBuildFailed(boolean buildFailed) {
+        this.buildFailed = buildFailed;
+    }
+
+    /** Reuses the download URL, hash and UUID of a previous upload of this pack. */
+    public void copyUploadFrom(PackVersion previous) {
+        this.packURL = previous.packURL;
+        this.packSHA1 = previous.packSHA1;
+        this.packUUID = previous.packUUID;
     }
 
     /**

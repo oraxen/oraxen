@@ -170,6 +170,7 @@ public class MultiVersionPackGenerator {
                 generatePackVersion(packVersion, materializedFiles, originalMcmeta);
                 successCount++;
             } catch (Exception e) {
+                packVersion.setBuildFailed(true);
                 Logs.logError("Failed to generate pack for " + packVersion.getMinecraftVersion() + ": " + e.getMessage());
                 if (Settings.DEBUG.toBool()) {
                     Logs.debug(e);
@@ -227,7 +228,9 @@ public class MultiVersionPackGenerator {
 
         // Generate the zip file
         File packFile = packVersion.getPackFile();
-        ZipUtils.writeZipFile(packFile, versionOutput);
+        if (!ZipUtils.writeZipFile(packFile, versionOutput)) {
+            throw new IOException("Failed to write " + packFile.getName());
+        }
 
         Logs.logSuccess("  Created: " + packFile.getName() + " (" + formatFileSize(packFile.length()) + ")");
     }
@@ -272,7 +275,9 @@ public class MultiVersionPackGenerator {
                 String name = path.contains("/") ? path.substring(path.lastIndexOf("/") + 1) : path;
                 legacyOutput.add(new VirtualFile(parentFolder, name, stream));
             }
-            ZipUtils.writeZipFile(legacyPack, legacyOutput);
+            if (!ZipUtils.writeZipFile(legacyPack, legacyOutput)) {
+                Logs.logWarning("Kept the previous " + legacyPack.getName() + " in multi-version mode");
+            }
         } catch (Exception e) {
             Logs.logWarning("Failed to refresh legacy pack.zip in multi-version mode: " + e.getMessage());
             if (Settings.DEBUG.toBool()) {

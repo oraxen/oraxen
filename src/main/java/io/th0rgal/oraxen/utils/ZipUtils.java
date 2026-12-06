@@ -5,11 +5,14 @@ import io.th0rgal.oraxen.pack.generation.DuplicationHandler;
 import io.th0rgal.oraxen.utils.logs.Logs;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,13 +45,22 @@ public class ZipUtils {
         return Deflater.BEST_COMPRESSION;
     }
 
-    public static void writeZipFile(final File outputFile,
+    /**
+     * Builds the ZIP next to {@code outputFile} and replaces it only after the build succeeds.
+     *
+     * @return false if the build failed and the previous ZIP was kept
+     */
+    public static boolean writeZipFile(final File outputFile,
             final List<VirtualFile> fileList) {
 
         final int compressionLevel = compressionLevel();
+        Path target = outputFile.toPath().toAbsolutePath();
+        Path temporary = null;
         try {
-            Files.createDirectories(outputFile.toPath().toAbsolutePath().getParent());
-            try (final FileOutputStream fos = new FileOutputStream(outputFile);
+            Files.createDirectories(target.getParent());
+            // Root-level ZIPs are not collected as pack sources, so a leftover temporary file is ignored.
+            temporary = Files.createTempFile(target.getParent(), ".oraxen-pack-", ".zip");
+            try (final OutputStream fos = Files.newOutputStream(temporary);
                 final ZipOutputStream zos = new ZipOutputStream(fos, StandardCharsets.UTF_8)) {
                 zos.setLevel(compressionLevel);
                 zos.setComment(Settings.COMMENT.toString());
@@ -56,10 +68,28 @@ public class ZipUtils {
                     addToZip(file.getPath(), file.getInputStream(), zos);
                 }
             }
-            if (Settings.PACK_SIZE_SPOOFING.toBool()) ZipSizeSpoofer.spoof(outputFile.toPath());
-        } catch (final IOException ex) {
-            Logs.logError("Failed to write resource pack zip");
+            if (Settings.PACK_SIZE_SPOOFING.toBool()) ZipSizeSpoofer.spoof(temporary);
+            replace(temporary, target);
+            return true;
+        } catch (final IOException | RuntimeException ex) {
+            Logs.logError("Failed to write resource pack zip " + outputFile.getName() + ", keeping the previous one");
             Logs.debug(ex);
+            return false;
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private static void replace(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -83,8 +113,7 @@ public class ZipUtils {
         try (InputStream in = fis) {
             in.transferTo(zos);
         } catch (IOException exception) {
-            Logs.logWarning("Failed to write zip entry " + zipFilePath);
-            Logs.debug(exception);
+            throw new IOException("Failed to write zip entry " + zipFilePath, exception);
         } finally {
             try {
                 zos.closeEntry();

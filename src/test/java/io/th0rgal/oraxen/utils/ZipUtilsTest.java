@@ -12,6 +12,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -109,6 +111,26 @@ class ZipUtilsTest {
         }
         try (ZipFile zip = new ZipFile(output.toFile())) {
             assertEquals(contents.size(), zip.size());
+        }
+    }
+
+    @Test
+    void failedBuildKeepsPreviousPack() throws Exception {
+        Path output = writePack("pack.zip");
+        byte[] previous = Files.readAllBytes(output);
+        List<VirtualFile> broken = List.of(new VirtualFile("", "pack.mcmeta", new InputStream() {
+            @Override
+            public int read() throws IOException {
+                throw new IOException("unreadable");
+            }
+        }));
+
+        try (MockedStatic<Logs> ignored = mockStatic(Logs.class)) {
+            assertFalse(ZipUtils.writeZipFile(output.toFile(), broken));
+        }
+        assertArrayEquals(previous, Files.readAllBytes(output));
+        try (var files = Files.list(temporaryDirectory)) {
+            assertEquals(List.of(output), files.toList());
         }
     }
 
