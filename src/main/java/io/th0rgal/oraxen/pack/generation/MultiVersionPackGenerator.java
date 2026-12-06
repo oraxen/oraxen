@@ -229,7 +229,7 @@ public class MultiVersionPackGenerator {
         // Generate the zip file
         File packFile = packVersion.getPackFile();
         if (!ZipUtils.writeZipFile(packFile, versionOutput)) {
-            throw new IOException("Failed to write " + packFile.getName());
+            throw new IllegalStateException("Failed to write " + packFile.getName());
         }
 
         Logs.logSuccess("  Created: " + packFile.getName() + " (" + formatFileSize(packFile.length()) + ")");
