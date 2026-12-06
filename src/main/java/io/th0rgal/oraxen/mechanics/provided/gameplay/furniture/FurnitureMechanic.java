@@ -71,6 +71,7 @@ public class FurnitureMechanic extends Mechanic {
     public static final NamespacedKey EVOLUTION_KEY = new NamespacedKey(OraxenPlugin.get(), "evolution");
     public static final NamespacedKey STAGE_INDEX_KEY = new NamespacedKey(OraxenPlugin.get(), "stage_index");
     public static final NamespacedKey BARRIER_KEY = new NamespacedKey(OraxenPlugin.get(), "barriers");
+    public static final NamespacedKey PLACEMENT_KEY = new NamespacedKey(OraxenPlugin.get(), "placement");
     private static final NamespacedKey MODEL_ROTATION_KEY = new NamespacedKey(OraxenPlugin.get(), "furniture_model_rotation");
 
     private final int hardness;
@@ -109,6 +110,7 @@ public class FurnitureMechanic extends Mechanic {
     private final BlockLockerMechanic blockLocker;
     private final RestrictedRotation restrictedRotation;
     private final List<FurnitureTextDefinition> textDefinitions;
+    private final Map<PlacementSurface, NamespacedKey> placementModels;
 
     public record FurnitureHitbox(double offsetX, double offsetY, double offsetZ, float width, float height) {
 
@@ -168,6 +170,18 @@ public class FurnitureMechanic extends Mechanic {
                 Logs.logError("Allowed ones are: " + Arrays.toString(RestrictedRotation.values()));
                 Logs.logWarning("Setting to STRICT");
                 return STRICT;
+            }
+        }
+    }
+
+    public enum PlacementSurface {
+        FLOOR, WALL, ROOF;
+
+        static @Nullable PlacementSurface fromConfig(String key) {
+            try {
+                return valueOf(key.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return null;
             }
         }
     }
@@ -318,6 +332,64 @@ public class FurnitureMechanic extends Mechanic {
         blockLocker = blockLockerSection != null ? new BlockLockerMechanic(blockLockerSection) : null;
 
         textDefinitions = parseTextDefinitions(section);
+        placementModels = parsePlacementModels(section);
+    }
+
+    private Map<PlacementSurface, NamespacedKey> parsePlacementModels(ConfigurationSection section) {
+        ConfigurationSection placements = section.getConfigurationSection("placements");
+        if (placements == null) return Map.of();
+        if (!VersionUtil.atOrAbove("1.21.2")) {
+            Logs.logWarning("Ignoring placements for furniture <gold>" + getItemID() + "</gold>: item_model requires Minecraft 1.21.2 or newer.");
+            return Map.of();
+        }
+
+        Map<PlacementSurface, NamespacedKey> models = new EnumMap<>(PlacementSurface.class);
+        for (String key : placements.getKeys(false)) {
+            PlacementSurface surface = PlacementSurface.fromConfig(key);
+            if (surface == null) {
+                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: use floor, wall or roof.");
+                continue;
+            }
+            ConfigurationSection placement = placements.getConfigurationSection(key);
+            String itemModel = placement != null ? placement.getString("item_model") : null;
+            NamespacedKey modelKey = itemModel != null ? NamespacedKey.fromString(itemModel) : null;
+            if (modelKey == null) {
+                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: invalid item_model <gold>" + itemModel + "</gold>.");
+                continue;
+            }
+            models.put(surface, modelKey);
+        }
+        return models;
+    }
+
+    public boolean hasPlacementModels() {
+        return !placementModels.isEmpty();
+    }
+
+    /** Returns the configured item model for the surface the furniture was placed on, if any. */
+    public @Nullable NamespacedKey getPlacementModel(Entity baseEntity) {
+        if (placementModels.isEmpty()) return null;
+        String surface = baseEntity.getPersistentDataContainer().get(PLACEMENT_KEY, PersistentDataType.STRING);
+        PlacementSurface placementSurface = surface != null ? PlacementSurface.fromConfig(surface) : null;
+        return placementSurface != null ? placementModels.get(placementSurface) : null;
+    }
+
+    private PlacementSurface placementSurface(Location location, @Nullable BlockFace facing) {
+        if (facing == BlockFace.DOWN) return PlacementSurface.ROOF;
+        if (facing == null || facing.getModY() != 0) return PlacementSurface.FLOOR;
+        if (!hasLimitedPlacing() || limitedPlacing.isWall()) return PlacementSurface.WALL;
+        // Limited placing places furniture clicked against a wall on the floor or roof instead.
+        Block block = location.getBlock();
+        if (limitedPlacing.isFloor() && block.getRelative(BlockFace.DOWN).isSolid()) return PlacementSurface.FLOOR;
+        if (limitedPlacing.isRoof() && block.getRelative(BlockFace.UP).isSolid()) return PlacementSurface.ROOF;
+        return PlacementSurface.FLOOR;
+    }
+
+    private static ItemStack applyPlacementModel(ItemStack item, @Nullable NamespacedKey model) {
+        if (model == null) return item;
+        ItemStack result = item.clone();
+        ItemUtils.editItemMeta(result, meta -> meta.setItemModel(model));
+        return result;
     }
 
     private List<BlockLocation> parseBarriers(ConfigurationSection section) {
@@ -806,7 +878,7 @@ public class FurnitureMechanic extends Mechanic {
 
     public Entity place(Location location) {
 
-        return place(location, OraxenItems.getItemById(getItemID()).build(), 0f, BlockFace.NORTH, true);
+        return place(location, OraxenItems.getItemById(getItemID()).build(), 0f, null, true);
     }
 
     public Entity place(Location location, Float yaw, BlockFace facing) {
@@ -824,6 +896,8 @@ public class FurnitureMechanic extends Mechanic {
 
         ItemStack item = OraxenItems.getOptionalItemById(placedItemId).map(b -> b.build().clone()).orElse(originalItem.clone());
         item = applyAppearance(item, null);
+        PlacementSurface surface = placementSurface(location, facing);
+        item = applyPlacementModel(item, placementModels.get(surface));
         if (evolvingFurniture == null) {
             ItemUtils.editItemMeta(item, meta -> ItemUtils.setDisplayName(meta, Component.empty()));
         }
@@ -832,6 +906,7 @@ public class FurnitureMechanic extends Mechanic {
         ItemStack displayItem = item;
         boolean registerText = hasTextDefinitions();
         Entity baseEntity = EntityUtils.spawnEntity(correctedSpawnLocation(location, resolvedFacing, yaw), entityClass, (e) -> {
+            e.getPersistentDataContainer().set(PLACEMENT_KEY, PersistentDataType.STRING, surface.name().toLowerCase(Locale.ROOT));
             setEntityData(e, yaw, displayItem, resolvedFacing);
             if (registerText) FurnitureTextRegistry.register(e, textDefinitions);
         });
@@ -876,7 +951,8 @@ public class FurnitureMechanic extends Mechanic {
                     getItemID() + "/" + modelKey)));
             return result;
         }
-        return applyAppearance(item, stage != null ? stage.getModelKey() : null);
+        if (modelKey != null && !modelKey.isEmpty()) return applyAppearance(item, modelKey);
+        return applyPlacementModel(applyAppearance(item, null), getPlacementModel(entity));
     }
 
     private boolean allowWallForLimitedFloor(Location location, BlockFace blockFace) {
