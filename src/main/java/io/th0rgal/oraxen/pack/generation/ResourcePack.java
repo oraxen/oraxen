@@ -130,27 +130,12 @@ public class ResourcePack {
             this.multiVersionResolved = multiVersionEnabled;
 
             if (multiVersionEnabled) {
-                // Detect mode-switch BEFORE nulling the old manager, so generateMultiVersion
-                // knows this is a reload even though both managers will be null by then.
+                // The single-pack manager keeps serving players until the multi-version packs are uploaded.
                 boolean switchingFromSinglePack = OraxenPlugin.get().getUploadManager() != null;
-
-                // Unregister and clear single-pack manager if switching from single-pack mode.
-                // Clearing the reference prevents getPackURL()/getPackSHA1() from returning
-                // stale data from the old mode's manager. setUploadManager(null) unregisters
-                // the old manager, so a separate unregister() call is not needed.
-                OraxenPlugin.get().setUploadManager(null);
-
                 generateMultiVersion(switchingFromSinglePack);
                 finishGeneration();
                 return;
             }
-
-            // Unregister and clear multi-version manager if switching from multi-version mode.
-            // Without clearing, OraxenPlugin.getPackURL()/getPackSHA1() would still check
-            // the stale multiVersionUploadManager first and return wrong pack data.
-            // setMultiVersionUploadManager(null) internally calls unregister() on the
-            // old manager, so a separate unregister() call is not needed.
-            OraxenPlugin.get().setMultiVersionUploadManager(null);
 
             if (!prepareGenerationPreamble()) {
                 finishGeneration();
@@ -318,6 +303,9 @@ public class ResourcePack {
     }
 
     private void uploadGeneratedPack() {
+        // The multi-version manager keeps serving players until a single pack is built.
+        // Clearing it also stops getPackURL()/getPackSHA1() from returning its stale data.
+        OraxenPlugin.get().setMultiVersionUploadManager(null);
         UploadManager uploadManager = OraxenPlugin.get().getUploadManager();
         // A non-null uploadManager means a pack-reload. Keep it unless the upload settings changed.
         if (uploadManager != null && uploadManager.usesCurrentUploadSettings()) {
@@ -691,9 +679,9 @@ public class ResourcePack {
     private void usePackFile(File packFile) {
         File previous = pack;
         pack = packFile;
-        if (previous.equals(packFile)) return;
         try {
-            Files.deleteIfExists(previous.toPath());
+            if (Files.exists(previous.toPath()) && !Files.isSameFile(previous.toPath(), packFile.toPath()))
+                Files.delete(previous.toPath());
         } catch (IOException e) {
             Logs.logWarning("Failed to delete an obsolete resource pack archive.");
             Logs.debug(e);
