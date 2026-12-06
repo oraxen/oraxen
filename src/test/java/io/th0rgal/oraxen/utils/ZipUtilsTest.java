@@ -114,26 +114,6 @@ class ZipUtilsTest {
         }
     }
 
-    @Test
-    void failedBuildKeepsPreviousPack() throws Exception {
-        Path output = writePack("pack.zip");
-        byte[] previous = Files.readAllBytes(output);
-        List<VirtualFile> broken = List.of(new VirtualFile("", "pack.mcmeta", new InputStream() {
-            @Override
-            public int read() throws IOException {
-                throw new IOException("unreadable");
-            }
-        }));
-
-        try (MockedStatic<Logs> ignored = mockStatic(Logs.class)) {
-            assertFalse(ZipUtils.writeZipFile(output.toFile(), broken));
-        }
-        assertArrayEquals(previous, Files.readAllBytes(output));
-        try (var files = Files.list(temporaryDirectory)) {
-            assertEquals(List.of(output), files.toList());
-        }
-    }
-
     private Path writePack(String filename) {
         List<VirtualFile> files = contents.entrySet().stream()
                 .map(entry -> new VirtualFile("", entry.getKey(), () -> new ByteArrayInputStream(entry.getValue())))

@@ -108,12 +108,13 @@ public class MultiVersionPackGenerator {
      *
      * @param output Virtual files to include in all pack versions
      * @param switchingFromSinglePack true if switching from single-pack mode (treat as reload)
+     * @return whether the legacy pack.zip was written
      */
-    public void generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack) {
-        generateMultipleVersions(output, switchingFromSinglePack, new JsonArray());
+    public boolean generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack) {
+        return generateMultipleVersions(output, switchingFromSinglePack, new JsonArray());
     }
 
-    public void generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack, JsonArray generatedOverlayEntries) {
+    public boolean generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack, JsonArray generatedOverlayEntries) {
         Logs.logInfo("Generating multi-version resource packs...");
 
         // Fire event to allow modifications before generation
@@ -137,6 +138,7 @@ public class MultiVersionPackGenerator {
         List<MaterializedFile> materializedFiles = new java.util.ArrayList<>();
         JsonObject originalMcmeta = null;
         boolean hasRootMcmeta = false;
+        boolean unreadable = false;
         for (VirtualFile file : output) {
             try (InputStream inputStream = file.getInputStream()) {
                 byte[] content = org.apache.commons.io.IOUtils.toByteArray(inputStream);
@@ -154,16 +156,24 @@ public class MultiVersionPackGenerator {
                     }
                 }
             } catch (Exception e) {
-                Logs.logWarning("Failed to read VirtualFile " + file.getPath() + ": " + e.getMessage());
+                Logs.logError("Failed to read " + file.getPath() + ", keeping the previous packs");
+                Logs.debug(e);
+                unreadable = true;
             }
+        }
+
+        Collection<PackVersion> versions = versionManager.getAllVersions();
+        if (unreadable) {
+            versions.forEach(packVersion -> packVersion.setBuildFailed(true));
+            uploadAndSendPacks(switchingFromSinglePack);
+            return false;
         }
 
         // Keep legacy pack.zip up to date for API callers using the same post-event
         // output content as the generated multi-version packs.
-        writeLegacyPack(materializedFiles);
+        boolean legacyWritten = writeLegacyPack(materializedFiles);
 
         // Generate each pack version
-        Collection<PackVersion> versions = versionManager.getAllVersions();
         int successCount = 0;
         for (PackVersion packVersion : versions) {
             try {
@@ -186,6 +196,7 @@ public class MultiVersionPackGenerator {
 
         // Upload and send packs to players
         uploadAndSendPacks(switchingFromSinglePack);
+        return legacyWritten;
     }
 
     private void generatePackVersion(PackVersion packVersion, List<MaterializedFile> materializedFiles, JsonObject originalMcmeta) {
@@ -257,7 +268,7 @@ public class MultiVersionPackGenerator {
         return PackMcmetaUtils.toVirtualFile(mcmeta);
     }
 
-    private void writeLegacyPack(List<MaterializedFile> materializedFiles) {
+    private boolean writeLegacyPack(List<MaterializedFile> materializedFiles) {
         try {
             boolean supportsSplitAtlas = PlatformCapabilities.supportsSplitItemAtlas(PlatformCapabilities.currentVersion());
             byte[] itemsAtlasBytes = supportsSplitAtlas ? null : findMaterializedContent(materializedFiles, ITEMS_ATLAS_PATH);
@@ -275,15 +286,15 @@ public class MultiVersionPackGenerator {
                 String name = path.contains("/") ? path.substring(path.lastIndexOf("/") + 1) : path;
                 legacyOutput.add(new VirtualFile(parentFolder, name, stream));
             }
-            if (!ZipUtils.writeZipFile(legacyPack, legacyOutput)) {
-                Logs.logWarning("Kept the previous " + legacyPack.getName() + " in multi-version mode");
-            }
+            if (ZipUtils.writeZipFile(legacyPack, legacyOutput)) return true;
+            Logs.logWarning("Kept the previous " + legacyPack.getName() + " in multi-version mode");
         } catch (Exception e) {
             Logs.logWarning("Failed to refresh legacy pack.zip in multi-version mode: " + e.getMessage());
             if (Settings.DEBUG.toBool()) {
                 Logs.debug(e);
             }
         }
+        return false;
     }
 
     private byte[] findMaterializedContent(List<MaterializedFile> materializedFiles, String targetPath) {

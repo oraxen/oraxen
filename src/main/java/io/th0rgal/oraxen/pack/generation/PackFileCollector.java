@@ -279,25 +279,16 @@ class PackFileCollector {
 
             output.add(new VirtualFile(parentPath, file.getName(), fis));
         } catch (IOException e) {
-            Logs.logWarning("Skipping a resource pack file after an I/O failure.");
-            Logs.debug(e);
+            output.forEach(VirtualFile::closeUnreadInput);
+            Logs.logError("Failed to read " + relativePath);
+            throw new UncheckedIOException(e);
         }
     }
 
     private InputStream processJsonFile(File file) throws IOException {
-        InputStream newStream;
-        String content;
         if (!file.exists())
             return new ByteArrayInputStream("".getBytes(StandardCharsets.UTF_8));
-        try {
-            content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-        } catch (IOException | NullPointerException e) {
-            Logs.logError("Error while reading file " + file.getPath());
-            Logs.logError("It seems to be malformed!");
-            newStream = new ByteArrayInputStream("".getBytes(StandardCharsets.UTF_8));
-            newStream.close();
-            return newStream;
-        }
+        String content = Files.readString(file.toPath(), StandardCharsets.UTF_8);
 
         String normalisedPath = file.getPath().replace("\\", "/");
 
