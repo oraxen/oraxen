@@ -7872,6 +7872,26 @@
       "type": "boolean",
       "description": "Allow enchanting this item"
     },
+    "craft_remainder": {
+      "type": "object",
+      "description": "Item returned for each use of this item in a crafting recipe",
+      "properties": {
+        "oraxen-item": {
+          "type": "string",
+          "description": "Oraxen item ID to return"
+        },
+        "minecraft-type": {
+          "type": "string",
+          "description": "Vanilla material to return"
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Amount returned per use",
+          "min": 1,
+          "default": 1
+        }
+      }
+    },
     "ItemFlags": {
       "type": "array",
       "items": {

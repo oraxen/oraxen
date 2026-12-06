@@ -4,6 +4,7 @@ import com.jeff_media.morepersistentdatatypes.DataType;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.items.CraftRemainder;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
 import io.th0rgal.oraxen.mechanics.MechanicsManager;
 import io.th0rgal.oraxen.mechanics.provided.misc.misc.MiscMechanic;
@@ -15,6 +16,7 @@ import io.th0rgal.oraxen.utils.InventoryUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -30,6 +32,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantInventory;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.RecipeChoice;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.inventory.SmithingTransformRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -147,10 +151,23 @@ public class RecipesEventsManager implements Listener {
             return;
         }
         CraftingRegistration registration = registration(state, recipe);
-        RecipeCrafting.Match match = registration == null ? null : registration.matcher().match(event.getInventory().getMatrix());
-        if (match != null && match.counted()) {
+        ItemStack[] ingredients = event.getInventory().getMatrix();
+        RecipeCrafting.Match match = registration == null ? null : registration.matcher().match(ingredients);
+        boolean craftRemainders = CraftRemainder.hasCustom(ingredients);
+        if (match != null && (match.counted() || craftRemainders)) {
             CountedCrafting.take(event, registration.matcher(), match, registration.transform() == null,
                     (matched, matrix) -> withBackpackContents(registeredResult(recipe, registration, matched), matrix));
+            return;
+        }
+        if (registration == null && craftRemainders && recipe instanceof Keyed keyed) {
+            ItemStack result = event.getCurrentItem();
+            if (result == null || result.isEmpty()) return;
+            ItemStack crafted = result.clone();
+            // Other recipe types compute their result from the ingredients, so only fixed results repeat.
+            boolean repeatable = recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe;
+            RecipeCrafting.Matcher matcher = repeatable ? vanillaMatcher(keyed.getKey(), event.getWhoClicked().getWorld()) : matrix -> null;
+            CountedCrafting.take(event, matcher, new RecipeCrafting.Match(null, CountedCrafting.usedOnce(ingredients)), true,
+                    (matched, matrix) -> crafted.clone());
             return;
         }
         if (registration != null && registration.transform() == null && recipe != event.getRecipe())
@@ -196,13 +213,32 @@ public class RecipesEventsManager implements Listener {
         Recipe recipe = resolveCrafting(selected, matrix, state);
         if (!canCraftWithCrafter(recipe, matrix, state)) return null;
         CraftingRegistration registration = registration(state, recipe);
-        if (registration == null) return result;
-        RecipeCrafting.Match match = registration.matcher().match(matrix);
-        if (match == null) return null;
-        if (recipe != selected || registration.transform() != null) result = registeredResult(recipe, registration, match);
-        if (crafter != null && result != null && !result.isEmpty() && match.counted())
-            CountedCrafting.consumeCrafterExtras(block, crafter, matrix, match);
+        RecipeCrafting.Match match = null;
+        if (registration != null) {
+            match = registration.matcher().match(matrix);
+            if (match == null) return null;
+            if (recipe != selected || registration.transform() != null) result = registeredResult(recipe, registration, match);
+        }
+        if (crafter == null || result == null || result.isEmpty()) return result;
+        if (CraftRemainder.hasCustom(matrix)) {
+            // The crafter output is handled here, so the vanilla craft is cancelled by returning null.
+            CountedCrafting.craftInCrafter(block, crafter, matrix,
+                    match == null ? CountedCrafting.usedOnce(matrix) : match.amounts(), result);
+            return null;
+        }
+        if (match != null && match.counted()) CountedCrafting.consumeCrafterExtras(block, crafter, matrix, match);
         return result;
+    }
+
+    private static RecipeCrafting.Matcher vanillaMatcher(NamespacedKey key, World world) {
+        return matrix -> {
+            if (containsRestrictedCraftingIngredient(matrix)) return null;
+            ItemStack[] grid = matrix;
+            if (matrix.length == 4) grid = new ItemStack[]{matrix[0], matrix[1], null, matrix[2], matrix[3], null, null, null, null};
+            Recipe recipe = Bukkit.getCraftingRecipe(grid, world);
+            return recipe instanceof Keyed keyed && key.equals(keyed.getKey())
+                    ? new RecipeCrafting.Match(null, CountedCrafting.usedOnce(matrix)) : null;
+        };
     }
 
     private static ItemStack registeredResult(Recipe recipe, CraftingRegistration registration, RecipeCrafting.Match match) {
