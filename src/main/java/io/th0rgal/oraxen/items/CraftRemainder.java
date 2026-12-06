@@ -17,8 +17,10 @@ public record CraftRemainder(@Nullable String oraxenItem, @Nullable Material mat
                 : value instanceof Map<?, ?> map ? stringKeys(map) : null;
         if (values == null) throw new IllegalArgumentException("Expected an item selector");
         Object amountValue = selector(values, "amount");
-        int amount = amountValue == null ? 1 : amountValue instanceof Number number ? number.intValue() : -1;
-        if (amount < 1) throw new IllegalArgumentException("amount must be a positive number");
+        if (amountValue == null) amountValue = 1;
+        if (!(amountValue instanceof Number number) || number.doubleValue() != number.intValue() || number.intValue() < 1)
+            throw new IllegalArgumentException("amount must be a positive integer");
+        int amount = number.intValue();
         Object oraxen = selector(values, "oraxen-item"), minecraft = selector(values, "minecraft-type");
         if (oraxen != null && minecraft == null) return new CraftRemainder(oraxen.toString(), null, amount);
         if (minecraft != null && oraxen == null) return new CraftRemainder(null, material(minecraft.toString()), amount);
