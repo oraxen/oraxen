@@ -7,6 +7,7 @@ import io.th0rgal.oraxen.commands.arguments.TextArgument;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Message;
 import io.th0rgal.oraxen.configs.ResourcesManager;
+import io.th0rgal.oraxen.pack.dispatch.PackSender;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
 import org.bukkit.entity.Player;
 
@@ -37,24 +38,13 @@ public class PackCommand {
                         return;
                     }
 
-                    var multiVersionManager = OraxenPlugin.get().getMultiVersionUploadManager();
-                    var mvPackSender = multiVersionManager != null ? multiVersionManager.getPackSender() : null;
-                    if (mvPackSender != null) {
-                        // Multi-version mode: send version-appropriate packs
-                        for (final Player target : targets) {
-                            SchedulerUtil.runForEntity(target, () -> mvPackSender.sendPack(target));
-                        }
-                    } else {
-                        // Single-pack mode: use regular UploadManager
-                        var uploadManager = OraxenPlugin.get().getUploadManager();
-                        var packSender = uploadManager != null ? uploadManager.getSender() : null;
-                        if (packSender == null) {
-                            Message.PACK_NOT_UPLOADED.send(sender);
-                            return;
-                        }
-                        for (final Player target : targets) {
-                            SchedulerUtil.runForEntity(target, () -> packSender.sendPack(target));
-                        }
+                    PackSender packSender = PackSender.active();
+                    if (packSender == null) {
+                        Message.PACK_NOT_UPLOADED.send(sender);
+                        return;
+                    }
+                    for (final Player target : targets) {
+                        SchedulerUtil.runForEntity(target, () -> packSender.sendPack(target));
                     }
                 });
     }
