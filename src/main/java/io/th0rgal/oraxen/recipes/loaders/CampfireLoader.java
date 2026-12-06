@@ -1,25 +1,19 @@
 package io.th0rgal.oraxen.recipes.loaders;
 
-import io.th0rgal.oraxen.recipes.RecipeProcessing;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.CampfireRecipe;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.RecipeChoice;
 
-public class CampfireLoader extends RecipeLoader {
+public class CampfireLoader extends CookingLoader<CampfireRecipe> {
 
     public CampfireLoader(ConfigurationSection section) {
-        super(section);
+        super(section, 600);
     }
 
     @Override
-    public void registerRecipe() {
-        int time = getSection().getInt("cooking-time", getSection().getInt("cookingTime", 600));
-        double experience = getSection().getDouble("experience", 0);
-        if (time <= 0 || !Double.isFinite(experience) || experience < 0)
-            throw new IllegalArgumentException("Recipe '" + getRecipeName() + "' has invalid cooking settings");
-        CampfireRecipe recipe = new CampfireRecipe(getUniqueKey(), getValidResult(),
-                getRequiredChoice("input"), (float) experience, time);
-        recipe.setGroup(getGroup());
-        RecipeProcessing.register(recipe, recipe.getInputChoice());
-        loadRecipe(recipe);
+    protected CampfireRecipe createRecipe(NamespacedKey key, ItemStack result, RecipeChoice input, float experience, int cookingTime) {
+        return new CampfireRecipe(key, result, input, experience, cookingTime);
     }
 }
