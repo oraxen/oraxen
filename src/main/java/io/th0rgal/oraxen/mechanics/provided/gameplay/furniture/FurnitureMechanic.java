@@ -8,6 +8,8 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.OraxenFurniture;
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.compatibilities.provided.blocklocker.BlockLockerMechanic;
+import io.th0rgal.oraxen.configs.AppearanceMode;
+import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.mechanics.Mechanic;
 import io.th0rgal.oraxen.items.ItemBuilder;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
@@ -377,15 +379,11 @@ public class FurnitureMechanic extends Mechanic {
     private PlacementSurface placementSurface(Location location, @Nullable BlockFace facing) {
         if (facing == BlockFace.DOWN) return PlacementSurface.ROOF;
         if (facing == null || facing.getModY() != 0) return PlacementSurface.FLOOR;
-        if (!hasLimitedPlacing() || limitedPlacing.isWall()) return PlacementSurface.WALL;
-        // Limited placing places furniture clicked against a wall on the floor or roof instead.
-        Block block = location.getBlock();
-        if (limitedPlacing.isFloor() && block.getRelative(BlockFace.DOWN).isSolid()) return PlacementSurface.FLOOR;
-        if (limitedPlacing.isRoof() && block.getRelative(BlockFace.UP).isSolid()) return PlacementSurface.ROOF;
-        return PlacementSurface.FLOOR;
+        boolean floorOnly = hasLimitedPlacing() && limitedPlacing.isFloor() && !limitedPlacing.isWall();
+        return floorOnly && allowWallForLimitedFloor(location, facing) ? PlacementSurface.FLOOR : PlacementSurface.WALL;
     }
 
-    private static ItemStack applyPlacementModel(ItemStack item, @Nullable NamespacedKey model) {
+    private static ItemStack withItemModel(ItemStack item, @Nullable NamespacedKey model) {
         if (model == null) return item;
         ItemStack result = item.clone();
         ItemUtils.editItemMeta(result, meta -> meta.setItemModel(model));
@@ -895,19 +893,18 @@ public class FurnitureMechanic extends Mechanic {
         if (entityClass == null) entityClass = ItemFrame.class;
 
         ItemStack item = OraxenItems.getOptionalItemById(placedItemId).map(b -> b.build().clone()).orElse(originalItem.clone());
-        item = applyAppearance(item, null);
         PlacementSurface surface = placementSurface(location, facing);
-        item = applyPlacementModel(item, placementModels.get(surface));
         if (evolvingFurniture == null) {
             ItemUtils.editItemMeta(item, meta -> ItemUtils.setDisplayName(meta, Component.empty()));
         }
         item.setAmount(1);
 
-        ItemStack displayItem = item;
+        ItemStack baseItem = item;
         boolean registerText = hasTextDefinitions();
         Entity baseEntity = EntityUtils.spawnEntity(correctedSpawnLocation(location, resolvedFacing, yaw), entityClass, (e) -> {
-            e.getPersistentDataContainer().set(PLACEMENT_KEY, PersistentDataType.STRING, surface.name().toLowerCase(Locale.ROOT));
-            setEntityData(e, yaw, displayItem, resolvedFacing);
+            if (hasPlacementModels())
+                e.getPersistentDataContainer().set(PLACEMENT_KEY, PersistentDataType.STRING, surface.name().toLowerCase(Locale.ROOT));
+            setEntityData(e, yaw, applyAppearance(e, baseItem), resolvedFacing);
             if (registerText) FurnitureTextRegistry.register(e, textDefinitions);
         });
         if (this.isModelEngine() && PluginUtils.isEnabled("ModelEngine")) {
@@ -940,8 +937,17 @@ public class FurnitureMechanic extends Mechanic {
         return appearance.apply(result, stage);
     }
 
-    /** Restores the configured appearance after the inventory item updater has run. */
+    /**
+     * Resolves the displayed model of a placed furniture: the active jukebox or growth stage model first,
+     * then the model for its placement surface, then the default model.
+     */
     public ItemStack applyAppearance(Entity entity, ItemStack item) {
+        boolean jukeboxModel = hasJukeboxActiveModel();
+        if (jukeboxModel && MusicDiscHelpers.hasMusicDisc(entity.getPersistentDataContainer())) {
+            String activeModel = jukebox.getActiveModel();
+            return appearance != null && appearance.hasStage(activeModel) ? applyAppearance(item, activeModel)
+                    : withItemModel(item, new NamespacedKey("oraxen", getItemID() + "/" + activeModel));
+        }
         int stageIndex = entity.getPersistentDataContainer().getOrDefault(STAGE_INDEX_KEY, PersistentDataType.INTEGER, 0);
         GrowthStage stage = hasGrowthStages() ? getGrowthStage(stageIndex) : null;
         String modelKey = stage != null ? stage.getModelKey() : null;
@@ -952,7 +958,38 @@ public class FurnitureMechanic extends Mechanic {
             return result;
         }
         if (modelKey != null && !modelKey.isEmpty()) return applyAppearance(item, modelKey);
-        return applyPlacementModel(applyAppearance(item, null), getPlacementModel(entity));
+        NamespacedKey model = getPlacementModel(entity);
+        if (model == null && jukeboxModel && appearance == null) model = new NamespacedKey("oraxen", getItemID());
+        ItemStack result = applyAppearance(item, null);
+        if (model != null) return withItemModel(result, model);
+        // The saved surface no longer has a model, so restore the regular one.
+        if (appearance == null && entity.getPersistentDataContainer().has(PLACEMENT_KEY))
+            ItemUtils.editItemMeta(result, meta -> meta.setItemModel(getDefaultItemModel()));
+        return result;
+    }
+
+    /** The item model of the item placed as this furniture, without any placement model. */
+    public @Nullable NamespacedKey getDefaultItemModel() {
+        ItemMeta meta = OraxenItems.getOptionalItemById(placedItemId).or(() -> OraxenItems.getOptionalItemById(getItemID()))
+                .map(builder -> builder.build().getItemMeta()).orElse(null);
+        return meta != null && meta.hasItemModel() ? meta.getItemModel() : null;
+    }
+
+    /** Keeps the placement surface of furniture that replaced another one and refreshes its model. */
+    public void restorePlacement(@Nullable String surface, @Nullable Entity baseEntity) {
+        if (surface == null || baseEntity == null || !hasPlacementModels()) return;
+        baseEntity.getPersistentDataContainer().set(PLACEMENT_KEY, PersistentDataType.STRING, surface);
+        ItemStack item = getFurnitureItem(baseEntity);
+        if (item != null) setFurnitureItem(baseEntity, applyAppearance(baseEntity, item));
+    }
+
+    /** Whether this jukebox swaps to an additional item model while it plays. */
+    public boolean hasJukeboxActiveModel() {
+        if (jukebox == null || !jukebox.hasActiveModel()) return false;
+        if (appearance != null && appearance.hasStage(jukebox.getActiveModel())) return true;
+        if (!VersionUtil.atOrAbove("1.21.2") || !AppearanceMode.isItemPropertiesEnabled()) return false;
+        OraxenMeta meta = OraxenItems.getOptionalItemById(getItemID()).map(ItemBuilder::getOraxenMeta).orElse(null);
+        return meta != null && meta.hasAdditionalModels() && meta.getAdditionalModel(jukebox.getActiveModel()) != null;
     }
 
     private boolean allowWallForLimitedFloor(Location location, BlockFace blockFace) {
@@ -1318,7 +1355,7 @@ public class FurnitureMechanic extends Mechanic {
         FurnitureMechanic mechanic = OraxenFurniture.getFurnitureMechanic(itemId);
         if (mechanic != null && mechanic.appearance != null) {
             if (modelKey == null || mechanic.appearance.hasStage(modelKey)) {
-                setFurnitureItem(entity, mechanic.applyAppearance(furnitureItem, modelKey));
+                setFurnitureItem(entity, modelKey == null ? mechanic.applyAppearance(entity, furnitureItem) : mechanic.applyAppearance(furnitureItem, modelKey));
                 return;
             }
             // Older servers can still use separate stage items when the appearance has no stage model.
