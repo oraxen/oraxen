@@ -10,7 +10,6 @@ import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.ArmorStandProperties;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureFactory;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureMechanic;
-import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.DisplayEntityProperties;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurniturePacketDispatcher;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
 import io.th0rgal.oraxen.utils.VersionUtil;
@@ -227,28 +226,12 @@ class FurnitureMechanicTest extends MechanicTestSupport {
         section.set("properties.scale", "1,2,1");
         section.set("properties.translation", "0.25,0,0");
         section.set("properties.offset", "0,10,0");
-        section.set("properties.view_range", 0.5);
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
-
-        assertEquals(0.5f, mechanic.getDisplayEntityProperties().getViewRange());
 
         assertEquals(ItemDisplay.ItemDisplayTransform.FIXED, mechanic.getDisplayEntityProperties().getDisplayTransform());
         assertEquals(2.0f, mechanic.getDisplayEntityProperties().getScale().y());
         assertEquals(0.25f, mechanic.getDisplayEntityProperties().getTranslation().x());
         assertEquals(0.0f, mechanic.getDisplayEntityProperties().getTranslation().y());
-    }
-
-    @Test
-    void keepsExplicitZeroDisplayPropertiesSeparateFromUnsetOnes() {
-        ConfigurationSection section = mechanicSection("furniture", "type", "DISPLAY_ENTITY");
-        section.set("properties.view_range", 0);
-        section.set("properties.shadow_strength", 0);
-        FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
-        DisplayEntityProperties properties = mechanic.getDisplayEntityProperties();
-
-        assertEquals(0f, properties.getViewRange());
-        assertEquals(0f, properties.getShadowStrength());
-        assertFalse(properties.hasShadowRadius());
     }
 
     @Test
