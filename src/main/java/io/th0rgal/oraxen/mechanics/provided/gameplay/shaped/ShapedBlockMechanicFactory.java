@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.mechanics.ConfigProperty;
 import io.th0rgal.oraxen.mechanics.Mechanic;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
@@ -199,7 +200,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
                 ConfigurationSection packSection = OraxenYaml.getConfigurationSection(
                         section.getParent().getParent(), "pack");
                 if (packSection != null) {
-                    blockTextures = new ArrayList<>(packSection.getStringList("textures"));
+                    blockTextures = new ArrayList<>(OraxenMeta.readTextures(packSection));
                 }
             }
             if (!blockTextures.isEmpty()) {
@@ -251,8 +252,8 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
         }
 
         // Check for textures list
-        if (textures.isEmpty() && section.isList("textures")) {
-            textures.addAll(section.getStringList("textures"));
+        if (textures.isEmpty()) {
+            textures.addAll(OraxenMeta.readTextures(section));
         }
 
         return textures;

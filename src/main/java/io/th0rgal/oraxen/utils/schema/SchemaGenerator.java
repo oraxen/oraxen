@@ -1249,6 +1249,10 @@ public class SchemaGenerator {
         JsonObject textures = new JsonObject();
         textures.addProperty("description", "Texture paths for model generation");
         JsonArray oneOf = new JsonArray();
+        JsonObject stringType = new JsonObject();
+        stringType.addProperty("type", "string");
+        stringType.addProperty("description", "Single texture path");
+        oneOf.add(stringType);
         JsonObject arrayType = new JsonObject();
         arrayType.addProperty("type", "array");
         arrayType.addProperty("description", "List of texture paths for layered 2D items");

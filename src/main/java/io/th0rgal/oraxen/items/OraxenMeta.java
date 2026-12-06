@@ -123,11 +123,8 @@ public class OraxenMeta {
             damagedModels = damagedTextures;
         }
 
-        if (section.isList("textures")) {
-            this.layers = section.getStringList("textures");
-            List<String> layers = new ArrayList<>();
-            this.layers.forEach(layer -> layers.add(this.layers.indexOf(layer), layer.replace(".png", "")));
-            this.layers = layers;
+        if (section.isList("textures") || section.isString("textures")) {
+            this.layers = readLayers(section);
         } else if (section.isConfigurationSection("textures")) {
             ConfigurationSection texturesSection = section.getConfigurationSection("textures");
             assert texturesSection != null;
@@ -176,7 +173,7 @@ public class OraxenMeta {
     // this might not be a very good function name
     private String readModelName(ConfigurationSection configSection, String configString) {
         String modelName = configSection.getString(configString);
-        List<String> textures = configSection.getStringList("textures");
+        List<String> textures = readTextures(configSection);
         ConfigurationSection parent = configSection.getParent();
         modelName = modelName != null ? modelName
                 : !textures.isEmpty() && parent != null && Settings.GENERATE_MODEL_BASED_ON_TEXTURE_PATH.toBool()
@@ -189,6 +186,15 @@ public class OraxenMeta {
             return modelName.replace(".json", "");
         else
             return null;
+    }
+
+    public static List<String> readTextures(ConfigurationSection section) {
+        String texture = section.isString("textures") ? section.getString("textures") : null;
+        return texture != null ? List.of(texture) : section.getStringList("textures");
+    }
+
+    static List<String> readLayers(ConfigurationSection section) {
+        return readTextures(section).stream().map(layer -> layer.replace(".png", "")).toList();
     }
 
     public boolean hasPackInfos() {

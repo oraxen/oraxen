@@ -9454,6 +9454,10 @@
       "description": "Texture paths for model generation",
       "oneOf": [
         {
+          "type": "string",
+          "description": "Single texture path"
+        },
+        {
           "type": "array",
           "description": "List of texture paths for layered 2D items"
         },
