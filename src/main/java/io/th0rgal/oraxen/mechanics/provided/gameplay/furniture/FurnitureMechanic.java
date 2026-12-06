@@ -49,7 +49,6 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -239,7 +238,7 @@ public class FurnitureMechanic extends Mechanic {
         section.set("type", furnitureType.name());
 
         displayEntityProperties = furnitureType == FurnitureType.DISPLAY_ENTITY && properties != null
-                ? new DisplayEntityProperties(properties) : new DisplayEntityProperties();
+                ? new DisplayEntityProperties(properties, getItemID()) : new DisplayEntityProperties();
 
         barriers = parseBarriers(section);
 
@@ -1069,32 +1068,12 @@ public class FurnitureMechanic extends Mechanic {
     }
 
     private void setItemDisplayData(ItemDisplay itemDisplay, ItemStack item, Float yaw, DisplayEntityProperties properties, BlockFace facing) {
-        itemDisplay.setItemDisplayTransform(properties.getDisplayTransform());
-        if (properties.hasSpecifiedViewRange()) itemDisplay.setViewRange(properties.getViewRange());
-        if (properties.hasInterpolationDuration()) itemDisplay.setInterpolationDuration(properties.getInterpolationDuration());
-        if (properties.hasInterpolationDelay()) itemDisplay.setInterpolationDelay(properties.getInterpolationDelay());
-        if (properties.hasTrackingRotation()) itemDisplay.setBillboard(properties.getTrackingRotation());
-        if (properties.hasShadowRadius()) itemDisplay.setShadowRadius(properties.getShadowRadius());
-        if (properties.hasShadowStrength()) itemDisplay.setShadowStrength(properties.getShadowStrength());
-        if (properties.hasBrightness()) itemDisplay.setBrightness(displayEntityProperties.getBrightness());
-
+        properties.ensureSameDisplayProperties(itemDisplay, getDisplayModelRotation());
         itemDisplay.setDisplayWidth(properties.getDisplayWidth());
         itemDisplay.setDisplayHeight(properties.getDisplayHeight());
         itemDisplay.setItemStack(item);
 
-        // Set scale to .5 if FIXED aka ItemFrame to fix size. Also flip it 90 degrees on pitch
-        boolean isFixed = properties.getDisplayTransform().equals(ItemDisplay.ItemDisplayTransform.FIXED);
-        Transformation transform = itemDisplay.getTransformation();
-        transform.getLeftRotation().set(getDisplayModelRotation());
-        if (properties.hasScale()) {
-            transform.getScale().set(properties.getScale());
-        } else transform.getScale().set(isFixed ? new Vector3f(0.5f, 0.5f, 0.5f) : new Vector3f(1f, 1f, 1f));
-
-        // Apply translation offset if specified
-        if (properties.hasTranslation()) {
-            transform.getTranslation().set(properties.getTranslation());
-        }
-
+        boolean isFixed = properties.getDisplayTransform() == ItemDisplay.ItemDisplayTransform.FIXED;
         // since FIXED is meant to mimic ItemFrames, we rotate it to match the ItemFrame's rotation
         // 1.20 Fixes this, will break for 1.19.4 but added disclaimer in console
         float pitch;
@@ -1107,7 +1086,6 @@ public class FurnitureMechanic extends Mechanic {
             else if (limitedPlacing.isWall() && facing.getModY() == 0) yaw = 90f * facing.ordinal() - 180;
         } else pitch = 0;
 
-        itemDisplay.setTransformation(transform);
         itemDisplay.setRotation(yaw, pitch);
     }
 

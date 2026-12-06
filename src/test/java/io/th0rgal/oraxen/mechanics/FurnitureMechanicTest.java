@@ -226,7 +226,10 @@ class FurnitureMechanicTest extends MechanicTestSupport {
         section.set("properties.scale", "1,2,1");
         section.set("properties.translation", "0.25,0,0");
         section.set("properties.offset", "0,10,0");
+        section.set("properties.view_range", 0.5);
         FurnitureMechanic mechanic = new FurnitureMechanic(mechanicFactory(), section);
+
+        assertEquals(0.5f, mechanic.getDisplayEntityProperties().getViewRange());
 
         assertEquals(ItemDisplay.ItemDisplayTransform.FIXED, mechanic.getDisplayEntityProperties().getDisplayTransform());
         assertEquals(2.0f, mechanic.getDisplayEntityProperties().getScale().y());
