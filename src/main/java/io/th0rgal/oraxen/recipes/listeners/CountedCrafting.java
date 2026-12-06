@@ -4,6 +4,7 @@ import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.items.ItemBuilder;
 import io.th0rgal.oraxen.items.ItemReference;
 import io.th0rgal.oraxen.nms.NMSHandlers;
+import io.th0rgal.oraxen.utils.logs.Logs;
 import io.th0rgal.oraxen.recipes.RecipeCrafting;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
@@ -182,7 +183,13 @@ final class CountedCrafting {
     private static ItemStack remainder(ItemStack ingredient, int uses) {
         ItemReference custom = craftRemainder(ingredient);
         Material vanilla = ingredient.getType().getCraftingRemainingItem();
-        ItemStack remainder = custom != null ? custom.build() : vanilla == null ? null : new ItemStack(vanilla);
+        ItemStack remainder;
+        try {
+            remainder = custom != null ? custom.build() : vanilla == null ? null : new ItemStack(vanilla);
+        } catch (IllegalArgumentException exception) {
+            Logs.logWarning("Could not create craft_remainder: " + exception.getMessage());
+            return null;
+        }
         if (remainder != null) remainder.setAmount(remainder.getAmount() * uses);
         return remainder;
     }
