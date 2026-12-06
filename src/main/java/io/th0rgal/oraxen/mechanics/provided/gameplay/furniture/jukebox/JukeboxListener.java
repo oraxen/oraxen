@@ -134,9 +134,10 @@ public class JukeboxListener implements Listener {
                     if (furnitureItem != null) {
                         ItemMeta itemMeta = furnitureItem.getItemMeta();
                         if (itemMeta != null) {
+                            NamespacedKey placementModel = furnitureMechanic.getPlacementModel(baseEntity);
                             NamespacedKey modelKey = active
                                     ? new NamespacedKey("oraxen", itemId + "/" + activeModelKey)
-                                    : new NamespacedKey("oraxen", itemId);
+                                    : placementModel != null ? placementModel : new NamespacedKey("oraxen", itemId);
                             itemMeta.setItemModel(modelKey);
                             furnitureItem.setItemMeta(itemMeta);
                             FurnitureMechanic.setFurnitureItem(baseEntity, furnitureItem);

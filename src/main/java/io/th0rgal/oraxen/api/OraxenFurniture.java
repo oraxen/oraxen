@@ -461,8 +461,10 @@ public class OraxenFurniture {
 
             // Copy old PDC to new PDC, skip keys that should not persist
             List<Map<?, ?>> serializedPdc = PersistentDataSerializer.toMapList(oldPdc);
-            serializedPdc.removeIf(map -> Stream.of(MUSIC_DISC_KEY, EVOLUTION_KEY, STORAGE_KEY, PERSONAL_STORAGE_KEY).map(NamespacedKey::toString).noneMatch(map::containsValue));
+            serializedPdc.removeIf(map -> Stream.of(MUSIC_DISC_KEY, EVOLUTION_KEY, STORAGE_KEY, PERSONAL_STORAGE_KEY, PLACEMENT_KEY).map(NamespacedKey::toString).noneMatch(map::containsValue));
             PersistentDataSerializer.fromMapList(serializedPdc, newEntity.getPersistentDataContainer());
+            if (oldPdc.has(PLACEMENT_KEY))
+                FurnitureMechanic.setFurnitureItem(newEntity, mechanic.applyAppearance(newEntity, FurnitureMechanic.getFurnitureItem(newEntity)));
         } else {
             mechanic.syncModelRotation(entity);
         }

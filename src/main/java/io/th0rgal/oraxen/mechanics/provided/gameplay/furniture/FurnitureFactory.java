@@ -229,6 +229,14 @@ public class FurnitureFactory extends MechanicFactory {
                         "parent_model", MechanicConfigProperty.string("parent_model", "Parent for generated furniture models"),
                         "models", MechanicConfigProperty.object("models", "Named furniture stage model paths", Map.of())
                 )),
+                MechanicConfigProperty.object("placements", "Placed furniture item models by surface. Requires Minecraft 1.21.2 or newer", Map.of(
+                        "floor", MechanicConfigProperty.object("floor", "Model used on floors", Map.of(
+                                "item_model", MechanicConfigProperty.string("item_model", "Item model ID, such as oraxen:lantern_floor"))),
+                        "wall", MechanicConfigProperty.object("wall", "Model used on walls", Map.of(
+                                "item_model", MechanicConfigProperty.string("item_model", "Item model ID, such as oraxen:lantern_wall"))),
+                        "roof", MechanicConfigProperty.object("roof", "Model used under blocks", Map.of(
+                                "item_model", MechanicConfigProperty.string("item_model", "Item model ID, such as oraxen:lantern_hanging")))
+                )),
                 MechanicConfigProperty.string("item", "Alternative Oraxen item ID to display"),
                 MechanicConfigProperty.string("modelengine_id", "ModelEngine model ID to use"),
                 MechanicConfigProperty.bool("farmland_required", "Whether farmland is required for placement", false),

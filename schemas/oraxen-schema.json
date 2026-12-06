@@ -8778,6 +8778,42 @@
         "rotation": {
           "type": "string",
           "description": "Model rotation in degrees formatted \u0027X,Y,Z\u0027; display entities and armor stands only"
+        },
+        "placements": {
+          "type": "object",
+          "description": "Placed furniture item models by surface. Requires Minecraft 1.21.2 or newer",
+          "properties": {
+          "floor": {
+            "type": "object",
+            "description": "Model used on floors",
+            "properties": {
+              "item_model": {
+                "type": "string",
+                "description": "Item model ID, such as oraxen:lantern_floor"
+              }
+            }
+          },
+          "roof": {
+            "type": "object",
+            "description": "Model used under blocks",
+            "properties": {
+              "item_model": {
+                "type": "string",
+                "description": "Item model ID, such as oraxen:lantern_hanging"
+              }
+            }
+          },
+          "wall": {
+            "type": "object",
+            "description": "Model used on walls",
+            "properties": {
+              "item_model": {
+                "type": "string",
+                "description": "Item model ID, such as oraxen:lantern_wall"
+              }
+            }
+          }
+          }
         }
       }
     },
