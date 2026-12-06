@@ -90,6 +90,11 @@ public class OraxenItems {
                 loadedItems.addAll(subMap.keySet());
             }
             ensureComponentDataHandled(loadedMap, loadedItemsById);
+            loadedItemsById.forEach((id, builder) -> {
+                var remainder = builder != null && builder.hasOraxenMeta() ? builder.getOraxenMeta().getCraftRemainder() : null;
+                if (remainder != null && remainder.oraxenItem() != null && !loadedItemsById.containsKey(remainder.oraxenItem()))
+                    Logs.logWarning("craft_remainder for item \"" + id + "\" references unknown oraxen-item: " + remainder.oraxenItem());
+            });
             // Allocate render model data during item loading, before Folia regions or async
             // pack generation can request furniture variants concurrently.
             for (String itemId : loadedItemsById.keySet()) {

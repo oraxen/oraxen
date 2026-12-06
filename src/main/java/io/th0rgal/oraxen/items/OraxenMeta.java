@@ -47,6 +47,7 @@ public class OraxenMeta {
     private boolean excludeFromPredicates = false;
     private boolean excludeFromItemModel = false;
     private Vector armorStandHeadScale;
+    private CraftRemainder craftRemainder;
     private Map<String, String> additionalModels = new HashMap<>();
 
     public NamedTextColor getGlowing() {
@@ -55,6 +56,15 @@ public class OraxenMeta {
 
     public void setGlowing(NamedTextColor glowing) {
         this.glowing = glowing;
+    }
+
+    @Nullable
+    public CraftRemainder getCraftRemainder() {
+        return craftRemainder;
+    }
+
+    public void setCraftRemainder(@Nullable CraftRemainder craftRemainder) {
+        this.craftRemainder = craftRemainder;
     }
 
     public void setExcludedFromInventory(boolean excluded) {

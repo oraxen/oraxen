@@ -531,6 +531,16 @@ public class SchemaGenerator {
         addProperty(properties, "no_auto_update", "boolean", "Disable automatic item updates", false, null, null);
         addProperty(properties, "enchantable", "boolean", "Allow enchanting this item", false, null, null);
 
+        JsonObject craftRemainder = new JsonObject();
+        craftRemainder.addProperty("type", "object");
+        craftRemainder.addProperty("description", "Item returned for each use of this item in a crafting recipe");
+        JsonObject craftRemainderProps = new JsonObject();
+        addComponentProp(craftRemainderProps, "oraxen-item", "string", "Oraxen item ID to return", null, null);
+        addComponentProp(craftRemainderProps, "minecraft-type", "string", "Vanilla material to return", null, null);
+        addComponentProp(craftRemainderProps, "amount", "integer", "Amount returned per use", 1, 1);
+        craftRemainder.add("properties", craftRemainderProps);
+        properties.add("craft_remainder", craftRemainder);
+
         // ItemFlags
         JsonObject itemFlags = new JsonObject();
         itemFlags.addProperty("type", "array");

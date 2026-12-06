@@ -1,7 +1,9 @@
 package io.th0rgal.oraxen.recipes.listeners;
 
+import io.th0rgal.oraxen.items.CraftRemainder;
 import io.th0rgal.oraxen.recipes.RecipeCrafting;
 import org.bukkit.Bukkit;
+import org.bukkit.Effect;
 import org.bukkit.Material;
 import org.bukkit.Statistic;
 import org.bukkit.block.Block;
@@ -103,20 +105,27 @@ final class CountedCrafting {
             ItemStack item = matrix[slot];
             int left = item.getAmount() - amount;
             matrix[slot] = left == 0 ? null : item.asQuantity(left);
-            Material remainder = item.getType().getCraftingRemainingItem();
-            if (remainder == null) continue;
-            ItemStack returned = new ItemStack(remainder);
+            ItemStack returned = CraftRemainder.of(item, amount);
+            if (returned == null) continue;
+            int remaining = returned.getAmount();
             if (matrix[slot] == null || matrix[slot].isSimilar(returned)) {
                 int existing = matrix[slot] == null ? 0 : matrix[slot].getAmount();
-                int inSlot = Math.min(amount, Math.max(0, returned.getMaxStackSize() - existing));
+                int inSlot = Math.min(remaining, Math.max(0, returned.getMaxStackSize() - existing));
                 if (inSlot > 0) matrix[slot] = returned.asQuantity(existing + inSlot);
-                amount -= inSlot;
+                remaining -= inSlot;
             }
-            if (amount > 0) overflow.add(returned.asQuantity(amount));
+            if (remaining > 0) overflow.addAll(stacks(returned, remaining));
         }
         if (!overflow.isEmpty())
             for (ItemStack item : player.getInventory().addItem(overflow.toArray(ItemStack[]::new)).values())
-                drop(player, item);
+                for (ItemStack stack : stacks(item, item.getAmount())) drop(player, stack);
+    }
+
+    private static List<ItemStack> stacks(ItemStack item, int amount) {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int left = amount; left > 0; left -= item.getMaxStackSize())
+            stacks.add(item.asQuantity(Math.min(left, item.getMaxStackSize())));
+        return stacks;
     }
 
     private static void drop(Player player, ItemStack result) {
@@ -135,11 +144,37 @@ final class CountedCrafting {
             ItemStack item = matrix[slot];
             inventory.setItem(slot, item.asQuantity(item.getAmount() - extra));
             Material remainder = item.getType().getCraftingRemainingItem();
-            if (remainder != null) dispenseRemainder(crafter, inventory, new ItemStack(remainder, extra));
+            if (remainder != null) dispense(crafter, inventory, new ItemStack(remainder, extra));
         }
     }
 
-    private static void dispenseRemainder(Block crafter, Inventory source, ItemStack remainder) {
+    static void craftInCrafter(Block crafter, Inventory inventory, ItemStack[] matrix, int[] amounts, ItemStack result) {
+        // Vanilla would still dispense the remainder of the base material, so this mirrors the crafter instead.
+        if (crafter.getBlockData() instanceof Crafter data) {
+            data.setCrafting(true);
+            crafter.setBlockData(data, false);
+        }
+        if (crafter.getState(false) instanceof org.bukkit.block.Crafter state) state.setCraftingTicks(6);
+        crafter.getWorld().playEffect(crafter.getLocation(), Effect.CRAFTER_CRAFT, 0);
+        dispense(crafter, inventory, result);
+        for (int slot = 0; slot < matrix.length; slot++) {
+            int amount = amounts[slot];
+            if (amount == 0) continue;
+            ItemStack item = matrix[slot];
+            inventory.setItem(slot, item.getAmount() == amount ? null : item.asQuantity(item.getAmount() - amount));
+            ItemStack remainder = CraftRemainder.of(item, amount);
+            if (remainder != null) for (ItemStack stack : stacks(remainder, remainder.getAmount()))
+                dispense(crafter, inventory, stack);
+        }
+    }
+
+    static int[] usedOnce(ItemStack[] matrix) {
+        int[] amounts = new int[matrix.length];
+        for (int slot = 0; slot < matrix.length; slot++) if (!empty(matrix[slot])) amounts[slot] = 1;
+        return amounts;
+    }
+
+    private static void dispense(Block crafter, Inventory source, ItemStack item) {
         if (!(crafter.getBlockData() instanceof Crafter data)) return;
         String orientation = data.getOrientation().name();
         BlockFace front = BlockFace.valueOf(orientation.substring(0, orientation.indexOf('_')));
@@ -151,7 +186,7 @@ final class CountedCrafting {
             InventoryType type = destination.getType();
             if (type == InventoryType.CHEST || type == InventoryType.BARREL || type == InventoryType.SHULKER_BOX
                     || type == InventoryType.HOPPER || type == InventoryType.DROPPER || type == InventoryType.DISPENSER) {
-                InventoryMoveItemEvent move = new InventoryMoveItemEvent(source, remainder, destination, true);
+                InventoryMoveItemEvent move = new InventoryMoveItemEvent(source, item, destination, true);
                 Bukkit.getPluginManager().callEvent(move);
                 if (!move.isCancelled()) {
                     for (ItemStack overflow : destination.addItem(move.getItem()).values())
@@ -161,7 +196,7 @@ final class CountedCrafting {
             }
         }
         if (!Bukkit.isOwnedByCurrentRegion(location)) location = crafter.getLocation().toCenterLocation();
-        crafter.getWorld().dropItem(location, remainder);
+        crafter.getWorld().dropItem(location, item);
     }
 
     private static boolean empty(ItemStack stack) {
