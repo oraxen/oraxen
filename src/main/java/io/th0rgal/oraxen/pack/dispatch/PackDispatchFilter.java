@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.pack.dispatch;
 
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.utils.MinecraftRelease;
 import io.th0rgal.oraxen.utils.MinecraftVersion;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.entity.Player;
@@ -16,10 +17,8 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.NavigableMap;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -30,7 +29,6 @@ public final class PackDispatchFilter {
 
     private static final Pattern RULE_PATTERN = Pattern.compile("^\\s*([<=>])\\s*([0-9]+(?:\\.[0-9]+)*)\\s*$");
     private static final Map<String, Integer> PROTOCOL_BY_VERSION = createProtocolMap();
-    private static final NavigableMap<Integer, ClientVersion> VERSION_BY_PROTOCOL = createProtocolReverseMap();
     private static final Object cacheLock = new Object();
     private static volatile List<String> cachedRuleSource = null;
     private static volatile List<VersionLimit> cachedLimits = List.of();
@@ -162,8 +160,8 @@ public final class PackDispatchFilter {
     }
 
     private static Optional<ClientVersion> getVersionForProtocol(int protocolVersion) {
-        Map.Entry<Integer, ClientVersion> entry = VERSION_BY_PROTOCOL.floorEntry(protocolVersion);
-        return entry != null ? Optional.of(entry.getValue()) : Optional.empty();
+        MinecraftRelease release = MinecraftRelease.fromProtocol(protocolVersion);
+        return release != null ? ClientVersion.parse(release.getLatestVersion()) : Optional.empty();
     }
 
     private static String getVersionStringForProtocol(int protocolVersion) {
@@ -281,90 +279,12 @@ public final class PackDispatchFilter {
 
     private static Map<String, Integer> createProtocolMap() {
         Map<String, Integer> protocols = new HashMap<>();
-
-        put(protocols, 777, "26.3", "26.3.0", "1.26.3", "1.26.3.0");
-        put(protocols, 776, "26.2", "26.2.0", "1.26.2", "1.26.2.0");
-        put(protocols, 775, "26.1", "26.1.1", "26.1.2", "1.26.1", "1.26.1.1", "1.26.1.2");
-        put(protocols, 774, "1.21.11");
-        put(protocols, 773, "1.21.9", "1.21.10");
-        put(protocols, 772, "1.21.7", "1.21.8");
-        put(protocols, 771, "1.21.6");
-        put(protocols, 770, "1.21.5");
-        put(protocols, 769, "1.21.4");
-        put(protocols, 768, "1.21.2", "1.21.3");
-        put(protocols, 767, "1.21", "1.21.0", "1.21.1");
-        put(protocols, 766, "1.20.5", "1.20.6");
-        put(protocols, 765, "1.20.3", "1.20.4");
-        put(protocols, 764, "1.20.2");
-        put(protocols, 763, "1.20", "1.20.0", "1.20.1");
-        put(protocols, 762, "1.19.4");
-        put(protocols, 761, "1.19.3");
-        put(protocols, 760, "1.19.1", "1.19.2");
-        put(protocols, 759, "1.19", "1.19.0");
-        put(protocols, 758, "1.18.2");
-        put(protocols, 757, "1.18", "1.18.0", "1.18.1");
-        put(protocols, 756, "1.17.1");
-        put(protocols, 755, "1.17", "1.17.0");
-        put(protocols, 754, "1.16.4", "1.16.5");
-        put(protocols, 753, "1.16.3");
-        put(protocols, 751, "1.16.2");
-        put(protocols, 736, "1.16.1");
-        put(protocols, 735, "1.16", "1.16.0");
-        put(protocols, 578, "1.15.2");
-        put(protocols, 575, "1.15.1");
-        put(protocols, 573, "1.15", "1.15.0");
-        put(protocols, 498, "1.14.4");
-        put(protocols, 490, "1.14.3");
-        put(protocols, 485, "1.14.2");
-        put(protocols, 480, "1.14.1");
-        put(protocols, 477, "1.14", "1.14.0");
-        put(protocols, 404, "1.13.2");
-        put(protocols, 401, "1.13.1");
-        put(protocols, 393, "1.13", "1.13.0");
-        put(protocols, 340, "1.12.2");
-        put(protocols, 338, "1.12.1");
-        put(protocols, 335, "1.12", "1.12.0");
-        put(protocols, 316, "1.11.1", "1.11.2");
-        put(protocols, 315, "1.11", "1.11.0");
-        put(protocols, 210, "1.10", "1.10.0", "1.10.1", "1.10.2");
-        put(protocols, 110, "1.9.3", "1.9.4");
-        put(protocols, 109, "1.9.2");
-        put(protocols, 108, "1.9.1");
-        put(protocols, 107, "1.9", "1.9.0");
-        put(protocols, 47, "1.8", "1.8.0", "1.8.1", "1.8.2", "1.8.3", "1.8.4", "1.8.5", "1.8.6", "1.8.7", "1.8.8", "1.8.9");
-        put(protocols, 5, "1.7.6", "1.7.7", "1.7.8", "1.7.9", "1.7.10");
-        put(protocols, 4, "1.7.2", "1.7.3", "1.7.4", "1.7.5");
-
+        for (MinecraftRelease release : MinecraftRelease.all()) {
+            for (String version : release.getVersions()) {
+                ClientVersion.parse(version).ifPresent(clientVersion -> protocols.put(clientVersion.key(), release.getProtocol()));
+            }
+        }
         return Map.copyOf(protocols);
-    }
-
-    private static void put(Map<String, Integer> protocols, int protocol, String... versions) {
-        for (String version : versions) {
-            ClientVersion.parse(version).ifPresent(clientVersion -> protocols.put(clientVersion.key(), protocol));
-        }
-    }
-
-    private static NavigableMap<Integer, ClientVersion> createProtocolReverseMap() {
-        Map<Integer, ClientVersion> bestVersions = new HashMap<>();
-        for (Map.Entry<String, Integer> entry : PROTOCOL_BY_VERSION.entrySet()) {
-            ClientVersion version = ClientVersion.parse(entry.getKey()).orElse(null);
-            if (version == null) continue;
-            bestVersions.merge(entry.getValue(), version, PackDispatchFilter::preferredCanonicalVersion);
-        }
-
-        TreeMap<Integer, ClientVersion> versions = new TreeMap<>();
-        versions.putAll(bestVersions);
-        return versions;
-    }
-
-    private static ClientVersion preferredCanonicalVersion(ClientVersion current, ClientVersion candidate) {
-        int comparison = current.compareTo(candidate);
-        if (comparison != 0) return comparison > 0 ? current : candidate;
-
-        int lengthComparison = Integer.compare(current.parts().size(), candidate.parts().size());
-        if (lengthComparison != 0) return lengthComparison < 0 ? current : candidate;
-
-        return current.key().compareTo(candidate.key()) <= 0 ? current : candidate;
     }
 
     private enum Operator {
@@ -434,6 +354,10 @@ public final class PackDispatchFilter {
                 } catch (NumberFormatException ignored) {
                     return Optional.empty();
                 }
+            }
+            // Runtimes may report 26.x releases as 1.26.x.
+            if (parsedParts.size() >= 2 && parsedParts.get(0) == 1 && parsedParts.get(1) >= 26) {
+                parsedParts.remove(0);
             }
             return Optional.of(new ClientVersion(List.copyOf(parsedParts)));
         }

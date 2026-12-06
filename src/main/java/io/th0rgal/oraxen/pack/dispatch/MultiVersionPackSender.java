@@ -4,7 +4,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.pack.generation.PackVersion;
 import io.th0rgal.oraxen.pack.generation.PackVersionManager;
-import io.th0rgal.oraxen.pack.generation.ProtocolVersion;
+import io.th0rgal.oraxen.utils.MinecraftRelease;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.audience.Audience;
@@ -164,7 +164,7 @@ public class MultiVersionPackSender implements Listener {
     }
 
     private PackVersion resolveSendableVersion(PackVersion preferred, Integer protocolVersion) {
-        int packFormat = protocolVersion != null ? ProtocolVersion.getPackFormatForProtocol(protocolVersion) : -1;
+        int packFormat = protocolVersion != null ? MinecraftRelease.getResourcePackFormatForProtocol(protocolVersion) : -1;
 
         if (hasUploadData(preferred)) {
             return preferred;
