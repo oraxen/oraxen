@@ -153,21 +153,18 @@ public class RecipesEventsManager implements Listener {
         CraftingRegistration registration = registration(state, recipe);
         ItemStack[] ingredients = event.getInventory().getMatrix();
         RecipeCrafting.Match match = registration == null ? null : registration.matcher().match(ingredients);
-        boolean craftRemainders = CraftRemainder.hasCustom(ingredients);
+        boolean craftRemainders = hasCustomRemainders(recipe, ingredients);
         if (match != null && (match.counted() || craftRemainders)) {
             CountedCrafting.take(event, registration.matcher(), match, registration.transform() == null,
                     (matched, matrix) -> withBackpackContents(registeredResult(recipe, registration, matched), matrix));
             return;
         }
-        if (registration == null && craftRemainders && recipe instanceof Keyed keyed) {
+        if (registration == null && craftRemainders) {
             ItemStack result = event.getCurrentItem();
             if (result == null || result.isEmpty()) return;
             ItemStack crafted = result.clone();
-            // Other recipe types compute their result from the ingredients, so only fixed results repeat.
-            boolean repeatable = recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe;
-            RecipeCrafting.Matcher matcher = repeatable ? vanillaMatcher(keyed.getKey(), event.getWhoClicked().getWorld()) : matrix -> null;
-            CountedCrafting.take(event, matcher, new RecipeCrafting.Match(null, CountedCrafting.usedOnce(ingredients)), true,
-                    (matched, matrix) -> crafted.clone());
+            CountedCrafting.take(event, vanillaMatcher(((Keyed) recipe).getKey(), event.getWhoClicked().getWorld()),
+                    new RecipeCrafting.Match(null, CountedCrafting.usedOnce(ingredients)), true, (matched, matrix) -> crafted.clone());
             return;
         }
         if (registration != null && registration.transform() == null && recipe != event.getRecipe())
@@ -220,7 +217,7 @@ public class RecipesEventsManager implements Listener {
             if (recipe != selected || registration.transform() != null) result = registeredResult(recipe, registration, match);
         }
         if (crafter == null || result == null || result.isEmpty()) return result;
-        if (CraftRemainder.hasCustom(matrix)) {
+        if (hasCustomRemainders(recipe, matrix)) {
             // The crafter output is handled here, so the vanilla craft is cancelled by returning null.
             CountedCrafting.craftInCrafter(block, crafter, matrix,
                     match == null ? CountedCrafting.usedOnce(matrix) : match.amounts(), result);
@@ -228,6 +225,11 @@ public class RecipesEventsManager implements Listener {
         }
         if (match != null && match.counted()) CountedCrafting.consumeCrafterExtras(block, crafter, matrix, match);
         return result;
+    }
+
+    // Other recipe types return their own remainders, such as the original book when cloning one.
+    private static boolean hasCustomRemainders(Recipe recipe, ItemStack[] matrix) {
+        return (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) && CraftRemainder.hasCustom(matrix);
     }
 
     private static RecipeCrafting.Matcher vanillaMatcher(NamespacedKey key, World world) {

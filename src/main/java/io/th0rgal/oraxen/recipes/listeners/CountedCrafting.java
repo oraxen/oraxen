@@ -18,6 +18,7 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -180,9 +181,17 @@ final class CountedCrafting {
         BlockFace front = BlockFace.valueOf(orientation.substring(0, orientation.indexOf('_')));
         Block output = crafter.getRelative(front);
         var location = crafter.getLocation().toCenterLocation().add(front.getDirection().multiply(0.7));
-        if (Bukkit.isOwnedByCurrentRegion(output.getLocation()) && output.getState(false) instanceof Container container) {
+        if (Bukkit.isOwnedByCurrentRegion(output.getLocation()) && output.getState(false) instanceof org.bukkit.block.Crafter target) {
+            Inventory destination = target.getInventory();
+            InventoryMoveItemEvent move = new InventoryMoveItemEvent(source, item, destination, true);
+            Bukkit.getPluginManager().callEvent(move);
+            if (!move.isCancelled()) {
+                item = insertIntoCrafter(target, destination, move.getItem());
+                if (item == null) return;
+            }
+        } else if (Bukkit.isOwnedByCurrentRegion(output.getLocation()) && output.getState(false) instanceof Container container) {
             Inventory destination = container.getInventory();
-            // Only use unrestricted storage slots. Sided and crafter inventories have their own insertion rules.
+            // Only use unrestricted storage slots. Sided inventories have their own insertion rules.
             InventoryType type = destination.getType();
             if (type == InventoryType.CHEST || type == InventoryType.BARREL || type == InventoryType.SHULKER_BOX
                     || type == InventoryType.HOPPER || type == InventoryType.DROPPER || type == InventoryType.DISPENSER) {
@@ -197,6 +206,39 @@ final class CountedCrafting {
         }
         if (!Bukkit.isOwnedByCurrentRegion(location)) location = crafter.getLocation().toCenterLocation();
         crafter.getWorld().dropItem(location, item);
+    }
+
+    /** Inserts one item at a time like a vanilla crafter, which fills its enabled slots evenly. */
+    @Nullable
+    private static ItemStack insertIntoCrafter(org.bukkit.block.Crafter target, Inventory inventory, ItemStack item) {
+        int left = item.getAmount();
+        for (; left > 0; left--) {
+            int slot = crafterSlot(target, inventory, item);
+            if (slot < 0) break;
+            ItemStack existing = inventory.getItem(slot);
+            inventory.setItem(slot, item.asQuantity(empty(existing) ? 1 : existing.getAmount() + 1));
+        }
+        return left == 0 ? null : item.asQuantity(left);
+    }
+
+    private static int crafterSlot(org.bukkit.block.Crafter target, Inventory inventory, ItemStack item) {
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            if (target.isSlotDisabled(slot)) continue;
+            ItemStack existing = inventory.getItem(slot);
+            if (empty(existing)) return slot;
+            if (!existing.isSimilar(item) || existing.getAmount() >= existing.getMaxStackSize()) continue;
+            if (!smallerCrafterStackAfter(target, inventory, slot, existing)) return slot;
+        }
+        return -1;
+    }
+
+    private static boolean smallerCrafterStackAfter(org.bukkit.block.Crafter target, Inventory inventory, int slot, ItemStack existing) {
+        for (int other = slot + 1; other < inventory.getSize(); other++) {
+            if (target.isSlotDisabled(other)) continue;
+            ItemStack stack = inventory.getItem(other);
+            if (empty(stack) || stack.getAmount() < existing.getAmount() && stack.isSimilar(existing)) return true;
+        }
+        return false;
     }
 
     private static boolean empty(ItemStack stack) {
