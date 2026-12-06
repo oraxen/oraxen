@@ -12,6 +12,7 @@ import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -21,6 +22,9 @@ import java.util.function.Function;
  * It is parsed once and built on demand, so it can reference Oraxen items that load later.
  */
 public record ItemReference(Object item, int amount) {
+
+    private static final List<String> SELECTORS = List.of(
+            "oraxen-item", "crucible-item", "mmoitems-id", "ecoitem-id", "minecraft-type", "minecraft-item");
 
     public static ItemReference parse(Object input) {
         Map<String, Object> values = values(input);
@@ -32,7 +36,8 @@ public record ItemReference(Object item, int amount) {
                 throw new IllegalArgumentException("Item shorthand requires an oraxen: or minecraft: namespace: " + text);
         } else {
             Map<String, Object> selectors = values(item);
-            if (selectors.isEmpty()) throw new IllegalArgumentException("Missing item selector");
+            if (SELECTORS.stream().noneMatch(key -> selector(selectors, key) != null))
+                throw new IllegalArgumentException("Missing or unsupported item selector: " + selectors.keySet());
             Object type = selector(selectors, "minecraft-type");
             if (type != null) material(type.toString());
             item = selectors;

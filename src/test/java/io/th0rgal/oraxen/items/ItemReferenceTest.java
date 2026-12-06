@@ -23,6 +23,8 @@ class ItemReferenceTest {
             assertThrows(IllegalArgumentException.class,
                     () -> ItemReference.parse(Map.of("oraxen-item", "empty_jar", "amount", amount)));
         assertThrows(IllegalArgumentException.class, () -> ItemReference.parse(Map.of()));
+        assertThrows(IllegalArgumentException.class, () -> ItemReference.parse(Map.of("amount", 2)));
+        assertThrows(IllegalArgumentException.class, () -> ItemReference.parse(Map.of("unknown-item", "x")));
         assertThrows(IllegalArgumentException.class, () -> ItemReference.parse("empty_jar"));
         assertThrows(IllegalArgumentException.class, () -> ItemReference.parse("#minecraft:planks"));
         assertThrows(IllegalArgumentException.class, () -> ItemReference.parse(Map.of("minecraft-type", "NOT_A_MATERIAL")));
