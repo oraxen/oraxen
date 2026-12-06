@@ -22,6 +22,7 @@ import io.th0rgal.oraxen.utils.logs.Logs;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
@@ -57,7 +58,10 @@ import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.Container;
 import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.entity.CrafterBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
@@ -67,10 +71,12 @@ import org.bukkit.SoundCategory;
 import org.bukkit.SoundGroup;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.block.CraftBlock;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.entity.Player;
@@ -127,6 +133,21 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
     @Override
     public boolean scheduleFurnitureBedCleanup(org.bukkit.entity.Entity entity, Runnable cleanup, Runnable retired) {
         return FurnitureBedPackets.scheduleCleanup(entity, cleanup, retired);
+    }
+
+    @Override
+    public ItemStack insertItem(Block block, BlockFace side, ItemStack item) {
+        ServerLevel level = ((CraftWorld) block.getWorld()).getHandle();
+        Container container = HopperBlockEntity.getContainerAt(level, new BlockPos(block.getX(), block.getY(), block.getZ()));
+        if (container == null) return item;
+        Direction direction = CraftBlock.blockFaceToNotch(side);
+        net.minecraft.world.item.ItemStack left = CraftItemStack.asNMSCopy(item);
+        // Crafters take one item per insertion so their enabled slots fill evenly.
+        if (container instanceof CrafterBlockEntity) {
+            while (!left.isEmpty() && HopperBlockEntity.addItem(null, container, left.copyWithCount(1), direction).isEmpty())
+                left.shrink(1);
+        } else left = HopperBlockEntity.addItem(null, container, left, direction);
+        return NmsAccessors.asBukkitCopy(left);
     }
 
     @Override

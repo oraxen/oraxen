@@ -4,10 +4,15 @@ import io.th0rgal.oraxen.items.ItemBuilder;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.Container;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -178,6 +183,21 @@ public interface NMSHandler {
     // Removals run last so they also override components inherited from the material.
     default ItemStack applyGenericComponents(ItemStack itemStack, Map<String, Object> components, Set<String> removals) {
         return itemStack;
+    }
+
+    /**
+     * Inserts an item into the container at a block through the given side, like a hopper or crafter would.
+     *
+     * @return the part of the item that did not fit
+     */
+    default ItemStack insertItem(Block block, BlockFace side, ItemStack item) {
+        // Without NMS, only storage containers whose slots all accept any item are filled.
+        if (!(block.getState(false) instanceof Container container)) return item;
+        Inventory inventory = container.getInventory();
+        if (!Set.of(InventoryType.CHEST, InventoryType.BARREL, InventoryType.SHULKER_BOX, InventoryType.HOPPER,
+                InventoryType.DROPPER, InventoryType.DISPENSER).contains(inventory.getType())) return item;
+        int left = inventory.addItem(item.clone()).values().stream().mapToInt(ItemStack::getAmount).sum();
+        return left == 0 ? ItemStack.empty() : item.asQuantity(left);
     }
 
     static String normalizeComponentKey(String key) {

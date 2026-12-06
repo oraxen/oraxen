@@ -1,6 +1,9 @@
 package io.th0rgal.oraxen.recipes.listeners;
 
-import io.th0rgal.oraxen.items.CraftRemainder;
+import io.th0rgal.oraxen.api.OraxenItems;
+import io.th0rgal.oraxen.items.ItemBuilder;
+import io.th0rgal.oraxen.items.ItemReference;
+import io.th0rgal.oraxen.nms.NMSHandlers;
 import io.th0rgal.oraxen.recipes.RecipeCrafting;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
@@ -14,7 +17,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
@@ -106,7 +108,7 @@ final class CountedCrafting {
             ItemStack item = matrix[slot];
             int left = item.getAmount() - amount;
             matrix[slot] = left == 0 ? null : item.asQuantity(left);
-            ItemStack returned = CraftRemainder.of(item, amount);
+            ItemStack returned = remainder(item, amount);
             if (returned == null) continue;
             int remaining = returned.getAmount();
             if (matrix[slot] == null || matrix[slot].isSimilar(returned)) {
@@ -144,8 +146,8 @@ final class CountedCrafting {
             if (extra <= 0) continue;
             ItemStack item = matrix[slot];
             inventory.setItem(slot, item.asQuantity(item.getAmount() - extra));
-            Material remainder = item.getType().getCraftingRemainingItem();
-            if (remainder != null) dispense(crafter, inventory, new ItemStack(remainder, extra));
+            ItemStack remainder = remainder(item, extra);
+            if (remainder != null) dispense(crafter, inventory, remainder);
         }
     }
 
@@ -163,7 +165,7 @@ final class CountedCrafting {
             if (amount == 0) continue;
             ItemStack item = matrix[slot];
             inventory.setItem(slot, item.getAmount() == amount ? null : item.asQuantity(item.getAmount() - amount));
-            ItemStack remainder = CraftRemainder.of(item, amount);
+            ItemStack remainder = remainder(item, amount);
             if (remainder != null) for (ItemStack stack : stacks(remainder, remainder.getAmount()))
                 dispense(crafter, inventory, stack);
         }
@@ -175,70 +177,41 @@ final class CountedCrafting {
         return amounts;
     }
 
+    /** Returns what {@code uses} crafts with this ingredient leave behind, preferring its craft_remainder. */
+    @Nullable
+    private static ItemStack remainder(ItemStack ingredient, int uses) {
+        ItemReference custom = craftRemainder(ingredient);
+        Material vanilla = ingredient.getType().getCraftingRemainingItem();
+        ItemStack remainder = custom != null ? custom.build() : vanilla == null ? null : new ItemStack(vanilla);
+        if (remainder != null) remainder.setAmount(remainder.getAmount() * uses);
+        return remainder;
+    }
+
+    static boolean hasCraftRemainders(ItemStack[] matrix) {
+        for (ItemStack item : matrix) if (!empty(item) && craftRemainder(item) != null) return true;
+        return false;
+    }
+
+    @Nullable
+    private static ItemReference craftRemainder(ItemStack item) {
+        ItemBuilder builder = OraxenItems.getBuilderByItem(item);
+        return builder == null || !builder.hasOraxenMeta() ? null : builder.getOraxenMeta().getCraftRemainder();
+    }
+
     private static void dispense(Block crafter, Inventory source, ItemStack item) {
         if (!(crafter.getBlockData() instanceof Crafter data)) return;
         String orientation = data.getOrientation().name();
         BlockFace front = BlockFace.valueOf(orientation.substring(0, orientation.indexOf('_')));
         Block output = crafter.getRelative(front);
         var location = crafter.getLocation().toCenterLocation().add(front.getDirection().multiply(0.7));
-        if (Bukkit.isOwnedByCurrentRegion(output.getLocation()) && output.getState(false) instanceof org.bukkit.block.Crafter target) {
-            Inventory destination = target.getInventory();
-            InventoryMoveItemEvent move = new InventoryMoveItemEvent(source, item, destination, true);
+        if (Bukkit.isOwnedByCurrentRegion(output.getLocation()) && output.getState(false) instanceof Container container) {
+            InventoryMoveItemEvent move = new InventoryMoveItemEvent(source, item, container.getInventory(), true);
             Bukkit.getPluginManager().callEvent(move);
-            if (!move.isCancelled()) {
-                item = insertIntoCrafter(target, destination, move.getItem());
-                if (item == null) return;
-            }
-        } else if (Bukkit.isOwnedByCurrentRegion(output.getLocation()) && output.getState(false) instanceof Container container) {
-            Inventory destination = container.getInventory();
-            // Only use unrestricted storage slots. Sided inventories have their own insertion rules.
-            InventoryType type = destination.getType();
-            if (type == InventoryType.CHEST || type == InventoryType.BARREL || type == InventoryType.SHULKER_BOX
-                    || type == InventoryType.HOPPER || type == InventoryType.DROPPER || type == InventoryType.DISPENSER) {
-                InventoryMoveItemEvent move = new InventoryMoveItemEvent(source, item, destination, true);
-                Bukkit.getPluginManager().callEvent(move);
-                if (!move.isCancelled()) {
-                    for (ItemStack overflow : destination.addItem(move.getItem()).values())
-                        crafter.getWorld().dropItem(location, overflow);
-                    return;
-                }
-            }
+            if (!move.isCancelled()) item = NMSHandlers.getHandler().insertItem(output, front.getOppositeFace(), move.getItem());
+            if (item.isEmpty()) return;
         }
         if (!Bukkit.isOwnedByCurrentRegion(location)) location = crafter.getLocation().toCenterLocation();
         crafter.getWorld().dropItem(location, item);
-    }
-
-    /** Inserts one item at a time like a vanilla crafter, which fills its enabled slots evenly. */
-    @Nullable
-    private static ItemStack insertIntoCrafter(org.bukkit.block.Crafter target, Inventory inventory, ItemStack item) {
-        int left = item.getAmount();
-        for (; left > 0; left--) {
-            int slot = crafterSlot(target, inventory, item);
-            if (slot < 0) break;
-            ItemStack existing = inventory.getItem(slot);
-            inventory.setItem(slot, item.asQuantity(empty(existing) ? 1 : existing.getAmount() + 1));
-        }
-        return left == 0 ? null : item.asQuantity(left);
-    }
-
-    private static int crafterSlot(org.bukkit.block.Crafter target, Inventory inventory, ItemStack item) {
-        for (int slot = 0; slot < inventory.getSize(); slot++) {
-            if (target.isSlotDisabled(slot)) continue;
-            ItemStack existing = inventory.getItem(slot);
-            if (empty(existing)) return slot;
-            if (!existing.isSimilar(item) || existing.getAmount() >= existing.getMaxStackSize()) continue;
-            if (!smallerCrafterStackAfter(target, inventory, slot, existing)) return slot;
-        }
-        return -1;
-    }
-
-    private static boolean smallerCrafterStackAfter(org.bukkit.block.Crafter target, Inventory inventory, int slot, ItemStack existing) {
-        for (int other = slot + 1; other < inventory.getSize(); other++) {
-            if (target.isSlotDisabled(other)) continue;
-            ItemStack stack = inventory.getItem(other);
-            if (empty(stack) || stack.getAmount() < existing.getAmount() && stack.isSimilar(existing)) return true;
-        }
-        return false;
     }
 
     private static boolean empty(ItemStack stack) {
