@@ -162,18 +162,14 @@ public class MultiVersionPackGenerator {
             }
         }
 
-        Collection<PackVersion> versions = versionManager.getAllVersions();
-        if (unreadable) {
-            versions.forEach(packVersion -> packVersion.setBuildFailed(true));
-            uploadAndSendPacks(switchingFromSinglePack);
-            return false;
-        }
+        if (unreadable) return false;
 
         // Keep legacy pack.zip up to date for API callers using the same post-event
         // output content as the generated multi-version packs.
         boolean legacyWritten = writeLegacyPack(materializedFiles);
 
         // Generate each pack version
+        Collection<PackVersion> versions = versionManager.getAllVersions();
         int successCount = 0;
         for (PackVersion packVersion : versions) {
             try {
@@ -331,12 +327,14 @@ public class MultiVersionPackGenerator {
         SchedulerUtil.runTask(() -> {
             io.th0rgal.oraxen.pack.upload.MultiVersionUploadManager uploadManager = OraxenPlugin.get().getMultiVersionUploadManager();
             // Detect reload: either the multi-version manager already existed (re-generation),
-            // or we're switching from single-pack mode (which cleared the old manager before we got here).
+            // or we are switching from single-pack mode.
             boolean isReload = uploadManager != null || switchingFromSinglePack;
             if (uploadManager == null) {
                 uploadManager = new io.th0rgal.oraxen.pack.upload.MultiVersionUploadManager(OraxenPlugin.get());
                 OraxenPlugin.get().setMultiVersionUploadManager(uploadManager);
             }
+            // Replaces the single-pack manager, which kept serving players during generation.
+            OraxenPlugin.get().setUploadManager(null);
             uploadManager.uploadAndSendToPlayers(versionManager, isReload, isReload);
         });
     }
