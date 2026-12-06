@@ -21,26 +21,25 @@ record SendablePack(UUID id, URI uri, byte[] sha1) {
      * Validates upload data before it is sent to a client.
      * A missing pack id falls back to the id derived from the hash.
      *
-     * @return The pack, or null when the URL or hash is missing or invalid. URLs must be absolute http(s) URLs.
+     * @return The pack, or null when the URL or hash is missing or invalid
      */
     @Nullable
     static SendablePack of(@Nullable UUID id, @Nullable String url, @Nullable byte[] sha1, String target) {
-        if (url == null || sha1 == null) {
-            Logs.logError("Cannot send resource pack to " + target + ": pack is not fully uploaded (missing url/sha1)");
+        String problem = findProblem(url, sha1);
+        if (problem != null) {
+            Logs.logError("Cannot send resource pack to " + target + ": " + problem);
             return null;
         }
-        if (sha1.length != SHA1_LENGTH) {
-            Logs.logWarning("Invalid resource pack hash for " + target + ": " + HashUtils.bytesToHex(sha1));
-            return null;
-        }
+        return new SendablePack(id != null ? id : UUID.nameUUIDFromBytes(sha1), parseUri(url), sha1);
+    }
 
-        URI uri = parseUri(url);
-        if (uri == null) {
-            Logs.logWarning("Invalid resource pack URL for " + target + ": " + url);
-            return null;
-        }
-
-        return new SendablePack(id != null ? id : UUID.nameUUIDFromBytes(sha1), uri, sha1);
+    /** Returns why the upload data cannot be sent, or null when it is valid. URLs must be absolute http(s) URLs. */
+    @Nullable
+    static String findProblem(@Nullable String url, @Nullable byte[] sha1) {
+        if (url == null || sha1 == null) return "pack is not fully uploaded (missing url/sha1)";
+        if (sha1.length != SHA1_LENGTH) return "invalid SHA-1 hash " + HashUtils.bytesToHex(sha1);
+        if (parseUri(url) == null) return "invalid URL " + url;
+        return null;
     }
 
     @Nullable
