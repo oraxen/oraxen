@@ -540,9 +540,23 @@ public class ItemUpdater implements Listener {
         Optional<ItemBuilder> optionalBuilder = OraxenItems.getOptionalItemById(id);
         if (optionalBuilder.isEmpty() || optionalBuilder.get().getOraxenMeta().isNoUpdate()) return oldItem;
         ItemBuilder newItemBuilder = optionalBuilder.get();
+
+        // O(1) 64-bit schema fingerprint fast-path: skip full rebuild when the item already
+        // matches the compiled template schema.
+        CompiledItemTemplate compiled = ItemCompiler.compile(id, newItemBuilder);
+        if (compiled.shouldIgnoreUpdates()) return oldItem;
+        Long storedHash = ItemCompiler.readSchemaHash(oldItem);
+        if (storedHash != null && compiled.matchesFingerprint(storedHash)) return oldItem;
+
         NMSHandler nmsHandler = NMSHandlers.getHandler();
 
         ItemStack built = newItemBuilder.build();
+        if (compiled.policy() == ItemReconciliationPolicy.FORCE_SCHEMA) {
+            built.setAmount(oldItem.getAmount());
+            ItemUtils.editItemMeta(built, meta -> ItemCompiler.stampSchemaHash(meta, compiled.schemaFingerprint()));
+            return nmsHandler.applyGenericComponents(built, Map.of(), newItemBuilder.unsetComponents());
+        }
+
         ItemStack newItem = newItemBuilder.isComponentUnset("custom_data") ? built
                 : nmsHandler.copyItemNBTTags(oldItem, built);
         newItem.setAmount(oldItem.getAmount());
@@ -694,6 +708,9 @@ public class ItemUpdater implements Listener {
             // Also remove it on 1.20.5+ due to maxStackSize component
             if (VersionUtil.atOrAbove("1.20.5") || !newItemBuilder.isUnstackable()) itemPdc.remove(UNSTACKABLE_KEY);
             else itemPdc.set(UNSTACKABLE_KEY, DataType.UUID, UUID.randomUUID());
+
+            // Stamp the compiled 64-bit schema fingerprint for O(1) future update checks.
+            ItemCompiler.stampSchemaHash(itemMeta, compiled.schemaFingerprint());
         });
 
         // Metadata transfer can restore components from the old stack or the base material.
