@@ -316,7 +316,11 @@ public class RecipesEventsManager implements Listener {
 
     public void discoverRecipes(Player player) {
         if (!Settings.ADD_RECIPES_TO_BOOK.toBool()) return;
-        player.discoverRecipes(getPermittedRecipes(player).stream().map(r -> NamespacedKey.fromString(r.getName(), OraxenPlugin.get())).collect(Collectors.toSet()));
+        Set<NamespacedKey> excluded = recipes.excludedFromDiscovery();
+        player.discoverRecipes(getPermittedRecipes(player).stream()
+                .map(r -> NamespacedKey.fromString(r.getName(), OraxenPlugin.get()))
+                .filter(key -> !excluded.contains(key))
+                .collect(Collectors.toSet()));
     }
 
     public void resetRecipes() {
@@ -331,6 +335,9 @@ public class RecipesEventsManager implements Listener {
         recipes.craftingRecipes().forEach((key, value) -> {
             if (keys.contains(key)) staging.craftingRecipes.put(key, value);
         });
+        for (NamespacedKey key : recipes.excludedFromDiscovery()) {
+            if (keys.contains(key)) staging.excludedFromDiscovery.add(key);
+        }
         for (CustomRecipe recipe : recipes.whitelistedCraftRecipesOrdered()) {
             if (keys.contains(recipe.getKey())) whitelistRecipe(recipe);
         }
@@ -351,6 +358,10 @@ public class RecipesEventsManager implements Listener {
 
     public void addPermissionRecipe(CustomRecipe recipe, String permission) {
         stagingRecipes().permissionsPerRecipe.put(recipe.getKey(), permission);
+    }
+
+    public void excludeFromDiscovery(NamespacedKey key) {
+        stagingRecipes().excludedFromDiscovery.add(key);
     }
 
     public void beginSmithingReload() {
@@ -511,9 +522,10 @@ public class RecipesEventsManager implements Listener {
     private record RecipeState(Map<NamespacedKey, String> permissionsPerRecipe,
                                Set<CustomRecipe> whitelistedCraftRecipes,
                                List<CustomRecipe> whitelistedCraftRecipesOrdered,
-                               Map<NamespacedKey, CraftingRegistration> craftingRecipes) {
+                               Map<NamespacedKey, CraftingRegistration> craftingRecipes,
+                               Set<NamespacedKey> excludedFromDiscovery) {
         private static RecipeState empty() {
-            return new RecipeState(Map.of(), Set.of(), List.of(), Map.of());
+            return new RecipeState(Map.of(), Set.of(), List.of(), Map.of(), Set.of());
         }
     }
 
@@ -522,10 +534,12 @@ public class RecipesEventsManager implements Listener {
         private final Map<NamespacedKey, String> permissionsPerRecipe = new HashMap<>();
         private final Set<CustomRecipe> whitelistedCraftRecipes = new HashSet<>();
         private final List<CustomRecipe> whitelistedCraftRecipesOrdered = new ArrayList<>();
+        private final Set<NamespacedKey> excludedFromDiscovery = new HashSet<>();
 
         private RecipeState freeze() {
             return new RecipeState(Map.copyOf(permissionsPerRecipe), Set.copyOf(whitelistedCraftRecipes),
-                    List.copyOf(whitelistedCraftRecipesOrdered), Collections.unmodifiableMap(new LinkedHashMap<>(craftingRecipes)));
+                    List.copyOf(whitelistedCraftRecipesOrdered), Collections.unmodifiableMap(new LinkedHashMap<>(craftingRecipes)),
+                    Set.copyOf(excludedFromDiscovery));
         }
     }
 

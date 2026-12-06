@@ -9021,6 +9021,13 @@
           "description": "This item can be composted",
           "default": false
         },
+        "compost_chance": {
+          "type": "number",
+          "description": "Chance that composting this item raises the composter level",
+          "default": 0.65,
+          "min": 0.0,
+          "max": 1.0
+        },
         "prevent_renaming": {
           "type": "boolean",
           "description": "Whether item renaming in anvils is prevented",

@@ -1074,6 +1074,7 @@ public class SchemaGenerator {
                         "can_strip_logs", prop("boolean", "Let this item strip logs", null, false),
                         "piglins_ignore_when_equipped", prop("boolean", "Piglins ignore a player who has this item equipped", null, false),
                         "compostable", prop("boolean", "This item can be composted", null, false),
+                        "compost_chance", prop("number", "Chance that composting this item raises the composter level", 0, 0.65),
                         "prevent_renaming", prop("boolean", "Whether item renaming in anvils is prevented", null, false),
                         "allow_in_vanilla_recipes", prop("boolean", "Allow this item in vanilla recipes", null, false)));
 
