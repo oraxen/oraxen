@@ -199,28 +199,31 @@ public class OraxenItems {
     }
 
     public static List<ItemStack> getItemStacksByName(final List<List<String>> lists) {
-        return lists.stream().flatMap(list -> {
-            final ItemStack[] itemStack = new ItemStack[] { new ItemStack(Material.AIR) };
-            list.stream().map(line -> line.split(":", 2)).forEach(param -> {
+        return lists.stream().map(list -> {
+            ItemStack itemStack = new ItemStack(Material.AIR);
+            int amount = 0;
+            for (String line : list) {
+                String[] param = line.split(":", 2);
                 if (param.length < 2) {
                     Logs.logWarning("Skipping item line \"" + param[0] + "\" without a \"key:value\" format.");
-                    return;
+                    continue;
                 }
                 switch (param[0].toLowerCase(Locale.ROOT)) {
                     case "type" -> {
                         if (exists(param[1]))
-                            itemStack[0] = getItemById(param[1]).build().clone();
+                            itemStack = getItemById(param[1]).build().clone();
                         else
                             Message.ITEM_NOT_FOUND.log(AdventureUtils.tagResolver("item", param[1]));
                     }
                     case "amount" -> {
-                        int amount = NumberUtils.toInt(param[1], 0);
-                        if (amount > 0) itemStack[0].setAmount(amount);
+                        int parsed = NumberUtils.toInt(param[1], 0);
+                        if (parsed > 0) amount = parsed;
                         else Logs.logWarning("Ignoring invalid item amount \"" + param[1] + "\", it must be greater than 0.");
                     }
                 }
-            });
-            return Stream.of(itemStack[0]);
+            }
+            if (amount > 0) itemStack.setAmount(amount);
+            return itemStack;
         }).toList();
     }
 
