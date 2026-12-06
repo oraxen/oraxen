@@ -580,10 +580,11 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
      * Normalize texture path - add default/ prefix if no folder specified
      */
     private String normalizeTexturePath(String texture) {
-        if (!texture.contains("/")) {
-            return "default/" + texture;
+        String path = texture.endsWith(".png") ? texture.substring(0, texture.length() - 4) : texture;
+        if (!path.contains("/")) {
+            return "default/" + path;
         }
-        return texture;
+        return path;
     }
 
     /**
