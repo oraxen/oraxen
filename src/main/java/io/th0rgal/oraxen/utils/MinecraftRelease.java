@@ -17,6 +17,8 @@ import java.util.List;
 public final class MinecraftRelease {
 
     private static final List<MinecraftRelease> RELEASES = List.of(
+            // 26.4 is still in release candidates (protocol 0x40000160); its release protocol follows 26.3.
+            release(778, 104, 129, "26.4"),
             release(777, 97, 121, "26.3"),
             release(776, 88, 107, "26.2"),
             release(775, 84, 101, "26.1", "26.1.1", "26.1.2"),

@@ -16,6 +16,7 @@ class NMSHandlersTest {
         assertHandler("java25", "26.3");
         assertHandler("java25", "26.3.1");
         assertHandler("java25", "1.26.3");
+        assertHandler("java25", "26.4");
         assertHandler("java25", "1.26.4");
     }
 

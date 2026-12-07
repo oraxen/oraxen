@@ -97,10 +97,11 @@ public final class TridentPacketRotation {
         RecordComponent[] components = access.components;
         Object[] values = new Object[components.length];
         for (int i = 0; i < components.length; i++) {
+            String name = components[i].getName();
             values[i] = components[i].getAccessor().invoke(packet);
-            if (components[i].getName().equals("values")) values[i] = positionSync(values[i]);
-            if (components[i].getName().equals("yRot")) values[i] = -(float) values[i];
-            if (components[i].getName().equals("xRot")) values[i] = Math.clamp(-(float) values[i], -90.0F, 90.0F);
+            if (name.equals("values")) values[i] = positionSync(values[i]);
+            if (name.equals("yRot") || name.equals("yHeadRot")) values[i] = -(float) values[i];
+            if (name.equals("xRot")) values[i] = Math.clamp(-(float) values[i], -90.0F, 90.0F);
         }
         return access.constructor.newInstance(values);
     }

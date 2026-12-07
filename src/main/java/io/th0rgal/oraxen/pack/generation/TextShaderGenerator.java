@@ -222,7 +222,7 @@ class TextShaderGenerator {
 
                     out vec4 vertexColor;
                     """;
-            case V26_3 -> """
+            case V26_3, V26_4 -> """
                     #version 330
                     #extension GL_ARB_separate_shader_objects : require
                     #include <minecraft:dynamictransforms.glsl>
@@ -312,9 +312,9 @@ class TextShaderGenerator {
 
         if (target.usesUnifiedTextShader()) {
             writeGeneratedCoreShader(shaderPath, "text.vsh", target.usesShaderC()
-                    ? getAnimationVertexShader26_3(features) : getAnimationVertexShader26_2(target, features));
+                    ? getAnimationVertexShaderC(target, features) : getAnimationVertexShader26_2(target, features));
             writeGeneratedCoreShader(shaderPath, "text.fsh", target.usesShaderC()
-                    ? getAnimationFragmentShader26_3() : getAnimationFragmentShader26_2(target));
+                    ? getAnimationFragmentShaderC(target) : getAnimationFragmentShader26_2(target));
             deleteLegacyTextShaderVariants(shaderPath);
 
             if (Settings.DEBUG.toBool()) {
@@ -501,11 +501,23 @@ class TextShaderGenerator {
         );
     }
 
-    // Match vanilla 26.3's ShaderC locations and OIT passes. Keep the older shader
+    /**
+     * Preprocessor condition for text pipelines affected by fog and lightmap. 26.4 replaced
+     * the IS_GUI/IS_SEE_THROUGH defines with AFFECTED_BY_FOG_AND_LIGHT, so 26.3 shaders would
+     * read lightmap inputs that 26.4's GUI and see-through pipelines do not provide.
+     */
+    private static String fogAndLightCondition(TextShaderTarget target) {
+        return target.usesFogAndLightDefine()
+                ? "defined(AFFECTED_BY_FOG_AND_LIGHT)"
+                : "!defined(IS_GUI) && !defined(IS_SEE_THROUGH)";
+    }
+
+    // Match vanilla's ShaderC locations and OIT passes (26.3+). Keep the older shader
     // separate: 26.2 clients still require #moj_import and the pre-OIT interface.
-    String getAnimationVertexShader26_3(TextShaderFeatures features) {
+    String getAnimationVertexShaderC(TextShaderTarget target, TextShaderFeatures features) {
+        String lit = fogAndLightCondition(target);
         VertexShaderConfig config = new VertexShaderConfig(
-                "#if !defined(IS_SEE_THROUGH) && !defined(IS_GUI)\n                        sphericalVertexDistance = fog_spherical_distance(pos);\n                        cylindricalVertexDistance = fog_cylindrical_distance(pos);\n                        #endif",
+                "#if " + lit + "\n                        sphericalVertexDistance = fog_spherical_distance(pos);\n                        cylindricalVertexDistance = fog_cylindrical_distance(pos);\n                        #endif",
                 "oraxen_lit_text_color(Color)",
                 "oraxen_lit_text_color(vec4(1.0, 1.0, 1.0, visible))",
                 "(rawFrame % totalFrames)"
@@ -514,7 +526,7 @@ class TextShaderGenerator {
                 #version 330
                 #extension GL_ARB_separate_shader_objects : require
 
-                #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+                #if %1$s
                 #include <minecraft:fog.glsl>
                 #include <minecraft:sample_lightmap.glsl>
                 #endif
@@ -525,7 +537,7 @@ class TextShaderGenerator {
                 layout(location = 0) in vec3 Position;
                 layout(location = 1) in vec4 Color;
                 layout(location = 2) in vec2 UV0;
-                #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+                #if %1$s
                 layout(location = 3) in ivec2 UV2;
                 uniform sampler2D Sampler2;
                 layout(location = 0) out float sphericalVertexDistance;
@@ -533,33 +545,34 @@ class TextShaderGenerator {
                 #endif
                 layout(location = 2) out vec4 vertexColor;
                 layout(location = 3) out vec2 texCoord0;
-                %s
+                %2$s
 
                 vec4 oraxen_lit_text_color(vec4 color) {
-                #if defined(IS_SEE_THROUGH) || defined(IS_GUI)
-                    return color;
-                #else
+                #if %1$s
                     return color * sample_lightmap(Sampler2, UV2);
+                #else
+                    return color;
                 #endif
                 }
 
-                """.formatted(getTextShaderConstants(features));
+                """.formatted(lit, getTextShaderConstants(features));
         return header + getVertexShaderMainBody(config, false);
     }
 
-    String getAnimationFragmentShader26_3() {
+    String getAnimationFragmentShaderC(TextShaderTarget target) {
+        String lit = fogAndLightCondition(target);
         return """
                 #version 330
                 #extension GL_ARB_separate_shader_objects : require
 
-                #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+                #if %1$s
                 #include <minecraft:fog.glsl>
                 #endif
                 #include <minecraft:dynamictransforms.glsl>
                 #include <minecraft:oit.glsl>
 
                 uniform sampler2D Sampler0;
-                #if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)
+                #if %1$s
                 layout(location = 0) in float sphericalVertexDistance;
                 layout(location = 1) in float cylindricalVertexDistance;
                 #endif
@@ -569,21 +582,7 @@ class TextShaderGenerator {
                 layout(location = 0) out vec4 fragColor;
                 #endif
 
-                vec4 calculateFinalColor(vec4 color) {
-                #ifdef OIT_ACCUMULATE
-                    color = sampleColorForAccumulation(color);
-                #endif
-                #if !defined(IS_SEE_THROUGH) && !defined(IS_GUI)
-                #ifdef OIT_ACCUMULATE
-                    vec4 fogColor = vec4(FogColor.rgb * color.a, FogColor.a);
-                #else
-                    vec4 fogColor = FogColor;
-                #endif
-                    color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, fogColor);
-                #endif
-                    return color;
-                }
-
+                %2$s
                 void main() {
                 #ifdef IS_GRAYSCALE
                     vec4 texColor = texture(Sampler0, texCoord0).rrrr;
@@ -600,7 +599,41 @@ class TextShaderGenerator {
                     fragColor = calculateFinalColor(color);
                 #endif
                 }
-                """;
+                """.formatted(lit, getShaderCFinalColor(target, lit));
+    }
+
+    // 26.4 applies fog before OIT accumulation; 26.3 accumulates first and premultiplies the fog color.
+    private static String getShaderCFinalColor(TextShaderTarget target, String lit) {
+        String applyFog = "    color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, "
+                + "FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, fogColor);\n";
+        if (target.usesFogAndLightDefine()) {
+            return """
+                    vec4 calculateFinalColor(vec4 color) {
+                    #if %s
+                        vec4 fogColor = FogColor;
+                    %s#endif
+                    #ifdef OIT_ACCUMULATE
+                        color = sampleColorForAccumulation(color);
+                    #endif
+                        return color;
+                    }
+                    """.formatted(lit, applyFog);
+        }
+        return """
+                vec4 calculateFinalColor(vec4 color) {
+                #ifdef OIT_ACCUMULATE
+                    color = sampleColorForAccumulation(color);
+                #endif
+                #if %s
+                #ifdef OIT_ACCUMULATE
+                    vec4 fogColor = vec4(FogColor.rgb * color.a, FogColor.a);
+                #else
+                    vec4 fogColor = FogColor;
+                #endif
+                %s#endif
+                    return color;
+                }
+                """.formatted(lit, applyFog);
     }
 
     String getAnimationVertexShader26_2(TextShaderTarget target, TextShaderFeatures features) {

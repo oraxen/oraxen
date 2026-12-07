@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 /*
 * Downloads a server jar, cleans up the server, builds and deploys Oraxen to the server, sets the Java Version and verifies Oraxen loads fine on the server.
-* Supports Paper 1.20.1-26.3 and Folia 1.21.11-26.1.2.
+* Supports Paper 1.20.1-26.4 and Folia 1.21.11-26.1.2.
 *
 * Run all versions via './gradlew test --tests io.th0rgal.oraxen.loading.VersionLoadingTest -PrunVersionLoadingTest=true'.
 * Run a specific version via './gradlew test --tests "io.th0rgal.oraxen.loading.VersionLoadingTest.<Version>" -PrunVersionLoadingTest=true'.
@@ -48,7 +48,7 @@ public class VersionLoadingTest {
     private static final List<String> paperVersions = List.of(
             "1.20.1", "1.20.4", "1.20.6",
             "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.10", "1.21.11",
-            "26.1.2", "26.2", "26.3"
+            "26.1.2", "26.2", "26.3", "26.4"
     );
     private static final List<String> foliaVersions = List.of("1.21.11", "26.1.2");
 
@@ -56,10 +56,12 @@ public class VersionLoadingTest {
             "1.20.1-1.21.11", 21,
             "26.1.2", 25,
             "26.2", 25,
-            "26.3", 25
+            "26.3", 25,
+            "26.4", 25
     );
 
     private static final Map<String, String> paperURLs = Map.ofEntries(
+            Map.entry("26.4", "https://fill-data.papermc.io/v1/objects/12a45858948304bf848a2e03daffd46782bf92f83abf170c651a3c4bb2592639/paper-26.4-rc-1-45.jar"),
             Map.entry("26.3", "https://fill-data.papermc.io/v1/objects/989f93c29d5b61fe52804f834ea6b3a0a5775d05412e238ec78107197a6b5be6/paper-26.3-238.jar"),
             Map.entry("26.2", "https://fill-data.papermc.io/v1/objects/36fee4f3a7020eb2e2d6f8d70d849beaf0f024d86f09302b9ccf2d96f266127e/paper-26.2-71.jar"),
             Map.entry("26.1.2", "https://fill-data.papermc.io/v1/objects/d30fae0c74092b10855f0412ca6b265c60301a013d34bc28a2a41bf5682dd80b/paper-26.1.2-69.jar"),
@@ -91,6 +93,7 @@ public class VersionLoadingTest {
     @Test @Tag("version-loading") void Paper_26_1_2() throws Exception { testPaper("26.1.2"); }
     @Test @Tag("version-loading") void Paper_26_2() throws Exception { testPaper("26.2"); }
     @Test @Tag("version-loading") void Paper_26_3() throws Exception { testPaper("26.3"); }
+    @Test @Tag("version-loading") void Paper_26_4() throws Exception { testPaper("26.4"); }
     @Test @Tag("version-loading") void Folia_1_21_11() throws Exception { testFolia("1.21.11"); }
     @Test @Tag("version-loading") void Folia_26_1_2() throws Exception { testFolia("26.1.2"); }
 

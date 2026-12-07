@@ -21,6 +21,8 @@ public record TextShaderTarget(int packFormat, MinecraftVersion minecraftVersion
     public static final int PACK_FORMAT_26_2 = 88;
     /** Pack format for 26.3+ (ShaderC, explicit locations and order-independent transparency) */
     public static final int PACK_FORMAT_26_3 = 97;
+    /** Pack format for 26.4+ (text pipelines define AFFECTED_BY_FOG_AND_LIGHT instead of IS_GUI/IS_SEE_THROUGH) */
+    public static final int PACK_FORMAT_26_4 = 104;
 
     public static TextShaderTarget current() {
         return new TextShaderTarget(ResourcePackFormatUtil.getCurrentResourcePackFormat(),
@@ -58,6 +60,10 @@ public record TextShaderTarget(int packFormat, MinecraftVersion minecraftVersion
 
     boolean usesShaderC() {
         return packFormat >= PACK_FORMAT_26_3;
+    }
+
+    boolean usesFogAndLightDefine() {
+        return packFormat >= PACK_FORMAT_26_4;
     }
 
     public String displayName() {

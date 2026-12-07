@@ -23,7 +23,17 @@ class TextShaderTargetTest {
         assertEquals(ShaderOverlay.V26_2, ShaderOverlay.forPackFormat(88));
         assertEquals(ShaderOverlay.V26_2, ShaderOverlay.forPackFormat(96));
         assertEquals(ShaderOverlay.V26_3, ShaderOverlay.forPackFormat(97));
-        assertEquals(ShaderOverlay.V26_3, ShaderOverlay.forPackFormat(999));
+        assertEquals(ShaderOverlay.V26_3, ShaderOverlay.forPackFormat(103));
+    }
+
+    @Test
+    void fogAndLightDefineAndOverlayStartAt26_4() {
+        assertFalse(TextShaderTarget.forVersion("26.3").usesFogAndLightDefine());
+        assertTrue(TextShaderTarget.forVersion("26.4").usesFogAndLightDefine());
+        assertTrue(TextShaderTarget.forVersion("26.4-rc-1").usesFogAndLightDefine());
+        assertTrue(TextShaderTarget.forVersion("26.4").usesShaderC());
+        assertEquals(ShaderOverlay.V26_4, ShaderOverlay.forPackFormat(104));
+        assertEquals(ShaderOverlay.V26_4, ShaderOverlay.forPackFormat(999));
     }
 
     @Test
@@ -32,6 +42,7 @@ class TextShaderTargetTest {
         assertEquals(84, TextShaderTarget.forVersion("26").packFormat());
         assertEquals(88, TextShaderTarget.forVersion("26.2").packFormat());
         assertEquals(97, TextShaderTarget.forVersion("26.3").packFormat());
+        assertEquals(104, TextShaderTarget.forVersion("26.4").packFormat());
     }
 
     @Test
