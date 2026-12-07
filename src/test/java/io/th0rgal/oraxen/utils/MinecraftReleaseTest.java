@@ -3,7 +3,9 @@ package io.th0rgal.oraxen.utils;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MinecraftReleaseTest {
 
@@ -13,6 +15,8 @@ class MinecraftReleaseTest {
         assertEquals(97, MinecraftRelease.getResourcePackFormatForProtocol(777));
         // Release candidates report snapshot protocols with bit 30 set.
         assertEquals(104, MinecraftRelease.getResourcePackFormatForProtocol(0x40000160));
+        assertTrue(MinecraftRelease.isSnapshotProtocol(0x40000160));
+        assertFalse(MinecraftRelease.isSnapshotProtocol(778));
         assertEquals(84, MinecraftRelease.getResourcePackFormatForProtocol(775));
         assertEquals(69, MinecraftRelease.getResourcePackFormatForProtocol(773));
         assertEquals(15, MinecraftRelease.getResourcePackFormatForProtocol(763));

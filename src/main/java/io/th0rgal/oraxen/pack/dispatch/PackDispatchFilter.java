@@ -320,7 +320,7 @@ public final class PackDispatchFilter {
     private record VersionLimit(Operator operator, ClientVersion targetVersion, @Nullable Integer targetProtocol) {
 
         private boolean matches(@Nullable Integer clientProtocol, @Nullable ClientVersion clientVersion) {
-            if (clientProtocol != null && targetProtocol != null) {
+            if (clientProtocol != null && targetProtocol != null && !MinecraftRelease.isSnapshotProtocol(clientProtocol)) {
                 return operator.matches(Integer.compare(clientProtocol, targetProtocol));
             }
 
