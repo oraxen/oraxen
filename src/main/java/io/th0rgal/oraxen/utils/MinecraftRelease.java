@@ -73,6 +73,8 @@ public final class MinecraftRelease {
             release(4, 1, 0, "1.7.2", "1.7.3", "1.7.4", "1.7.5")
     );
 
+    private static final int SNAPSHOT_PROTOCOL_BIT = 0x40000000;
+
     private final int protocol;
     private final int resourcePackFormat;
     private final int dataPackFormat;
@@ -107,6 +109,13 @@ public final class MinecraftRelease {
      *
      * @return The newest release whose protocol is at most {@code protocol}, or null if none is.
      */
+    /**
+     * Snapshots, pre-releases and release candidates set bit 30 of their protocol.
+     */
+    public static boolean isSnapshotProtocol(int protocol) {
+        return protocol > 0 && (protocol & SNAPSHOT_PROTOCOL_BIT) != 0;
+    }
+
     public static @Nullable MinecraftRelease fromProtocol(int protocol) {
         for (MinecraftRelease release : RELEASES) {
             if (release.protocol <= protocol) return release;
