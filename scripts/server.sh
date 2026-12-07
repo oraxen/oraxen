@@ -5,9 +5,9 @@ set -euo pipefail
 # Starts a local Paper/Folia server for a version used by VersionLoadingTest.
 #
 # Usage:
-#   ./scripts/server.sh --version Paper/26.3
+#   ./scripts/server.sh --version Paper/26.4
 #   ./scripts/server.sh --version Folia/1.21.11 --no-reset
-#   ./scripts/server.sh --version Paper/26.3 --port 25570 --instance second
+#   ./scripts/server.sh --version Paper/26.4 --port 25570 --instance second
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
@@ -22,7 +22,7 @@ usage() {
 Usage: ./scripts/server.sh --version <Paper|Folia>/<version> [--port <port>] [--instance <name>] [--no-reset]
 
 Options:
-  --version, -v  Server and Minecraft version, for example Paper/26.3
+  --version, -v  Server and Minecraft version, for example Paper/26.4
   --port, -p     Server port, 25568 by default
   --instance     Use a separate server directory, so several servers of one version can run at once
   --no-reset     Keep the existing plugins and world files
@@ -91,7 +91,7 @@ if [[ "$VERSION_SPEC" =~ ^(Paper|Folia)/([0-9]+(\.[0-9]+)*)$ ]]; then
     SERVER_NAME="${BASH_REMATCH[1]}"
     MC_VERSION="${BASH_REMATCH[2]}"
 else
-    error "version must look like Paper/26.3 or Folia/1.21.11"
+    error "version must look like Paper/26.4 or Folia/1.21.11"
 fi
 
 if [[ ! "$SERVER_PORT" =~ ^[0-9]{1,5}$ ]] || ((10#$SERVER_PORT < 1 || 10#$SERVER_PORT > 65535)); then
@@ -225,6 +225,7 @@ find_oraxen_jar() {
 
 known_download_url() {
     case "$PROJECT_NAME/$MC_VERSION" in
+        paper/26.4) printf '%s\n' 'https://fill-data.papermc.io/v1/objects/12a45858948304bf848a2e03daffd46782bf92f83abf170c651a3c4bb2592639/paper-26.4-rc-1-45.jar' ;;
         paper/26.3) printf '%s\n' 'https://fill-data.papermc.io/v1/objects/989f93c29d5b61fe52804f834ea6b3a0a5775d05412e238ec78107197a6b5be6/paper-26.3-238.jar' ;;
         paper/26.2) printf '%s\n' 'https://fill-data.papermc.io/v1/objects/36fee4f3a7020eb2e2d6f8d70d849beaf0f024d86f09302b9ccf2d96f266127e/paper-26.2-71.jar' ;;
         paper/26.1.2) printf '%s\n' 'https://fill-data.papermc.io/v1/objects/d30fae0c74092b10855f0412ca6b265c60301a013d34bc28a2a41bf5682dd80b/paper-26.1.2-69.jar' ;;

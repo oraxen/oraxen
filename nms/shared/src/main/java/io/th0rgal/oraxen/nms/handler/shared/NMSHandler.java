@@ -39,7 +39,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.server.level.ServerLevel;
@@ -487,7 +486,7 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
     }
 
     static <T> DataResult<T> decodeComponent(DataComponentType<T> type, Object value, RegistryAccess registries) {
-        return type.codecOrThrow().parse(RegistryOps.create(JsonOps.INSTANCE, registries), yamlToJson(value));
+        return type.codecOrThrow().parse(NmsAccessors.registryOps(JsonOps.INSTANCE, registries), yamlToJson(value));
     }
 
     static JsonElement yamlToJson(Object value) {
