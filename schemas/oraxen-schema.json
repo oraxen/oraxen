@@ -2,7 +2,7 @@
   "oraxenVersion": "1.222.0",
   "minecraftVersion": "26.3",
   "serverVersion": "26.3.build.31-alpha",
-  "generatedAt": "2026-11-28T12:23:29.468404429Z",
+  "generatedAt": "2026-12-08T17:39:37.348518304Z",
   "enums": {
     "Material": {
       "values": [
@@ -8046,6 +8046,10 @@
         "camera_overlay": {
           "type": "string",
           "description": "Texture for camera overlay"
+        },
+        "asset_id": {
+          "type": "string",
+          "description": "Equipment model ID (alias for model)"
         }
       }
     },
@@ -8085,6 +8089,10 @@
         "group": {
           "type": "string",
           "description": "Cooldown group (items in same group share cooldown)"
+        },
+        "cooldown_group": {
+          "type": "string",
+          "description": "Cooldown group ID (alias for group)"
         }
       }
     },
@@ -8122,6 +8130,16 @@
           "description": "Amount of remainder items",
           "min": 1,
           "default": 1
+        },
+        "id": {
+          "type": "string",
+          "description": "Vanilla item ID for remainder"
+        },
+        "count": {
+          "type": "integer",
+          "description": "Amount of vanilla remainder items",
+          "min": 1,
+          "default": 1
         }
       }
     },
@@ -8138,6 +8156,10 @@
         "song_key": {
           "type": "string",
           "description": "Namespaced key of the song"
+        },
+        "song": {
+          "type": "string",
+          "description": "Namespaced key of the song (alias for song_key)"
         }
       }
     },
@@ -8263,6 +8285,16 @@
           "min": 0
         }
       }
+    },
+    "unset_components": {
+      "type": "array",
+      "description": "Component IDs to remove, including defaults inherited from the material",
+      "minecraftVersion": "1.21.2+"
+    },
+    "custom_data": {
+      "type": "object",
+      "description": "Custom item data merged with existing data without replacing Bukkit persistent data",
+      "minecraftVersion": "1.21.2+"
     }
   },
   "mechanics": {
