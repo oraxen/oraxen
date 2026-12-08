@@ -9,9 +9,12 @@ import io.papermc.paper.network.ChannelInitializeListenerHolder;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.PacketHelpers;
+import io.th0rgal.oraxen.utils.VersionUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.numbers.BlankFormat;
+import net.minecraft.network.chat.numbers.NumberFormat;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBundlePacket;
@@ -24,14 +27,19 @@ import net.minecraft.network.protocol.game.ClientboundRecipeBookRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundRecipeBookAddPacket;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetObjectivePacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
+import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundTabListPacket;
 import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -42,6 +50,7 @@ import org.bukkit.entity.Entity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -49,9 +58,13 @@ final class PacketHandler {
 
     private final NamespacedKey key;
     private final TridentPacketHandler tridents = new TridentPacketHandler();
+    private final FurnitureBedPackets furnitureBeds = new FurnitureBedPackets();
     private final Map<Integer, net.minecraft.world.entity.Entity> furnitureHitboxes = new ConcurrentHashMap<>();
+    // Objectives only need a scoreboard to be constructed; the rewritten packet never reads it.
+    private final Scoreboard objectiveScoreboard = new Scoreboard();
     private volatile boolean formatInventoryTitles;
     private volatile boolean formatTitles;
+    private final boolean supportsDisplayFormatting = VersionUtil.atOrAbove("1.21.4");
     private volatile boolean hideScoreboardNumbers;
 
     PacketHandler() {
@@ -80,13 +93,36 @@ final class PacketHandler {
                 } catch (ReflectiveOperationException | LinkageError exception) {
                     Logs.logWarning("Failed to render custom trident.\n" + exception.getMessage());
                 }
-                ctx.write(transform(msg, recipeBook), promise);
+                ctx.write(transform(msg, recipeBook, furnitureBeds.isEmpty() ? null : receiver(ctx)), promise);
+            }
+
+            @Override
+            public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
+                if (!furnitureBeds.isEmpty()) furnitureBeds.onIncoming(msg, receiver(ctx));
+                super.channelRead(ctx, msg);
             }
         });
     }
 
+    private static ServerPlayer receiver(ChannelHandlerContext ctx) {
+        return ctx.pipeline().get("packet_handler") instanceof Connection connection ? connection.getPlayer() : null;
+    }
+
+    boolean showFurnitureBed(org.bukkit.entity.Player player, org.bukkit.Location head, float feetYaw) {
+        return furnitureBeds.show(player, head, feetYaw);
+    }
+
+    void hideFurnitureBed(org.bukkit.entity.Player player) {
+        furnitureBeds.hide(player);
+    }
+
+    void forgetFurnitureBed(int playerEntityId) {
+        furnitureBeds.forget(playerEntityId);
+    }
+
     void shutdown() {
         tridents.shutdown();
+        furnitureBeds.clear();
         furnitureHitboxes.clear();
         ChannelInitializeListenerHolder.removeListener(key);
         for (var player : Bukkit.getOnlinePlayers()) {
@@ -121,9 +157,13 @@ final class PacketHandler {
                 (id, tracked) -> tracked.getUUID().equals(entity.getUniqueId()) ? null : tracked);
     }
 
-    private Object transform(Object packet, RecipeBookDisplays recipeBook) {
+    private Object transform(Object packet, RecipeBookDisplays recipeBook, ServerPlayer receiver) {
         try {
-            if (packet instanceof ClientboundBundlePacket bundle) return transformBundle(bundle, recipeBook);
+            if (packet instanceof ClientboundBundlePacket bundle) return transformBundle(bundle, recipeBook, receiver);
+            if (receiver != null) {
+                Object bed = furnitureBeds.transform(packet, receiver);
+                if (bed != packet) return bed;
+            }
             if (packet instanceof ClientboundAddEntityPacket spawn) return transformFurnitureHitboxSpawn(spawn);
             if (packet instanceof ClientboundSetPassengersPacket passengers) return transformFurnitureHitboxPassengers(passengers);
             if (packet instanceof ClientboundRecipeBookAddPacket recipes) return recipeBook.add(recipes);
@@ -134,6 +174,12 @@ final class PacketHandler {
             if (packet instanceof ClientboundSetSubtitleTextPacket subtitle) return transformSubtitle(subtitle);
             if (packet instanceof ClientboundSetActionBarTextPacket actionBar) return transformActionBar(actionBar);
             if (packet instanceof ClientboundSetObjectivePacket objective) return transformObjective(objective);
+            if (supportsDisplayFormatting) {
+                if (packet instanceof ClientboundSetScorePacket score) return transformScore(score);
+                if (packet instanceof ClientboundSetPlayerTeamPacket team) return transformPlayerTeam(team);
+                if (packet instanceof ClientboundTabListPacket tabList) return transformTabList(tabList);
+                if (packet instanceof ClientboundPlayerInfoUpdatePacket playerInfo) return transformPlayerInfo(playerInfo);
+            }
         } catch (Throwable exception) {
             if (Settings.DEBUG.toBool())
                 Logs.logWarning("Failed to transform outgoing packet " + packet.getClass().getSimpleName() + ": " + exception.getMessage());
@@ -142,11 +188,11 @@ final class PacketHandler {
     }
 
     @SuppressWarnings("unchecked")
-    private ClientboundBundlePacket transformBundle(ClientboundBundlePacket bundle, RecipeBookDisplays recipeBook) {
+    private ClientboundBundlePacket transformBundle(ClientboundBundlePacket bundle, RecipeBookDisplays recipeBook, ServerPlayer receiver) {
         List<Packet<? super ClientGamePacketListener>> packets = new ArrayList<>();
         boolean changed = false;
         for (Packet<? super ClientGamePacketListener> subPacket : bundle.subPackets()) {
-            Object transformed = transform(subPacket, recipeBook);
+            Object transformed = transform(subPacket, recipeBook, receiver);
             if (transformed != subPacket) changed = true;
             if (transformed instanceof ClientboundBundlePacket expanded) {
                 expanded.subPackets().forEach(packets::add);
@@ -205,10 +251,66 @@ final class PacketHandler {
     }
 
     private ClientboundSetObjectivePacket transformObjective(ClientboundSetObjectivePacket packet) {
-        if (!hideScoreboardNumbers || packet.getMethod() == ClientboundSetObjectivePacket.METHOD_REMOVE) return packet;
-        Objective nativeObjective = new Objective(new Scoreboard(), packet.getObjectiveName(), ObjectiveCriteria.DUMMY,
-                packet.getDisplayName(), packet.getRenderType(), false, BlankFormat.INSTANCE);
+        if (packet.getMethod() == ClientboundSetObjectivePacket.METHOD_REMOVE) return packet;
+        boolean format = supportsDisplayFormatting && Settings.FORMAT_SCOREBOARD.toBool();
+        if (!format && !hideScoreboardNumbers) return packet;
+
+        Component displayName = format ? transformDisplay(packet.getDisplayName()) : packet.getDisplayName();
+        if (!hideScoreboardNumbers && displayName == packet.getDisplayName()) return packet;
+        NumberFormat numberFormat = hideScoreboardNumbers
+                ? BlankFormat.INSTANCE
+                : packet.getNumberFormat().orElse(null);
+        Objective nativeObjective = new Objective(objectiveScoreboard, packet.getObjectiveName(), ObjectiveCriteria.DUMMY,
+                displayName, packet.getRenderType(), false, numberFormat);
         return new ClientboundSetObjectivePacket(nativeObjective, packet.getMethod());
+    }
+
+    private ClientboundSetScorePacket transformScore(ClientboundSetScorePacket packet) {
+        if (!Settings.FORMAT_SCOREBOARD.toBool()) return packet;
+        Optional<Component> display = packet.display().map(PacketHandler::transformDisplay);
+        if (display.isEmpty()) {
+            // Keep the score owner as the stable protocol identifier. Modern clients can
+            // render a rich display name over it, which also supports legacy string lines.
+            var fallbackDisplay = PacketHelpers.translatePlainText(packet.owner());
+            if (fallbackDisplay != null) display = Optional.of(PaperAdventure.asVanilla(fallbackDisplay));
+        }
+        if (display.equals(packet.display())) return packet;
+        return new ClientboundSetScorePacket(packet.owner(), packet.objectiveName(), packet.score(), display, packet.numberFormat());
+    }
+
+    private ClientboundSetPlayerTeamPacket transformPlayerTeam(ClientboundSetPlayerTeamPacket packet) {
+        if (!Settings.FORMAT_SCOREBOARD.toBool()) return packet;
+        return NmsAccessors.transformPlayerTeam(packet, PacketHandler::transformDisplay);
+    }
+
+    private ClientboundTabListPacket transformTabList(ClientboundTabListPacket packet) {
+        if (!Settings.FORMAT_TABLIST.toBool()) return packet;
+        Component header = transformDisplay(packet.header());
+        Component footer = transformDisplay(packet.footer());
+        if (header == packet.header() && footer == packet.footer()) return packet;
+        return new ClientboundTabListPacket(header, footer);
+    }
+
+    private ClientboundPlayerInfoUpdatePacket transformPlayerInfo(ClientboundPlayerInfoUpdatePacket packet) {
+        if (!Settings.FORMAT_TABLIST.toBool()) return packet;
+        if (!packet.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME)) return packet;
+        var originalEntries = packet.entries();
+        List<ClientboundPlayerInfoUpdatePacket.Entry> entries = null;
+        for (int i = 0; i < originalEntries.size(); i++) {
+            var original = originalEntries.get(i);
+            var transformed = NmsAccessors.transformPlayerInfoEntry(original, PacketHandler::transformDisplay);
+            if (transformed != original) {
+                if (entries == null) entries = new ArrayList<>(originalEntries);
+                entries.set(i, transformed);
+            }
+        }
+        return entries == null ? packet : new ClientboundPlayerInfoUpdatePacket(packet.actions(), entries);
+    }
+
+    private static Component transformDisplay(Component component) {
+        var original = PaperAdventure.asAdventure(component);
+        var translated = PacketHelpers.translateTitle(original);
+        return translated.equals(original) ? component : PaperAdventure.asVanilla(translated);
     }
 
     private static Component transform(Component component) {

@@ -449,7 +449,8 @@ public class OraxenFurniture {
                         // Check if seat changed, if so remove and place new
                         if (oldPdc.has(SEAT_KEY, DataType.UUID) && mechanic.hasSeat())
                             // Check if any displayEntity properties changed, if so remove and place new
-                            if (mechanic.hasDisplayEntityProperties() && mechanic.getDisplayEntityProperties().ensureSameDisplayProperties(entity))
+                            if (mechanic.hasDisplayEntityProperties() && mechanic.getDisplayEntityProperties()
+                                    .ensureSameDisplayProperties(entity, mechanic.getDisplayModelRotation()))
                                 return;
                 }
             }
@@ -462,6 +463,8 @@ public class OraxenFurniture {
             List<Map<?, ?>> serializedPdc = PersistentDataSerializer.toMapList(oldPdc);
             serializedPdc.removeIf(map -> Stream.of(MUSIC_DISC_KEY, EVOLUTION_KEY, STORAGE_KEY, PERSONAL_STORAGE_KEY).map(NamespacedKey::toString).noneMatch(map::containsValue));
             PersistentDataSerializer.fromMapList(serializedPdc, newEntity.getPersistentDataContainer());
+        } else {
+            mechanic.syncModelRotation(entity);
         }
     }
 

@@ -16,10 +16,8 @@ import io.th0rgal.oraxen.utils.ZipUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
 
 import java.io.File;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.Collections;
 import java.util.Collection;
 import java.util.List;
@@ -83,6 +81,7 @@ public class MultiVersionPackGenerator {
     private static final String ITEMS_ATLAS_PATH = "assets/minecraft/atlases/items.json";
 
     private final File packFolder;
+    private final File legacyPack;
     private final PackVersionManager versionManager;
     private final Map<String, String> generatedCoreShaderHashes;
 
@@ -91,8 +90,15 @@ public class MultiVersionPackGenerator {
     }
 
     public MultiVersionPackGenerator(File packFolder, Map<String, String> generatedCoreShaderHashes) {
+        this(packFolder, PackOutputLocation.defaultFile(packFolder), generatedCoreShaderHashes);
+    }
+
+    MultiVersionPackGenerator(File packFolder, File legacyPack, Map<String, String> generatedCoreShaderHashes) {
         this.packFolder = packFolder;
-        this.versionManager = new PackVersionManager(packFolder);
+        this.legacyPack = legacyPack;
+        String packName = legacyPack.equals(PackOutputLocation.defaultFile(packFolder))
+                ? "pack" : PackOutputLocation.packName(legacyPack);
+        this.versionManager = new PackVersionManager(legacyPack.getParentFile(), packName);
         this.generatedCoreShaderHashes = Map.copyOf(generatedCoreShaderHashes);
     }
 
@@ -130,16 +136,21 @@ public class MultiVersionPackGenerator {
         // This prevents stream consumption issues when reusing files across multiple pack versions
         List<MaterializedFile> materializedFiles = new java.util.ArrayList<>();
         JsonObject originalMcmeta = null;
+        boolean hasRootMcmeta = false;
         for (VirtualFile file : output) {
             try (InputStream inputStream = file.getInputStream()) {
                 byte[] content = org.apache.commons.io.IOUtils.toByteArray(inputStream);
-                materializedFiles.add(new MaterializedFile(file.getPath(), content));
-                if (isPackMcmeta(file.getPath())) {
+                String path = file.getPath();
+                materializedFiles.add(new MaterializedFile(path, content));
+                boolean rootMcmeta = "pack.mcmeta".equals(path);
+                if (rootMcmeta || (!hasRootMcmeta && isPackMcmeta(path))) {
                     try {
                         String mcmetaContent = new String(content, StandardCharsets.UTF_8);
                         originalMcmeta = JsonParser.parseString(mcmetaContent).getAsJsonObject();
+                        hasRootMcmeta = rootMcmeta;
                     } catch (Exception e) {
-                        Logs.logWarning("Failed to read pack.mcmeta: " + e.getMessage());
+                        Logs.logWarning("Failed to read pack.mcmeta: " + path);
+                        Logs.debug(e);
                     }
                 }
             } catch (Exception e) {
@@ -176,7 +187,7 @@ public class MultiVersionPackGenerator {
         uploadAndSendPacks(switchingFromSinglePack);
     }
 
-    private void generatePackVersion(PackVersion packVersion, List<MaterializedFile> materializedFiles, JsonObject originalMcmeta) throws IOException {
+    private void generatePackVersion(PackVersion packVersion, List<MaterializedFile> materializedFiles, JsonObject originalMcmeta) {
         Logs.logInfo("Generating pack for Minecraft " + packVersion.getMinecraftVersion() + " (format " + packVersion.getPackFormat() + ")");
 
         MinecraftVersion minecraftVersion = new MinecraftVersion(packVersion.getMinecraftVersion());
@@ -211,15 +222,7 @@ public class MultiVersionPackGenerator {
             addOriginalPackMcmeta(versionOutput, materializedFiles);
         } else {
             // Create pack.mcmeta for this version (preserving user customizations from the original)
-            File tempMcmeta = createPackMcmeta(packVersion, originalMcmeta);
-            try {
-                byte[] mcmetaContent = Files.readAllBytes(tempMcmeta.toPath());
-                java.io.ByteArrayInputStream mcmetaStream = new java.io.ByteArrayInputStream(mcmetaContent);
-                versionOutput.add(new VirtualFile("", "pack.mcmeta", mcmetaStream));
-            } finally {
-                // Always clean up temp file, even if exception occurs
-                Files.deleteIfExists(tempMcmeta.toPath());
-            }
+            versionOutput.add(createPackMcmeta(packVersion, originalMcmeta));
         }
 
         // Generate the zip file
@@ -240,7 +243,7 @@ public class MultiVersionPackGenerator {
         }
     }
 
-    private File createPackMcmeta(PackVersion packVersion, JsonObject originalMcmeta) throws IOException {
+    private VirtualFile createPackMcmeta(PackVersion packVersion, JsonObject originalMcmeta) {
         JsonObject mcmeta = PackMcmetaUtils.createPackMcmeta(
             packVersion.getPackFormat(),
             packVersion.getMinFormatInclusive(),
@@ -248,17 +251,10 @@ public class MultiVersionPackGenerator {
             originalMcmeta
         );
 
-        File tempFile = new File(packFolder, "pack.mcmeta." + packVersion.getFileIdentifier() + ".tmp");
-        if (!PackMcmetaUtils.writePackMcmeta(tempFile.toPath(), mcmeta)) {
-            Files.deleteIfExists(tempFile.toPath());
-            throw new IOException("Failed to write temporary pack.mcmeta for " + packVersion.getMinecraftVersion());
-        }
-
-        return tempFile;
+        return PackMcmetaUtils.toVirtualFile(mcmeta);
     }
 
     private void writeLegacyPack(List<MaterializedFile> materializedFiles) {
-        File legacyPack = new File(packFolder, packFolder.getName() + ".zip");
         try {
             boolean supportsSplitAtlas = PlatformCapabilities.supportsSplitItemAtlas(PlatformCapabilities.currentVersion());
             byte[] itemsAtlasBytes = supportsSplitAtlas ? null : findMaterializedContent(materializedFiles, ITEMS_ATLAS_PATH);

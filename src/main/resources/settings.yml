@@ -24,6 +24,8 @@ general:
     signs: true # Format sign text when placed or edited.
     chat: true # Format text and glyphs in chat. Disable if this conflicts with your chat plugin.
     books: true # Format glyphs in books.
+    scoreboard: true # Format scoreboard titles, lines, and team text made by any plugin. Requires Paper 1.21.4+.
+    tablist: true # Format tablist header, footer, and player display names made by any plugin. Requires Paper 1.21.4+.
 
 configuration:
   defaults:
@@ -77,6 +79,7 @@ pack:
   generation:
     generate: true # Enable all pack generation, independently of configuration.defaults.assets.
     unprotected-location: "" # Optional readable ZIP before obfuscation. Keep outside plugins/Oraxen/pack.
+    location: "plugins/Oraxen/pack/pack.zip" # The path where the resource pack gets generated to.
 
     mcmeta: true # Generate pack.mcmeta and overlays. Disable to use your own file.
 
@@ -176,9 +179,9 @@ pack:
   dispatch:
     send: true # Send the pack to players.
     mode: "JOIN" # Valid options: PRE-JOIN and JOIN.
-    timeout: 30s # Time to wait for a PRE-JOIN response before continuing login.
+    timeout: 30s # Time to wait for a pack response before continuing a PRE-JOIN login or lifting the restrictions below.
     exclude: [] # Excluded client versions. Quote rules, such as '< 1.12', '= 1.21.11', or '> 1.21.11'.
-    delay: -1
+    delay: -1 # Time to wait before sending the pack in JOIN mode, such as 5s or 100t. Plain numbers are seconds.
     mandatory: true
 
     disable: # Temporary restrictions while the pack loads.

@@ -11,6 +11,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.jetbrains.annotations.Nullable;
 
@@ -85,19 +86,24 @@ public class ComponentArmorModels {
         for (Map.Entry<String, ItemBuilder> entry : OraxenItems.getEntries()) {
             String itemId = entry.getKey();
             ItemBuilder itemBuilder = entry.getValue();
-            ItemStack itemStack = itemBuilder.getReferenceClone();
             String armorPrefix = StringUtils.substringBeforeLast(itemId, "_");
+            if (!armorPrefixes.contains(armorPrefix) || skippedArmorType.contains(armorPrefix)
+                    || itemBuilder.isComponentUnset("equippable"))
+                continue;
 
-            if (itemStack == null || !itemStack.hasItemMeta())
+            ItemStack itemStack = itemBuilder.build();
+            if (!itemStack.hasItemMeta())
                 continue;
 
             EquipmentSlot slot = slotFromItem(itemId, itemStack);
             boolean isElytra = isElytraItem(itemId, itemStack);
 
-            if (!armorPrefixes.contains(armorPrefix) || skippedArmorType.contains(armorPrefix) || slot == null)
+            if (slot == null)
                 continue;
 
-            if (!itemBuilder.hasEquippableComponent() || itemBuilder.getEquippableComponent().getModel() == null) {
+            ItemMeta meta = itemStack.getItemMeta();
+            EquippableComponent equippable = meta.getEquippable();
+            if (equippable.getModel() == null) {
                 if (!Settings.CUSTOM_ARMOR_COMPONENT_ASSIGN.toBool()) {
                     Logs.logWarning("Item " + itemId + " does not have an equippable-component configured properly.");
                     Logs.logWarning("Oraxen has been configured to use Components for custom-armor due to "
@@ -105,15 +111,12 @@ public class ComponentArmorModels {
                     Logs.logWarning("Custom Armor will not work unless an equippable-component is set.", true);
                     skippedArmorType.add(armorPrefix);
                 } else {
-                    EquippableComponent component = Optional.ofNullable(itemBuilder.getEquippableComponent())
-                            .orElse(new ItemStack(Material.PAPER).getItemMeta().getEquippable());
                     String modelId = isElytra && elytraPrefixes.contains(armorPrefix) ? armorPrefix + "_elytra"
                             : armorPrefix;
                     NamespacedKey modelKey = NamespacedKey.fromString("oraxen:" + modelId);
-                    if (component.getModel() == null)
-                        component.setModel(modelKey);
-                    component.setSlot(slot);
-                    itemBuilder.setEquippableComponent(component);
+                    equippable.setModel(modelKey);
+                    equippable.setSlot(slot);
+                    itemBuilder.setEquippableComponent(equippable);
 
                     itemBuilder.save();
                     Logs.logWarning("Item " + itemId + " does not have an equippable-component set.");

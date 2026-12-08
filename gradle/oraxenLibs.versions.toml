@@ -1,7 +1,7 @@
 [versions]
 # often changed version numbers
 hopper = "1.4.2"
-aws = "2.31.54"
+aws = "2.59.13"
 
 actions = "1.0.0-SNAPSHOT"
 
@@ -15,12 +15,12 @@ aws-url-connection = { module = "software.amazon.awssdk:url-connection-client", 
 #
 # PacketEvents https://docs.packetevents.com/getting-started
 # Repo: https://repo.codemc.io/repository/maven-releases/
-packet-events = { module = "com.github.retrooper:packetevents-spigot", version = "2.13.0" }
+packet-events = { module = "com.github.retrooper:packetevents-spigot", version = "2.14.0" }
 
 
 # PlaceholderAPI https://github.com/PlaceholderAPI/PlaceholderAPI/wiki/Hook-into-PlaceholderAPI
 # Repo: https://repo.extendedclip.com/content/repositories/placeholderapi
-placeholderapi = { module = "me.clip:placeholderapi", version = "2.11.6" }
+placeholderapi = { module = "me.clip:placeholderapi", version = "2.12.3" }
 
 # MythicMobs https://git.lumine.io/mythiccraft/MythicMobs/-/wikis/API
 # Repo: https://mvn.lumine.io/repository/maven-public/
@@ -41,7 +41,7 @@ worldguard-bukkit = { module = "com.sk89q.worldguard:worldguard-bukkit", version
 
 # ModelEngine https://git.lumine.io/mythiccraft/model-engine-4/-/wikis/API
 # Repo: https://mvn.lumine.io/repository/maven-public/
-modelengine = { module = "com.ticxo.modelengine:ModelEngine", version = "R4.0.9" }
+modelengine = { module = "com.ticxo.modelengine:ModelEngine", version = "R4.2.0" }
 
 # EcoItems https://plugins.auxilor.io/ecoitems/api
 # Repo: https://repo.auxilor.io/repository/maven-public/
@@ -54,25 +54,25 @@ libreforge = { module = "com.willfp:libreforge", version = "4.36.0" }
 score = { module = "com.github.Ssomar-Developement:SCore", version = "5.25.3.9" }
 
 # BlockLocker https://github.com/rutgerkok/BlockLocker
-# Repo: https://repo.codemc.org/repository/maven-public/
+# Repo: https://repo.codemc.io/repository/maven-public/
 blocklocker = { module = "nl.rutgerkok:blocklocker", version = "1.13-SNAPSHOT" }
 
 # Skript https://github.com/SkriptLang/Skript
 # Repo: https://repo.skriptlang.org/releases (NOT JitPack)
-skript = { module = "com.github.SkriptLang:Skript", version = "2.13.2" }
+skript = { module = "com.github.SkriptLang:Skript", version = "2.17.1" }
 
 #
 # Libraries that are included in MC
 # But are not exposed
 #
-commons-io = { module = "commons-io:commons-io", version = "2.11.0" }
+commons-io = { module = "commons-io:commons-io", version = "2.22.0" }
 
 #
 # Libraries that are in Maven Central
 # And therefore can be in the plugins.yml > libraries section
 #
-commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.20.0" }
-annotations = { module = "org.jetbrains:annotations", version = "26.0.2" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version = "3.22.0" }
+annotations = { module = "org.jetbrains:annotations", version = "26.1.0" }
 
 # Actions https://github.com/iGabyTM/actions
 actions-core = { module = "me.gabytm.util:actions-core", version.ref = "actions" }
@@ -80,6 +80,9 @@ actions-spigot = { module = "me.gabytm.util:actions-spigot", version.ref = "acti
 
 # Spring Expressions (SpEL) - used by ClickAction to parse action conditions
 spring-expression = { module = "org.springframework:spring-expression", version = "6.2.19" }
+
+# Janino - compiles Java event actions
+janino = { module = "org.codehaus.janino:janino", version = "3.1.12" }
 
 # MCLogs https://github.com/aternosorg/mclogs
 mc-logs = { module = "gs.mclo:java", version = "2.2.1" }
@@ -90,15 +93,11 @@ mc-logs = { module = "gs.mclo:java", version = "2.2.1" }
 
 # BStats https://github.com/Bastian/bstats-metrics
 # Repo: Maven Central
-bstats = { module = "org.bstats:bstats-bukkit", version = "3.1.0" }
-
-# Creative API https://github.com/unnamed/creative
-# Repo: Maven Central
-creative = { module = "team.unnamed:creative-api", version = "1.7.3" }
+bstats = { module = "org.bstats:bstats-bukkit", version = "3.2.1" }
 
 # AntiGriefLib
 # Repo: https://repo.momirealms.net/releases/
-antigrieflib = { module = "net.momirealms:antigrieflib", version = "1.0.11" }
+antigrieflib = { module = "net.momirealms:antigrieflib", version = "1.0.19" }
 
 # Repo: Maven Central
 # https://github.com/mfnalex/MorePersistentDataTypes
@@ -108,7 +107,7 @@ persistent-data-serializer = { module = "com.jeff-media:persistent-data-serializ
 
 # Triumph GUI https://github.com/TriumphTeam/triumph-gui
 # Repo: Maven Central
-triumph-gui = { module = "dev.triumphteam:triumph-gui", version = "3.1.10" }
+triumph-gui = { module = "dev.triumphteam:triumph-gui", version = "3.1.13" }
 
 # Hopper - Runtime Dependency Loader https://github.com/oraxen/hopper
 # Repo: https://repo.oraxen.com/releases/
@@ -124,9 +123,9 @@ libraries-bukkit = [
     "aws-s3",
     "aws-url-connection",
     "spring-expression",
+    "janino",
     "commons-lang3",
     "mc-logs",
-    "creative",
 ]
 libraries-shade = [
     "bstats",

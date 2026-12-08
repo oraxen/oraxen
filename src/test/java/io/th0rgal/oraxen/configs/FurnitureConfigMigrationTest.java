@@ -1,8 +1,11 @@
 package io.th0rgal.oraxen.configs;
 
+import io.th0rgal.oraxen.items.ItemMigrator;
 import io.th0rgal.oraxen.utils.OraxenYaml;
+import io.th0rgal.oraxen.utils.VectorUtils;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -173,8 +176,8 @@ class FurnitureConfigMigrationTest {
         furniture.set(legacySection + ".display_transform", "FIXED");
 
         assertTrue(FurnitureConfigMigration.migrate(furniture.getParent().getParent()));
-        assertEquals(0.5, furniture.getDouble("properties.scale.y"));
-        assertEquals(1.25, furniture.getDouble("properties.translation.x"));
+        assertEquals("1,0.5,1", furniture.getString("properties.scale"));
+        assertEquals("1.25,0,0", furniture.getString("properties.translation"));
         assertEquals("FIXED", furniture.getString("properties.display_transform"));
         assertFalse(furniture.contains(legacySection));
         assertFalse(FurnitureConfigMigration.migrate(furniture.getParent().getParent()));
@@ -195,10 +198,9 @@ class FurnitureConfigMigrationTest {
         furniture.set("armor_stand_properties.offset.z", 0.25);
 
         assertTrue(FurnitureConfigMigration.migrate(furniture.getParent().getParent()));
-        assertEquals(3.0, furniture.getDouble("properties.scale.x"));
-        assertEquals(type.equals("ARMOR_STAND") ? 0.5 : 1.0, furniture.getDouble("properties.scale.y"));
+        assertEquals(type.equals("ARMOR_STAND") ? "3.0,0.5,1" : "3.0,1.0,1", furniture.getString("properties.scale"));
         assertEquals(type.equals("ARMOR_STAND") ? null : "FIXED", furniture.getString("properties.display_transform"));
-        assertEquals(type.equals("ARMOR_STAND") ? 0.25 : 0, furniture.getDouble("properties.offset.z"));
+        assertEquals(type.equals("ARMOR_STAND") ? "0,0,0.25" : null, furniture.getString("properties.offset"));
         assertFalse(furniture.contains("display_entity_properties"));
         assertFalse(furniture.contains("armor_stand_properties"));
     }
@@ -212,8 +214,7 @@ class FurnitureConfigMigrationTest {
         furniture.set("display_entity_properties.scale.x", 2.0);
         furniture.set("armor_stand_properties.scale.y", 0.5);
         FurnitureConfigMigration.migrate(furniture.getParent().getParent());
-        assertEquals(type.equals("ARMOR_STAND") ? 1.0 : 2.0, furniture.getDouble("properties.scale.x", 1.0));
-        assertEquals(type.equals("ARMOR_STAND") ? 0.5 : 1.0, furniture.getDouble("properties.scale.y", 1.0));
+        assertEquals(type.equals("ARMOR_STAND") ? "1,0.5,1" : "2.0,1,1", furniture.getString("properties.scale"));
     }
 
     @Test
@@ -223,7 +224,7 @@ class FurnitureConfigMigrationTest {
         furniture.set("type", "ARMOR_STAND");
         furniture.set("display_entity_properties.scale.x", 2.0);
         FurnitureConfigMigration.migrate(furniture.getParent().getParent());
-        assertEquals(2.0, furniture.getDouble("properties.scale.x"));
+        assertEquals("2.0,1,1", furniture.getString("properties.scale"));
     }
 
     @ParameterizedTest
@@ -235,13 +236,95 @@ class FurnitureConfigMigrationTest {
         furniture.set("display_entity_properties.scale.x", 2.0);
         FurnitureConfigMigration.migrate(item, inheritedType);
         if (inheritedType.equals("ARMOR_STAND")) assertEquals(0.5, furniture.getDouble("properties.scale"));
-        else assertEquals(2.0, furniture.getDouble("properties.scale.x"));
+        else assertEquals("2.0,1,1", furniture.getString("properties.scale"));
         furniture.set("properties", null);
         furniture.set("type", "DISPLAY_ENTITY");
         furniture.set("armor_stand_properties.scale", 0.5);
         furniture.set("display_entity_properties.scale.x", 2.0);
         FurnitureConfigMigration.migrate(item, inheritedType);
-        assertEquals(2.0, furniture.getDouble("properties.scale.x"));
+        assertEquals("2.0,1,1", furniture.getString("properties.scale"));
+    }
+
+    @Test
+    void migratesFurnitureAndTextVectorsAndRequestsABackup() throws Exception {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.loadFromString("""
+                chair:
+                  mechanics:
+                    furniture:
+                      properties:
+                        scale: 0.5
+                        translation: {y: 0.25}
+                      text_entity:
+                        scale: {z: 2}
+                        offset: {x: 1}
+                      text_entities:
+                        - text: First
+                          offset: {y: 0.75}
+                          scale: [1, 2, 3]
+                        - text: Second
+                          offset: 0,1,0
+                """);
+        ConfigurationSection item = yaml.getConfigurationSection("chair");
+        ItemMigrator migrator = new ItemMigrator(item);
+        assertTrue(migrator.configUpdated());
+        assertTrue(migrator.blockConfigMigrated());
+
+        ConfigurationSection furniture = item.getConfigurationSection("mechanics.furniture");
+        ConfigurationSection properties = furniture.getConfigurationSection("properties");
+        assertEquals(0.5, properties.get("scale"));
+        assertEquals("0,0.25,0", properties.get("translation"));
+        assertEquals(new Vector(0.5, 0.5, 0.5), VectorUtils.readConfigVector(properties, "scale", true));
+        assertEquals(new Vector(0, 0.25, 0), VectorUtils.readConfigVector(properties, "translation", false));
+        assertEquals("1,1,2", furniture.get("text_entity.scale"));
+        assertEquals("1,0,0", furniture.get("text_entity.offset"));
+        assertEquals(List.of(
+                Map.of("text", "First", "offset", "0,0.75,0", "scale", "1,2,3"),
+                Map.of("text", "Second", "offset", "0,1,0")), furniture.getMapList("text_entities"));
+        assertFalse(new ItemMigrator(item).configUpdated());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"properties", "display_entity_properties"})
+    void preservesInheritedVectorAxesWhenMigratingPartialOverrides(String propertySection) throws Exception {
+        YamlConfiguration templates = new YamlConfiguration();
+        templates.loadFromString("""
+                base:
+                  template: true
+                  mechanics:
+                    furniture:
+                      %s:
+                        scale: {x: 2, y: 3, z: 4}
+                        translation: {x: 1, y: 2, z: 3}
+                      text_entity:
+                        offset: {x: 4, y: 5}
+                """.formatted(propertySection));
+        YamlConfiguration items = new YamlConfiguration();
+        items.loadFromString("""
+                child:
+                  template: base
+                  mechanics:
+                    furniture:
+                      %s:
+                        scale: {y: 5}
+                        translation: {z: 6}
+                      text_entity:
+                        offset: {y: 7}
+                sibling:
+                  template: base
+                """.formatted(propertySection));
+        ConfigurationSection base = templates.getConfigurationSection("base");
+        ConfigurationSection child = items.getConfigurationSection("child");
+        ConfigurationSection sibling = items.getConfigurationSection("sibling");
+        List<ConfigurationSection> sections = List.of(base, child, sibling);
+
+        assertEquals(Set.of(base, child), FurnitureConfigMigration.migrateBarriers(sections));
+        assertEquals("2,3,4", base.getString("mechanics.furniture.properties.scale"));
+        assertEquals("2,5,4", child.getString("mechanics.furniture.properties.scale"));
+        assertEquals("1,2,6", child.getString("mechanics.furniture.properties.translation"));
+        assertEquals("4,7,0", child.getString("mechanics.furniture.text_entity.offset"));
+        assertFalse(sibling.contains("mechanics"));
+        assertTrue(FurnitureConfigMigration.migrateBarriers(sections).isEmpty());
     }
 
     @Test
@@ -305,7 +388,7 @@ class FurnitureConfigMigrationTest {
         assertTrue(FurnitureConfigMigration.migrate(item));
         assertFalse(furniture.contains("barrier"));
         assertEquals(List.of("0,0,0", "2,0,0"), furniture.getStringList("barriers"));
-        assertEquals(1.5, furniture.getDouble("properties.scale.x"));
+        assertEquals("1.5,1,1", furniture.getString("properties.scale"));
         assertFalse(FurnitureConfigMigration.migrate(item));
     }
 
@@ -421,14 +504,14 @@ class FurnitureConfigMigrationTest {
         template.set("mechanics.furniture.barriers", List.of(Map.of("x", 1)));
         ConfigurationSection child = new YamlConfiguration().createSection("child");
         child.set("template", "base");
-        child.set("mechanics.furniture.properties.scale.x", 2);
+        child.set("mechanics.furniture.properties.scale", 2);
         List<ConfigurationSection> items = List.of(child, template);
 
         assertEquals(Set.of(template), FurnitureConfigMigration.migrateBarriers(items));
         assertEquals(List.of("0,0,0", "1,0,0"), template.getStringList("mechanics.furniture.barriers"));
         assertFalse(child.contains("mechanics.furniture.barrier"));
         assertFalse(child.contains("mechanics.furniture.barriers"));
-        assertEquals(2, child.getInt("mechanics.furniture.properties.scale.x"));
+        assertEquals(2, child.getInt("mechanics.furniture.properties.scale"));
         assertTrue(FurnitureConfigMigration.migrateBarriers(items).isEmpty());
     }
 
@@ -499,7 +582,7 @@ class FurnitureConfigMigrationTest {
     void batchMigrationNormalizesLegacySectionsBeforeResolvingTemplateBarriers() {
         ConfigurationSection template = new YamlConfiguration().createSection("base");
         template.set("template", true);
-        template.set("mechanics.furniture.properties.scale.x", 2);
+        template.set("mechanics.furniture.properties.scale", 2);
         template.set("Mechanics.furniture.barrier", true);
         ConfigurationSection child = new YamlConfiguration().createSection("child");
         child.set("template", "base");
@@ -507,7 +590,7 @@ class FurnitureConfigMigrationTest {
 
         assertEquals(Set.of(template, child), FurnitureConfigMigration.migrateBarriers(List.of(child, template)));
         assertEquals(List.of("0,0,0", "1,0,0"), child.getStringList("mechanics.furniture.barriers"));
-        assertEquals(2, template.getInt("mechanics.furniture.properties.scale.x"));
+        assertEquals(2, template.getInt("mechanics.furniture.properties.scale"));
         assertFalse(template.contains("Mechanics"));
         assertFalse(child.contains("Mechanics"));
         assertTrue(FurnitureConfigMigration.migrateBarriers(List.of(child, template)).isEmpty());

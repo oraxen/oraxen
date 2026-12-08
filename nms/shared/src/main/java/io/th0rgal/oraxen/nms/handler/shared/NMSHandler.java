@@ -1,5 +1,12 @@
 package io.th0rgal.oraxen.nms.handler.shared;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
@@ -16,14 +23,13 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
@@ -32,25 +38,20 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagNetworkSerialization;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.JukeboxSong;
-import net.minecraft.world.item.component.Consumable;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.DeathProtection;
-import net.minecraft.world.item.consume_effects.*;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
@@ -59,7 +60,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import org.apache.commons.lang3.EnumUtils;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.SoundCategory;
@@ -68,6 +69,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -81,13 +83,16 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.function.Supplier;
 
+import static io.th0rgal.oraxen.nms.NMSHandler.normalizeComponentKey;
+
 public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
+
+    private static final String BUKKIT_VALUES = "PublicBukkitValues";
 
     @Override
     public boolean keepGhastStationary(org.bukkit.entity.Entity entity) {
@@ -102,6 +107,31 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
     @Override
     public void untrackFurnitureHitbox(org.bukkit.entity.Entity entity) {
         packetHandler.untrackFurnitureHitbox(entity);
+    }
+
+    @Override
+    public boolean showFurnitureBed(org.bukkit.entity.Player player, org.bukkit.Location head, float feetYaw) {
+        return packetHandler.showFurnitureBed(player, head, feetYaw);
+    }
+
+    @Override
+    public void hideFurnitureBed(org.bukkit.entity.Player player) {
+        packetHandler.hideFurnitureBed(player);
+    }
+
+    @Override
+    public void forgetFurnitureBed(int playerEntityId) {
+        packetHandler.forgetFurnitureBed(playerEntityId);
+    }
+
+    @Override
+    public boolean scheduleFurnitureBedCleanup(org.bukkit.entity.Entity entity, Runnable cleanup, Runnable retired) {
+        return FurnitureBedPackets.scheduleCleanup(entity, cleanup, retired);
+    }
+
+    @Override
+    public boolean advanceTimeWithoutEvent(World world, long amount) {
+        return NmsAccessors.advanceTimeWithoutEvent(world, amount);
     }
 
     private final PacketHandler packetHandler;
@@ -128,9 +158,13 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
 
         // Players still online after a hot re-enable never pass through the channel initializer again
         for (Player player : org.bukkit.Bukkit.getOnlinePlayers()) {
-            io.netty.channel.Channel channel = ((CraftPlayer) player).getHandle().connection.connection.channel;
-            installHandler(channel, mineableTagKey, this::createMineableTagHandler);
-            installHandler(channel, blockPredictionKey, this::createBlockPredictionHandler);
+            try {
+                io.netty.channel.Channel channel = ((CraftPlayer) player).getHandle().connection.connection.channel;
+                installHandler(channel, mineableTagKey, this::createMineableTagHandler);
+                installHandler(channel, blockPredictionKey, this::createBlockPredictionHandler);
+            } catch (RuntimeException ignored) {
+                // The connection closed concurrently, it no longer needs the handlers
+            }
         }
     }
 
@@ -305,13 +339,8 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
         CompoundTag newTag = newData != null ? newData.copyTag() : new CompoundTag();
 
         for (String key : NmsAccessors.tagKeys(oldTag)) {
-            if (vanillaKeys.contains(key))
-                continue;
-            Tag value = oldTag.get(key);
-            if (value != null)
-                newTag.put(key, value);
-            else
-                NmsAccessors.removeTag(newTag, key);
+            if (!vanillaKeys.contains(key) && !newTag.contains(key))
+                newTag.put(key, oldTag.get(key));
         }
 
         newNmsItem.set(type, CustomData.of(newTag));
@@ -344,7 +373,7 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
         if (result == InteractionResult.FAIL)
             return null;
         if (player.getGameMode() != org.bukkit.GameMode.CREATIVE)
-            itemStack.setAmount(nmsStack.getCount());
+            itemStack.setAmount(placeContext.getItemInHand().getCount());
         World world = player.getWorld();
         BlockPos placedPos = placeContext.getClickedPos();
 
@@ -410,554 +439,126 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
         }).collect(HashMap::new, Map::putAll, Map::putAll);
     }
 
-    /**
-     * Sets a component on an item using the DataComponents registry
-     * 
-     * @param item         The ItemBuilder to modify
-     * @param componentKey The component key (e.g. "food", "tool", etc.)
-     * @param component    The component object
-     * @return true if the component was successfully set
-     */
     @Override
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     public boolean setComponent(ItemBuilder item, String componentKey, Object component) {
+        String key = normalizeComponentKey(componentKey);
         try {
-            Object componentLocation = ResourceLocationHelper.parse("minecraft:" + componentKey.toLowerCase(java.util.Locale.ROOT));
-            if (componentLocation == null)
+            DataComponentType<?> type = componentType(key);
+            if (type == null) return false;
+            var registryAccess = ((CraftServer) Bukkit.getServer()).getServer().registryAccess();
+            var result = decodeComponent(type, component, registryAccess);
+            if (result.isError()) {
+                Logs.logWarning("Invalid component '" + key + "': " + result.error().orElseThrow().message());
                 return false;
-
-            net.minecraft.core.component.DataComponentType<?> componentType = getDataComponentType(componentLocation);
-            if (componentType == null)
-                return false;
-
-            if (component instanceof ConfigurationSection config) {
-                net.minecraft.nbt.CompoundTag nbt = new net.minecraft.nbt.CompoundTag();
-                convertConfigToNBT(config, nbt);
-
-                // Use Codec-based deserialization (works for all components including records)
-                com.mojang.serialization.Codec<?> codec = componentType.codecOrThrow();
-                var registryAccess = ((org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer())
-                        .getServer().registryAccess();
-                var ops = net.minecraft.resources.RegistryOps.create(
-                        net.minecraft.nbt.NbtOps.INSTANCE, registryAccess);
-                var result = codec.parse(ops, nbt);
-
-                var parsedOptional = result.result();
-                if (parsedOptional.isPresent()) {
-                    item.setComponent(componentKey, parsedOptional.get());
-                    return true;
-                } else {
-                    Logs.logWarning("Failed to parse component '" + componentKey + "': " +
-                            result.error().map(e -> e.message()).orElse("unknown error"));
-                    return false;
-                }
-            } else {
-                item.setComponent(componentKey, component);
-                return true;
             }
-        } catch (Exception e) {
-            Logs.logWarning("Failed to set component " + componentKey);
-            if (io.th0rgal.oraxen.configs.Settings.DEBUG.toBool())
-                Logs.debug(e);
+            item.setComponent(key, result.result().orElseThrow());
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logs.logWarning("Failed to parse component '" + key + "'");
+            Logs.debug(e);
             return false;
         }
     }
 
+    private static DataComponentType<?> componentType(String key) throws ReflectiveOperationException {
+        key = normalizeComponentKey(key);
+        return NmsAccessors.dataComponentType(key.contains(":") ? key : "minecraft:" + key).orElse(null);
+    }
+
+    static <T> DataResult<T> decodeComponent(DataComponentType<T> type, Object value, RegistryAccess registries) {
+        return type.codecOrThrow().parse(RegistryOps.create(JsonOps.INSTANCE, registries), yamlToJson(value));
+    }
+
+    static JsonElement yamlToJson(Object value) {
+        if (value instanceof ConfigurationSection section) value = section.getValues(false);
+        return switch (value) {
+            case Map<?, ?> map -> {
+                JsonObject json = new JsonObject();
+                map.forEach((key, child) -> json.add(String.valueOf(key), yamlToJson(child)));
+                yield json;
+            }
+            case List<?> list -> {
+                JsonArray json = new JsonArray(list.size());
+                list.forEach(child -> json.add(yamlToJson(child)));
+                yield json;
+            }
+            case Number number -> new JsonPrimitive(number);
+            case Boolean bool -> new JsonPrimitive(bool);
+            case String text -> new JsonPrimitive(text);
+            case null -> JsonNull.INSTANCE;
+            default -> throw new IllegalArgumentException("Unsupported YAML value " + value.getClass().getSimpleName());
+        };
+    }
+
     @Override
-    @SuppressWarnings({ "unchecked", "rawtypes" })
-    public ItemStack applyGenericComponents(ItemStack itemStack, java.util.Map<String, Object> components) {
-        if (components.isEmpty()) return itemStack;
+    public ItemStack applyGenericComponents(ItemStack itemStack, Map<String, Object> components, Set<String> removals) {
+        if (components.isEmpty() && removals.isEmpty()) return itemStack;
 
         net.minecraft.world.item.ItemStack nmsItem = CraftItemStack.asNMSCopy(itemStack);
-        for (var entry : components.entrySet()) {
-            try {
-                Object location = ResourceLocationHelper.parse("minecraft:" + entry.getKey().toLowerCase());
-                if (location == null) continue;
-
-                DataComponentType componentType = getDataComponentType(location);
-                if (componentType == null) continue;
-
-                nmsItem.set(componentType, entry.getValue());
-            } catch (Exception e) {
-                Logs.logWarning("Failed to apply component '" + entry.getKey() + "'");
-                if (io.th0rgal.oraxen.configs.Settings.DEBUG.toBool())
-                    Logs.debug(e);
-            }
-        }
+        applyComponents(nmsItem, components, removals);
         return NmsAccessors.asBukkitCopy(nmsItem);
     }
 
-    private void convertConfigToNBT(ConfigurationSection config, net.minecraft.nbt.CompoundTag nbt) {
-        for (String key : config.getKeys(false)) {
-            Object value = config.get(key);
-            if (value instanceof ConfigurationSection section) {
-                handleConfigSectionValue(nbt, key, section);
-            } else if (value instanceof Number number) {
-                handleNumberValue(nbt, key, number);
-            } else if (value instanceof Boolean boolValue) {
-                nbt.putBoolean(key, boolValue);
-            } else if (value instanceof String stringValue) {
-                nbt.putString(key, stringValue);
-            } else if (value instanceof List<?> list) {
-                handleListValue(nbt, key, list);
+    static void applyComponents(net.minecraft.world.item.ItemStack item, Map<String, Object> components, Set<String> removals) {
+        for (var entry : components.entrySet()) {
+            try {
+                String key = normalizeComponentKey(entry.getKey());
+                DataComponentType<?> type = componentType(key);
+                if (type == null) continue;
+                if (type == DataComponents.CUSTOM_DATA)
+                    mergeCustomData(item, (CustomData) entry.getValue());
+                else if (key.equals("tooltip_display"))
+                    mergeTooltipDisplay(item, (TooltipDisplay) entry.getValue());
+                else
+                    setDecodedComponent(item, type, entry.getValue());
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                Logs.logWarning("Failed to apply component '" + entry.getKey() + "'");
+                Logs.debug(e);
+            }
+        }
+        for (String key : removals) {
+            try {
+                DataComponentType<?> type = componentType(key);
+                if (type == DataComponents.CUSTOM_DATA)
+                    clearCustomData(item);
+                else if (type != null)
+                    item.remove(type);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                Logs.logWarning("Failed to remove component '" + key + "'");
+                Logs.debug(e);
             }
         }
     }
 
-    private void handleConfigSectionValue(net.minecraft.nbt.CompoundTag nbt, String key, ConfigurationSection section) {
-        net.minecraft.nbt.CompoundTag compound = new net.minecraft.nbt.CompoundTag();
-        convertConfigToNBT(section, compound);
-        nbt.put(key, compound);
-    }
-
-    private void handleNumberValue(net.minecraft.nbt.CompoundTag nbt, String key, Number number) {
-        if (number instanceof Integer)
-            nbt.putInt(key, number.intValue());
-        else if (number instanceof Double)
-            nbt.putDouble(key, number.doubleValue());
-        else if (number instanceof Float)
-            nbt.putFloat(key, number.floatValue());
-        else if (number instanceof Long)
-            nbt.putLong(key, number.longValue());
-        else if (number instanceof Byte)
-            nbt.putByte(key, number.byteValue());
-        else if (number instanceof Short)
-            nbt.putShort(key, number.shortValue());
-    }
-
-    private void handleListValue(net.minecraft.nbt.CompoundTag nbt, String key, List<?> list) {
-        if (list.isEmpty()) {
-            return;
-        }
-
-        Object first = list.get(0);
-        if (first instanceof String) {
-            net.minecraft.nbt.ListTag stringList = new net.minecraft.nbt.ListTag();
-            for (Object s : list) {
-                stringList.add(net.minecraft.nbt.StringTag.valueOf(s.toString()));
-            }
-            nbt.put(key, stringList);
-        } else if (first instanceof Number) {
-            if (list.stream().anyMatch(element -> !(element instanceof Number))) {
-                Logs.logWarning("Mixed-type numeric list in NBT config for key: " + key);
-                return;
-            }
-
-            List<? extends Number> numbers = list.stream()
-                    .map(element -> (Number) element)
-                    .toList();
-            boolean hasFractional = numbers.stream()
-                    .anyMatch(number -> number instanceof Float || number instanceof Double);
-
-            if (hasFractional) {
-                net.minecraft.nbt.ListTag decimalList = new net.minecraft.nbt.ListTag();
-                numbers.forEach(number -> decimalList.add(net.minecraft.nbt.DoubleTag.valueOf(number.doubleValue())));
-                nbt.put(key, decimalList);
-                return;
-            }
-
-            boolean requiresLong = numbers.stream()
-                    .anyMatch(number -> number.longValue() > Integer.MAX_VALUE || number.longValue() < Integer.MIN_VALUE);
-            if (requiresLong) {
-                nbt.putLongArray(key, numbers.stream().mapToLong(Number::longValue).toArray());
-            } else {
-                nbt.putIntArray(key, numbers.stream().mapToInt(Number::intValue).toArray());
-            }
-        }
-    }
-
-    @SuppressWarnings("UnstableApiUsage")
-    @Override
-    public void consumableComponent(ItemBuilder item, ConfigurationSection section) {
-        Consumable.Builder consumable = Consumable.builder();
-        Consumable template = Optional.ofNullable(CraftItemStack.asNMSCopy(new ItemStack(item.getType()))
-                .getComponents().get(DataComponents.CONSUMABLE))
-                .orElse(Consumable.builder().build());
-
-        // Basic properties
-        consumable.consumeSeconds((float) section.getDouble("consume_seconds", template.consumeSeconds()));
-        consumable.animation(Optional.ofNullable(EnumUtils.getEnum(ItemUseAnimation.class,
-                section.getString("animation", "").toUpperCase()))
-                .orElse(template.animation()));
-        consumable.hasConsumeParticles(section.getBoolean("has_consume_particles", template.hasConsumeParticles()));
-
-        // Sound handling
-        String soundId = section.getString("sound");
-        if (soundId != null) {
-            SoundEvent soundEvent = getSoundEventFromId(soundId);
-            if (soundEvent != null) {
-                consumable.sound(Holder.direct(soundEvent));
-            } else {
-                consumable.sound(template.sound());
-            }
-        } else {
-            consumable.sound(template.sound());
-        }
-
-        // Effects handling
-        List<Map<?, ?>> effectsMap = section.getMapList("on_consume_effects");
-        if (effectsMap.isEmpty()) {
-            template.onConsumeEffects().forEach(consumable::onConsume);
-        } else {
-            for (Map<?, ?> effectSection : effectsMap) {
-                String type = Optional.ofNullable(effectSection.get("type"))
-                        .map(Object::toString)
-                        .orElse("");
-
-                switch (type.toLowerCase()) {
-                    case "apply_effects" -> handleApplyEffects(consumable, effectSection);
-                    case "remove_effects" -> handleRemoveEffects(consumable, effectSection);
-                    case "clear_all_effects" -> consumable.onConsume(new ClearAllStatusEffectsConsumeEffect());
-                    case "teleport_randomly" -> {
-                        float diameter = parseFloatValue(effectSection.get("diameter"), 16f, "teleport_randomly.diameter");
-                        boolean directionalParticles = Optional.ofNullable(effectSection.get("directional_particles"))
-                                .map(value -> Boolean.parseBoolean(value.toString()))
-                                .orElse(true);
-                        consumable.onConsume(NmsAccessors.teleportRandomlyEffect(diameter, directionalParticles));
-                    }
-                    case "play_sound" -> handlePlaySound(consumable, effectSection, template);
-                    default -> Logs.logWarning("Invalid ConsumeEffect-Type " + type);
-                }
-            }
-        }
-
-        item.setConsumableComponent(consumable.build());
-    }
-
-    @Override
-    public void deathProtectionComponent(ItemBuilder item, ConfigurationSection section) {
-        List<ConsumeEffect> effects = parseDeathProtectionEffects(section.getMapList("death_effects"));
-        item.setDeathProtectionComponent(new DeathProtection(effects));
-    }
-
-    private List<ConsumeEffect> parseDeathProtectionEffects(List<Map<?, ?>> effectSections) {
-        List<ConsumeEffect> effects = new ArrayList<>();
-
-        for (Map<?, ?> effectSection : effectSections) {
-            String type = Optional.ofNullable(effectSection.get("type"))
-                    .map(Object::toString)
-                    .orElse("");
-
-            switch (type.toLowerCase(Locale.ROOT)) {
-                case "apply_effects" -> addDeathProtectionStatusEffects(effects, effectSection);
-                case "remove_effects" -> addDeathProtectionRemoveEffects(effects, effectSection);
-                case "clear_all_effects" -> effects.add(new ClearAllStatusEffectsConsumeEffect());
-                case "teleport_randomly" -> {
-                    float diameter = parseFloatValue(effectSection.get("diameter"), 16f,
-                            "death_protection.teleport_randomly.diameter");
-                    boolean directionalParticles = Optional.ofNullable(effectSection.get("directional_particles"))
-                            .map(value -> Boolean.parseBoolean(value.toString()))
-                            .orElse(true);
-                    effects.add(NmsAccessors.teleportRandomlyEffect(diameter, directionalParticles));
-                }
-                case "play_sound" -> {
-                    String soundId = Optional.ofNullable(effectSection.get("sound"))
-                            .map(Object::toString)
-                            .orElse(null);
-                    if (soundId != null) {
-                        SoundEvent soundEvent = getSoundEventFromId(soundId);
-                        if (soundEvent != null)
-                            effects.add(new PlaySoundConsumeEffect(Holder.direct(soundEvent)));
-                    }
-                }
-                default -> Logs.logWarning("Invalid death_protection ConsumeEffect-Type " + type);
-            }
-        }
-
-        return effects;
-    }
-
-    private void addDeathProtectionStatusEffects(List<ConsumeEffect> effects, Map<?, ?> effectSection) {
-        if (!(effectSection.get("effects") instanceof Map<?, ?> configuredEffects))
-            return;
-
-        float probability = Math.max(0f, Math.min(1f,
-                parseFloatValue(effectSection.get("probability"), 1f, "death_protection.probability")));
-        List<MobEffectInstance> statusEffects = new ArrayList<>();
-
-        for (Map.Entry<?, ?> entry : configuredEffects.entrySet()) {
-            String effectId = entry.getKey().toString();
-            if (!(entry.getValue() instanceof Map<?, ?> rawMap)) {
-                Logs.logWarning("Invalid death_protection effect data for " + effectId + ": expected map");
-                continue;
-            }
-
-            Map<String, Object> effectData = new HashMap<>();
-            for (Map.Entry<?, ?> effectEntry : rawMap.entrySet())
-                effectData.put(String.valueOf(effectEntry.getKey()), effectEntry.getValue());
-
-            getMobEffectOptional(effectId)
-                    .map(BuiltInRegistries.MOB_EFFECT::wrapAsHolder)
-                    .ifPresentOrElse(effect -> {
-                        int duration = Math.max(parseIntegerValue(effectData.get("duration"), 1, "duration", effectId), 0) * 20;
-                        int amplifier = Math.max(parseIntegerValue(effectData.get("amplifier"), 0, "amplifier", effectId), 0);
-                        boolean ambient = Optional.ofNullable(effectData.get("ambient"))
-                                .map(value -> Boolean.parseBoolean(value.toString()))
-                                .orElse(false);
-                        boolean particles = Optional.ofNullable(effectData.get("show_particles"))
-                                .map(value -> Boolean.parseBoolean(value.toString()))
-                                .orElse(true);
-                        boolean icon = Optional.ofNullable(effectData.get("show_icon"))
-                                .map(value -> Boolean.parseBoolean(value.toString()))
-                                .orElse(true);
-
-                        statusEffects.add(new MobEffectInstance(
-                                effect, duration, amplifier, ambient, particles, icon));
-                    }, () -> Logs.logWarning("Invalid potion effect in death_protection: " + effectId));
-        }
-
-        if (!statusEffects.isEmpty())
-            effects.add(new ApplyStatusEffectsConsumeEffect(statusEffects, probability));
-    }
-
-    private void addDeathProtectionRemoveEffects(List<ConsumeEffect> effects, Map<?, ?> effectSection) {
-        if (!(effectSection.get("effects") instanceof List<?> effectIds))
-            return;
-
-        List<Holder<MobEffect>> mobEffects = effectIds.stream()
-                .map(Object::toString)
-                .map(this::getMobEffectOptional)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .map(BuiltInRegistries.MOB_EFFECT::wrapAsHolder)
-                .toList();
-
-        if (!mobEffects.isEmpty())
-            effects.add(new RemoveStatusEffectsConsumeEffect(HolderSet.direct(mobEffects)));
-    }
-
-    private void handleApplyEffects(Consumable.Builder consumable, Map<?, ?> effectSection) {
-        if (!(effectSection.get("effects") instanceof Map<?, ?> effects))
-            return;
-
-        float probability = parseFloatValue(effectSection.get("probability"), 1.0f, "probability");
-
-        for (Map.Entry<?, ?> entry : effects.entrySet()) {
-            String effectId = entry.getKey().toString();
-            if (!(entry.getValue() instanceof Map<?, ?> rawMap)) {
-                Logs.logWarning("Invalid effect data for " + effectId + ": expected map");
-                continue;
-            }
-            Map<String, Object> effectData = new HashMap<>();
-            for (Map.Entry<?, ?> effectEntry : rawMap.entrySet()) {
-                effectData.put(String.valueOf(effectEntry.getKey()), effectEntry.getValue());
-            }
-
-            getMobEffectOptional(effectId)
-                    .map(BuiltInRegistries.MOB_EFFECT::wrapAsHolder)
-                    .ifPresent(effect -> {
-                        int duration = Optional.ofNullable(effectData.get("duration"))
-                                .map(d -> parseIntegerValue(d, 1, "duration", effectId) * 20)
-                                .orElse(20);
-                        int amplifier = Optional.ofNullable(effectData.get("amplifier"))
-                                .map(a -> parseIntegerValue(a, 0, "amplifier", effectId))
-                                .orElse(0);
-                        boolean ambient = Optional.ofNullable(effectData.get("ambient"))
-                                .map(a -> Boolean.parseBoolean(a.toString()))
-                                .orElse(false);
-                        boolean particles = Optional.ofNullable(effectData.get("show_particles"))
-                                .map(p -> Boolean.parseBoolean(p.toString()))
-                                .orElse(true);
-                        boolean icon = Optional.ofNullable(effectData.get("show_icon"))
-                                .map(i -> Boolean.parseBoolean(i.toString()))
-                                .orElse(true);
-
-                        MobEffectInstance instance = new MobEffectInstance(
-                                effect, duration, amplifier, ambient, particles, icon);
-                        consumable.onConsume(new ApplyStatusEffectsConsumeEffect(instance, probability));
-                    });
-        }
-    }
-
-    private float parseFloatValue(Object value, float fallback, String fieldName) {
-        if (value == null) return fallback;
-        try {
-            return Float.parseFloat(value.toString());
-        } catch (NumberFormatException exception) {
-            Logs.logWarning("Invalid float value for " + fieldName + ": " + value + ", using " + fallback);
-            return fallback;
-        }
-    }
-
-    private int parseIntegerValue(Object value, int fallback, String fieldName, String effectId) {
-        if (value == null) return fallback;
-        try {
-            return Integer.parseInt(value.toString());
-        } catch (NumberFormatException exception) {
-            Logs.logWarning("Invalid integer value for " + fieldName + " in effect " + effectId + ": " + value + ", using " + fallback);
-            return fallback;
-        }
-    }
-
-    private void handleRemoveEffects(Consumable.Builder consumable, Map<?, ?> effectSection) {
-        if (!(effectSection.get("effects") instanceof List<?> effects))
-            return;
-
-        List<Holder<MobEffect>> mobEffects = effects.stream()
-                .map(Object::toString)
-                .map(this::getMobEffectOptional)
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .map(BuiltInRegistries.MOB_EFFECT::wrapAsHolder)
-                .toList();
-
-        if (!mobEffects.isEmpty()) {
-            consumable.onConsume(new RemoveStatusEffectsConsumeEffect(HolderSet.direct(mobEffects)));
-        }
-    }
-
-    private void handlePlaySound(Consumable.Builder consumable, Map<?, ?> effectSection, Consumable template) {
-        String soundIdStr = Optional.ofNullable(effectSection.get("sound"))
-                .map(Object::toString)
-                .orElse(null);
-
-        if (soundIdStr != null) {
-            getSoundEventOptional(soundIdStr)
-                    .map(BuiltInRegistries.SOUND_EVENT::wrapAsHolder)
-                    .map(PlaySoundConsumeEffect::new)
-                    .ifPresent(consumable::onConsume);
-        } else {
-            // Use template sound
-            consumable.onConsume(new PlaySoundConsumeEffect(template.sound()));
-        }
-    }
-
-    // ============ Reflection helpers for ResourceLocation/Identifier compatibility
-    // ============
-
-    /**
-     * Get DataComponentType by looking up the component location via reflection.
-     */
     @SuppressWarnings("unchecked")
-    private net.minecraft.core.component.DataComponentType<?> getDataComponentType(Object location) {
-        try {
-            java.lang.reflect.Method getOptional = BuiltInRegistries.DATA_COMPONENT_TYPE.getClass()
-                    .getMethod("getOptional", ResourceLocationHelper.getResourceLocationClass());
-            Optional<net.minecraft.core.component.DataComponentType<?>> result = (Optional<net.minecraft.core.component.DataComponentType<?>>) getOptional
-                    .invoke(
-                            BuiltInRegistries.DATA_COMPONENT_TYPE, location);
-            return result.orElse(null);
-        } catch (Exception e) {
-            Logs.logWarning("Failed to get data component type: " + e.getMessage());
-            return null;
-        }
+    private static <T> void setDecodedComponent(net.minecraft.world.item.ItemStack item, DataComponentType<T> type, Object value) {
+        item.set(type, (T) value);
     }
 
-    /**
-     * Get MobEffect optional by effect ID string.
-     */
-    @SuppressWarnings("unchecked")
-    private Optional<MobEffect> getMobEffectOptional(String effectId) {
-        try {
-            Object location = ResourceLocationHelper.parse(effectId);
-            java.lang.reflect.Method getOptional = BuiltInRegistries.MOB_EFFECT.getClass()
-                    .getMethod("getOptional", ResourceLocationHelper.getResourceLocationClass());
-            return (Optional<MobEffect>) getOptional.invoke(BuiltInRegistries.MOB_EFFECT, location);
-        } catch (Exception e) {
-            Logs.logWarning("Failed to get mob effect: " + effectId);
-            return Optional.empty();
-        }
+    private static void mergeCustomData(net.minecraft.world.item.ItemStack item, CustomData configured) {
+        CompoundTag merged = item.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag additions = configured.copyTag();
+        for (String key : NmsAccessors.tagKeys(additions))
+            if (!key.equals(BUKKIT_VALUES))
+                merged.put(key, additions.get(key));
+        CustomData.set(DataComponents.CUSTOM_DATA, item, merged);
     }
 
-    /**
-     * Get SoundEvent optional by sound ID string.
-     */
-    @SuppressWarnings("unchecked")
-    private Optional<SoundEvent> getSoundEventOptional(String soundId) {
-        try {
-            Object location = ResourceLocationHelper.parse(soundId);
-            java.lang.reflect.Method getOptional = BuiltInRegistries.SOUND_EVENT.getClass()
-                    .getMethod("getOptional", ResourceLocationHelper.getResourceLocationClass());
-            return (Optional<SoundEvent>) getOptional.invoke(BuiltInRegistries.SOUND_EVENT, location);
-        } catch (Exception e) {
-            Logs.logWarning("Failed to get sound event: " + soundId);
-            return Optional.empty();
-        }
+    private static void clearCustomData(net.minecraft.world.item.ItemStack item) {
+        CustomData existing = item.get(DataComponents.CUSTOM_DATA);
+        if (existing == null) return;
+        CompoundTag kept = new CompoundTag();
+        var bukkitValues = existing.copyTag().get(BUKKIT_VALUES);
+        if (bukkitValues != null) kept.put(BUKKIT_VALUES, bukkitValues);
+        CustomData.set(DataComponents.CUSTOM_DATA, item, kept);
     }
 
-    /**
-     * Create a SoundEvent from a sound ID string.
-     */
-    private SoundEvent getSoundEventFromId(String soundId) {
-        try {
-            Object location = ResourceLocationHelper.parse(soundId);
-            // SoundEvent constructor takes the location - use reflection since type differs
-            java.lang.reflect.Constructor<?> constructor = SoundEvent.class.getConstructor(
-                    ResourceLocationHelper.getResourceLocationClass(), Optional.class);
-            return (SoundEvent) constructor.newInstance(location, Optional.empty());
-        } catch (Exception e) {
-            Logs.logWarning("Failed to create sound event: " + soundId);
-            return null;
-        }
-    }
-
-    @Override
-    @Nullable
-    public Object consumableComponent(final ItemStack itemStack) {
-        if (itemStack == null)
-            return null;
-        try {
-            net.minecraft.world.item.ItemStack nmsItem = CraftItemStack.asNMSCopy(itemStack);
-            return nmsItem.get(DataComponents.CONSUMABLE);
-        } catch (Exception e) {
-            Logs.debug(e);
-        }
-        return null;
-    }
-
-    @Override
-    @Nullable
-    public Object deathProtectionComponent(final ItemStack itemStack) {
-        if (itemStack == null)
-            return null;
-        try {
-            net.minecraft.world.item.ItemStack nmsItem = CraftItemStack.asNMSCopy(itemStack);
-            return nmsItem.get(DataComponents.DEATH_PROTECTION);
-        } catch (Exception e) {
-            Logs.debug(e);
-        }
-        return null;
-    }
-
-    @Override
-    public ItemStack consumableComponent(final ItemStack itemStack, @Nullable Object consumable) {
-        if (consumable == null)
-            return itemStack;
-        try {
-            net.minecraft.world.item.ItemStack nmsItem = CraftItemStack.asNMSCopy(itemStack);
-            nmsItem.set(DataComponents.CONSUMABLE, (Consumable) consumable);
-            return NmsAccessors.asBukkitCopy(nmsItem);
-        } catch (Exception e) {
-            Logs.debug(e);
-        }
-        return itemStack;
-    }
-
-    @Override
-    public ItemStack deathProtectionComponent(final ItemStack itemStack, @Nullable Object deathProtection) {
-        if (!(deathProtection instanceof DeathProtection component))
-            return itemStack;
-        try {
-            net.minecraft.world.item.ItemStack nmsItem = CraftItemStack.asNMSCopy(itemStack);
-            nmsItem.set(DataComponents.DEATH_PROTECTION, component);
-            return NmsAccessors.asBukkitCopy(nmsItem);
-        } catch (Exception e) {
-            Logs.debug(e);
-        }
-        return itemStack;
-    }
-
-    @Override
-    public ItemStack removeDeathProtectionComponent(final ItemStack itemStack) {
-        if (itemStack == null) return null;
-        try {
-            net.minecraft.world.item.ItemStack nmsItem = CraftItemStack.asNMSCopy(itemStack);
-            nmsItem.remove(DataComponents.DEATH_PROTECTION);
-            return NmsAccessors.asBukkitCopy(nmsItem);
-        } catch (Exception e) {
-            Logs.debug(e);
-        }
-        return itemStack;
+    private static void mergeTooltipDisplay(net.minecraft.world.item.ItemStack item, TooltipDisplay configured) {
+        TooltipDisplay existing = item.get(DataComponents.TOOLTIP_DISPLAY);
+        if (existing != null)
+            for (DataComponentType<?> hidden : existing.hiddenComponents())
+                configured = configured.withHidden(hidden, true);
+        item.set(DataComponents.TOOLTIP_DISPLAY, configured);
     }
 
     @Override
@@ -982,15 +583,10 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
 
     private static EntityType<?> getEntityType(String entityId) {
         try {
-            Object location = ResourceLocationHelper.parse(entityId);
-            Method getValue = BuiltInRegistries.ENTITY_TYPE.getClass()
-                    .getMethod("getValue", ResourceLocationHelper.getResourceLocationClass());
-            Object entityType = getValue.invoke(BuiltInRegistries.ENTITY_TYPE, location);
-            if (entityType instanceof EntityType<?> type) return type;
-        } catch (ReflectiveOperationException e) {
-            Logs.debug(e);
+            return NmsAccessors.entityType(entityId);
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not resolve entity type: " + entityId, e);
         }
-        throw new IllegalStateException("Could not resolve entity type: " + entityId);
     }
 
     @Override

@@ -188,7 +188,8 @@ public class ItemUpdater implements Listener {
         ItemStack itemStack = Optional.ofNullable(entity.getEquipment()).map(EntityEquipment::getItemInMainHand).orElse(null);
 
         if (entity instanceof Player player && player.getGameMode() == GameMode.CREATIVE) return;
-        if (ItemUtils.isEmpty(itemStack) || ItemUtils.isTool(itemStack)) return;
+        // Vanilla wears down tools when they hit mobs, except shears
+        if (ItemUtils.isEmpty(itemStack) || (ItemUtils.isTool(itemStack) && itemStack.getType() != Material.SHEARS)) return;
         if (!(itemStack.getItemMeta() instanceof Damageable damageable) || !damageable.hasMaxDamage()) return;
 
         Optional.ofNullable(OraxenItems.getBuilderByItem(itemStack)).ifPresent(i -> {
@@ -539,23 +540,26 @@ public class ItemUpdater implements Listener {
         Optional<ItemBuilder> optionalBuilder = OraxenItems.getOptionalItemById(id);
         if (optionalBuilder.isEmpty() || optionalBuilder.get().getOraxenMeta().isNoUpdate()) return oldItem;
         ItemBuilder newItemBuilder = optionalBuilder.get();
+
+        // O(1) 64-bit schema fingerprint fast-path: skip full rebuild when the item already
+        // matches the compiled template schema.
+        CompiledItemTemplate compiled = ItemCompiler.compile(id, newItemBuilder);
+        if (compiled.shouldIgnoreUpdates()) return oldItem;
+        Long storedHash = ItemCompiler.readSchemaHash(oldItem);
+        if (storedHash != null && compiled.matchesFingerprint(storedHash)) return oldItem;
+
         NMSHandler nmsHandler = NMSHandlers.getHandler();
 
-        ItemStack newItem = nmsHandler.copyItemNBTTags(oldItem, newItemBuilder.build());
-        newItem.setAmount(oldItem.getAmount());
-        boolean clearDeathProtection = false;
-        Object deathProtectionComponent = null;
-        if (VersionUtil.atOrAbove("1.21.2")) {
-            if (newItemBuilder.hasDeathProtectionComponent()) {
-                deathProtectionComponent = Optional.ofNullable(nmsHandler.deathProtectionComponent(newItem))
-                        .orElseGet(newItemBuilder::getDeathProtectionComponent);
-            } else {
-                // Keep the material default (totems) and never copy a removed YAML component
-                // from the old stack.
-                deathProtectionComponent = nmsHandler.deathProtectionComponent(new ItemStack(newItem.getType()));
-                clearDeathProtection = deathProtectionComponent == null;
-            }
+        ItemStack built = newItemBuilder.build();
+        if (compiled.policy() == ItemReconciliationPolicy.FORCE_SCHEMA) {
+            built.setAmount(oldItem.getAmount());
+            ItemUtils.editItemMeta(built, meta -> ItemCompiler.stampSchemaHash(meta, compiled.schemaFingerprint()));
+            return nmsHandler.applyGenericComponents(built, Map.of(), newItemBuilder.unsetComponents());
         }
+
+        ItemStack newItem = newItemBuilder.isComponentUnset("custom_data") ? built
+                : nmsHandler.copyItemNBTTags(oldItem, built);
+        newItem.setAmount(oldItem.getAmount());
 
         ItemUtils.editItemMeta(newItem, itemMeta -> {
             ItemMeta oldMeta = oldItem.getItemMeta();
@@ -581,10 +585,12 @@ public class ItemUpdater implements Listener {
                     itemMeta.addEnchant(entry.getKey(), entry.getValue(), true);
             }
 
-            Integer cmd = CustomModelDataHelper.getCustomModelData(newMeta);
-            if (cmd == null)
-                cmd = CustomModelDataHelper.getCustomModelData(oldMeta);
-            CustomModelDataHelper.setCustomModelData(itemMeta, cmd);
+            if (!newItemBuilder.hasComponent("custom_model_data")) {
+                Integer cmd = CustomModelDataHelper.getCustomModelData(newMeta);
+                if (cmd == null)
+                    cmd = CustomModelDataHelper.getCustomModelData(oldMeta);
+                CustomModelDataHelper.setCustomModelData(itemMeta, cmd);
+            }
 
             // If OraxenItem has no lore, we should assume that 3rd-party plugin has added lore
             if (Settings.OVERRIDE_ITEM_LORE.toBool()) {
@@ -607,12 +613,8 @@ public class ItemUpdater implements Listener {
             if (itemMeta instanceof LeatherArmorMeta leatherMeta && oldMeta instanceof LeatherArmorMeta oldLeatherMeta && newMeta instanceof LeatherArmorMeta newLeatherMeta) {
                 // If it is not custom armor, keep color
                 if (oldItem.getType() == Material.LEATHER_HORSE_ARMOR) leatherMeta.setColor(oldLeatherMeta.getColor());
-                // If it is custom armor we use newLeatherMeta color, since the builder would have been altered
-                // in the process of creating the shader images. Then we just save the builder to update the config
-                else {
-                    leatherMeta.setColor(newLeatherMeta.getColor());
-                    newItemBuilder.save();
-                }
+                // If it is custom armor we use newLeatherMeta color
+                else leatherMeta.setColor(newLeatherMeta.getColor());
             }
 
             if (itemMeta instanceof PotionMeta potionMeta && oldMeta instanceof PotionMeta oldPotionMeta) {
@@ -662,8 +664,9 @@ public class ItemUpdater implements Listener {
                 if (newMeta.hasUseRemainder()) itemMeta.setUseRemainder(newMeta.getUseRemainder());
                 else if (oldMeta.hasUseRemainder()) itemMeta.setUseRemainder(oldMeta.getUseRemainder());
 
-                if (newMeta.hasDamageResistant()) itemMeta.setDamageResistant(newMeta.getDamageResistant());
-                else if (oldMeta.hasDamageResistant()) itemMeta.setDamageResistant(oldMeta.getDamageResistant());
+                if (!newItemBuilder.isComponentUnset("damage_resistant")
+                        && !newMeta.hasDamageResistant() && oldMeta.hasDamageResistant())
+                    itemMeta.setDamageResistant(oldMeta.getDamageResistant());
 
                 if (newMeta.hasTooltipStyle()) itemMeta.setTooltipStyle(newMeta.getTooltipStyle());
                 else if (oldMeta.hasTooltipStyle()) itemMeta.setTooltipStyle(oldMeta.getTooltipStyle());
@@ -705,15 +708,13 @@ public class ItemUpdater implements Listener {
             // Also remove it on 1.20.5+ due to maxStackSize component
             if (VersionUtil.atOrAbove("1.20.5") || !newItemBuilder.isUnstackable()) itemPdc.remove(UNSTACKABLE_KEY);
             else itemPdc.set(UNSTACKABLE_KEY, DataType.UUID, UUID.randomUUID());
+
+            // Stamp the compiled 64-bit schema fingerprint for O(1) future update checks.
+            ItemCompiler.stampSchemaHash(itemMeta, compiled.schemaFingerprint());
         });
 
-        nmsHandler.consumableComponent(newItem, Optional.ofNullable(nmsHandler.consumableComponent(newItem))
-                .orElse(nmsHandler.consumableComponent(oldItem)));
-
-        if (clearDeathProtection) return nmsHandler.removeDeathProtectionComponent(newItem);
-        return deathProtectionComponent != null
-                ? nmsHandler.deathProtectionComponent(newItem, deathProtectionComponent)
-                : newItem;
+        // Metadata transfer can restore components from the old stack or the base material.
+        return nmsHandler.applyGenericComponents(newItem, Map.of(), newItemBuilder.unsetComponents());
     }
 
 }

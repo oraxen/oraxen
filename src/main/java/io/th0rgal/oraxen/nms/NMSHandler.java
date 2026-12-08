@@ -3,8 +3,9 @@ package io.th0rgal.oraxen.nms;
 import io.th0rgal.oraxen.items.ItemBuilder;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -12,6 +13,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -30,6 +32,24 @@ public interface NMSHandler {
     }
 
     default void untrackFurnitureHitbox(org.bukkit.entity.Entity entity) {
+    }
+
+    default boolean showFurnitureBed(Player player, Location head, float feetYaw) {
+        return false;
+    }
+
+    default void hideFurnitureBed(Player player) {
+    }
+
+    default void forgetFurnitureBed(int playerEntityId) {
+    }
+
+    default boolean scheduleFurnitureBedCleanup(Entity entity, Runnable cleanup, @Nullable Runnable retired) {
+        return false;
+    }
+
+    default boolean advanceTimeWithoutEvent(World world, long amount) {
+        return false;
     }
 
     default void formatInventoryTitles(boolean enabled) {
@@ -75,34 +95,6 @@ public interface NMSHandler {
     BlockData correctBlockStates(Player player, EquipmentSlot slot, ItemStack itemStack);
 
     default void acknowledgeBlockChanges(Player player, Location packetBlock, boolean placement) {
-    }
-
-    default Object consumableComponent(ItemStack itemStack) {
-        return itemStack;
-    }
-
-    default ItemStack consumableComponent(ItemStack itemStack, Object consumableComponent) {
-        return itemStack;
-    }
-
-    default void consumableComponent(ItemBuilder itemBuilder, ConfigurationSection consumableSection) {
-
-    }
-
-    default Object deathProtectionComponent(ItemStack itemStack) {
-        return null;
-    }
-
-    default ItemStack deathProtectionComponent(ItemStack itemStack, Object deathProtectionComponent) {
-        return itemStack;
-    }
-
-    default ItemStack removeDeathProtectionComponent(ItemStack itemStack) {
-        return itemStack;
-    }
-
-    default void deathProtectionComponent(ItemBuilder itemBuilder, ConfigurationSection deathProtectionSection) {
-
     }
 
     default boolean supportsJukeboxPlaying() {
@@ -162,11 +154,11 @@ public interface NMSHandler {
     /**
      * Sets a component on an item using the DataComponents registry.
      * The parsed component is stored in ItemBuilder's generic components map
-     * and applied later during {@link #applyGenericComponents}.
+     * and applied later by {@link #applyGenericComponents(ItemStack, Map, Set)}.
      *
      * @param item         The ItemBuilder to modify
      * @param componentKey The component key (e.g. "food", "tool", "repairable")
-     * @param component    The component data (ConfigurationSection or direct object)
+     * @param component    The YAML value in the vanilla component format
      * @return true if the component was successfully parsed and stored
      */
     boolean setComponent(ItemBuilder item, String componentKey, Object component);
@@ -179,7 +171,19 @@ public interface NMSHandler {
      * @param components Map of component keys to parsed NMS component objects
      * @return The modified ItemStack
      */
-    ItemStack applyGenericComponents(ItemStack itemStack, Map<String, Object> components);
+    default ItemStack applyGenericComponents(ItemStack itemStack, Map<String, Object> components) {
+        return applyGenericComponents(itemStack, components, Set.of());
+    }
+
+    // Removals run last so they also override components inherited from the material.
+    default ItemStack applyGenericComponents(ItemStack itemStack, Map<String, Object> components, Set<String> removals) {
+        return itemStack;
+    }
+
+    static String normalizeComponentKey(String key) {
+        String normalized = key.toLowerCase(Locale.ROOT);
+        return normalized.startsWith("minecraft:") ? normalized.substring("minecraft:".length()) : normalized;
+    }
 
     class EmptyNMSHandler implements NMSHandler {
 
@@ -210,41 +214,9 @@ public interface NMSHandler {
         }
 
         @Override
-        public void consumableComponent(ItemBuilder item, ConfigurationSection section) {
-        }
-
-        @Override
-        public Object consumableComponent(ItemStack itemStack) {
-            return null;
-        }
-
-        @Override
-        public ItemStack consumableComponent(ItemStack itemStack, Object consumable) {
-            return itemStack;
-        }
-
-        @Override
-        public Object deathProtectionComponent(ItemStack itemStack) {
-            return null;
-        }
-
-        @Override
-        public ItemStack deathProtectionComponent(ItemStack itemStack, Object deathProtection) {
-            return itemStack;
-        }
-
-        @Override
-        public void deathProtectionComponent(ItemBuilder item, ConfigurationSection section) {
-        }
-
-        @Override
         public boolean setComponent(ItemBuilder item, String componentKey, Object component) {
             return false;
         }
 
-        @Override
-        public ItemStack applyGenericComponents(ItemStack itemStack, Map<String, Object> components) {
-            return itemStack;
-        }
     }
 }

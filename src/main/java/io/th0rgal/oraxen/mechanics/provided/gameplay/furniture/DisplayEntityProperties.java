@@ -1,11 +1,16 @@
 package io.th0rgal.oraxen.mechanics.provided.gameplay.furniture;
 
+import io.th0rgal.oraxen.utils.VectorUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionfc;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
@@ -49,17 +54,11 @@ public class DisplayEntityProperties {
         shadowRadius = (float) configSection.getDouble("shadow_radius");
         displayWidth = (float) configSection.getDouble("displayWidth", 0);
         displayHeight = (float) configSection.getDouble("displayHeight", 0);
-        if (configSection.isConfigurationSection("scale"))
-            scale = new Vector3f((float) configSection.getDouble("scale.x", 1.0),
-                    (float) configSection.getDouble("scale.y", 1.0),
-                    (float) configSection.getDouble("scale.z", 1.0));
-        else scale = null;
-
-        if (configSection.isConfigurationSection("translation"))
-            translation = new Vector3f((float) configSection.getDouble("translation.x", 0.0),
-                    (float) configSection.getDouble("translation.y", 0.0),
-                    (float) configSection.getDouble("translation.z", 0.0));
-        else translation = null;
+        Vector configuredScale = VectorUtils.readConfigVector(configSection, "scale", true);
+        scale = configuredScale != null ? configuredScale.toVector3f() : null;
+        String translationKey = configSection.contains("translation") ? "translation" : "offset";
+        Vector configuredTranslation = VectorUtils.readConfigVector(configSection, translationKey, false);
+        translation = configuredTranslation != null ? configuredTranslation.toVector3f() : null;
 
         if (viewRange == 0) viewRange = null;
         if (interpolationDuration == 0) interpolationDuration = null;
@@ -80,7 +79,7 @@ public class DisplayEntityProperties {
             trackingRotation = Display.Billboard.valueOf(configSection.getString("tracking_rotation", Display.Billboard.FIXED.name()));
         } catch (IllegalArgumentException e) {
             Logs.logError("Use of illegal tracking-rotation in " + itemID + " furniture.");
-            Logs.logError("Allowed ones are: " + Arrays.stream(ItemDisplay.ItemDisplayTransform.values()).toList().stream().map(Enum::name));
+            Logs.logError("Allowed ones are: " + Arrays.stream(Display.Billboard.values()).map(Enum::name).toList());
             Logs.logWarning("Set tracking-rotation to FIXED for " + itemID);
             trackingRotation = Display.Billboard.FIXED;
         }
@@ -179,6 +178,10 @@ public class DisplayEntityProperties {
     }
 
     public boolean ensureSameDisplayProperties(@NotNull Entity entity) {
+        return ensureSameDisplayProperties(entity, null);
+    }
+
+    public boolean ensureSameDisplayProperties(@NotNull Entity entity, @Nullable Quaternionfc modelRotation) {
         if (!(entity instanceof ItemDisplay itemDisplay)) return false;
         itemDisplay.setItemDisplayTransform(displayTransform);
         itemDisplay.setBillboard(Objects.requireNonNullElse(trackingRotation, Display.Billboard.FIXED));
@@ -188,8 +191,12 @@ public class DisplayEntityProperties {
         itemDisplay.setViewRange(Objects.requireNonNullElse(viewRange, 0));
         itemDisplay.setInterpolationDuration(Objects.requireNonNullElse(interpolationDuration, 0));
         itemDisplay.setInterpolationDelay(Objects.requireNonNullElse(interpolationDelay, 0));
-        itemDisplay.getTransformation().getScale().set(Objects.requireNonNullElse(scale, new Vector3f(1,1,1)));
-        itemDisplay.getTransformation().getTranslation().set(Objects.requireNonNullElse(translation, new Vector3f(0,0,0)));
+        Transformation transformation = itemDisplay.getTransformation();
+        if (modelRotation != null) transformation.getLeftRotation().set(modelRotation);
+        float defaultScale = displayTransform == ItemDisplay.ItemDisplayTransform.FIXED ? 0.5f : 1f;
+        transformation.getScale().set(Objects.requireNonNullElse(scale, new Vector3f(defaultScale)));
+        transformation.getTranslation().set(Objects.requireNonNullElse(translation, new Vector3f(0,0,0)));
+        itemDisplay.setTransformation(transformation);
 
         return true;
     }

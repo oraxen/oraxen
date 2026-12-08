@@ -156,6 +156,11 @@ public class ConfigsManager {
         languagesFolder.mkdir();
         migrateLegacyDiscordInvite(languagesFolder);
         String languageFile = "languages/" + settings.getString(Settings.PLUGIN_LANGUAGE.getPath()) + ".yml";
+        if (!new File(plugin.getDataFolder(), languageFile).exists()
+                && plugin.getClass().getClassLoader().getResource(languageFile) == null) {
+            Logs.logWarning("Language file " + languageFile + " does not exist, using languages/english.yml instead.");
+            languageFile = "languages/english.yml";
+        }
         language = validate(tempManager, languageFile, defaultLanguage);
 
         // check itemsFolder
@@ -894,13 +899,13 @@ public class ConfigsManager {
     }
 
     public void assignAllUsedModelDatas() {
-        migrateFurnitureBarriers();
+        migrateFurnitureConfigs();
         Map<Material, Map<Integer, String>> assignedModelDatas = new HashMap<>();
         for (File file : getItemFiles())
             assignUsedModelData(file, assignedModelDatas);
     }
 
-    private void migrateFurnitureBarriers() {
+    private void migrateFurnitureConfigs() {
         Map<File, YamlConfiguration> configurations = new LinkedHashMap<>();
         List<ConfigurationSection> items = new ArrayList<>();
         for (File file : getItemFiles()) {
@@ -1080,9 +1085,8 @@ public class ConfigsManager {
             try {
                 config.save(itemFile);
             } catch (Exception e1) {
-                if (Settings.DEBUG.toBool())
-                    Logs.logError("Failed to save the item configuration using the fallback serializer.");
-                    Logs.debug(e1);
+                Logs.logError("Failed to save the item configuration using the fallback serializer.");
+                Logs.debug(e1);
             }
         }
     }

@@ -4,18 +4,28 @@ import io.th0rgal.oraxen.utils.MinecraftVersion;
 import io.th0rgal.oraxen.utils.VersionUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagNetworkSerialization;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.JukeboxSong;
-import net.minecraft.world.item.consume_effects.TeleportRandomlyConsumeEffect;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
 import org.bukkit.NamespacedKey;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
@@ -24,9 +34,11 @@ import org.bukkit.inventory.ItemStack;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Version-specific calls used by the shared handler sources in {@code nms/shared}.
@@ -35,16 +47,21 @@ import java.util.Set;
 final class NmsAccessors {
 
     private static final boolean is263OrAbove = VersionUtil.uses263PacketAccessors(MinecraftVersion.getCurrentVersion());
+    private static final Method asBukkitMirror = is263OrAbove ? findAsBukkitMirror() : null;
 
     private NmsAccessors() {
     }
 
-    static Set<String> tagKeys(CompoundTag tag) {
-        return tag.keySet();
+    private static Method findAsBukkitMirror() {
+        try {
+            return CraftItemStack.class.getMethod("asBukkitMirror", net.minecraft.world.item.ItemStack.class);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
     }
 
-    static void removeTag(CompoundTag tag, String key) {
-        tag.remove(key);
+    static Set<String> tagKeys(CompoundTag tag) {
+        return tag.keySet();
     }
 
     @SuppressWarnings("unchecked") // The renamed accessor retains the same Map key/value types.
@@ -105,6 +122,26 @@ final class NmsAccessors {
         return tagKey.location();
     }
 
+    static Optional<DataComponentType<?>> dataComponentType(String id) {
+        return BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(Identifier.parse(id));
+    }
+
+    static EntityType<?> entityType(String id) {
+        return BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse(id));
+    }
+
+    static SoundEvent createSoundEvent(String id) {
+        return SoundEvent.createVariableRangeEvent(Identifier.parse(id));
+    }
+
+    /**
+     * Gets the path of a vanilla sound, or an empty string for sounds outside the minecraft namespace.
+     */
+    static String vanillaSoundPath(SoundEvent sound) {
+        Identifier location = sound.location();
+        return "minecraft".equals(location.getNamespace()) ? location.getPath() : "";
+    }
+
     static NamespacedKey recipeKey(ResourceKey<?> key) {
         return CraftNamespacedKey.fromResourceKey(key);
     }
@@ -113,26 +150,13 @@ final class NmsAccessors {
         return new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(CraftItemStack.asNMSCopy(item)));
     }
 
-    static TeleportRandomlyConsumeEffect teleportRandomlyEffect(float diameter, boolean directionalParticles) {
-        if (is263OrAbove) {
-            try {
-                return TeleportRandomlyConsumeEffect.class.getConstructor(float.class, boolean.class)
-                        .newInstance(diameter, directionalParticles);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Failed to create 26.3 teleport effect", e);
-            }
-        }
-        return new TeleportRandomlyConsumeEffect(diameter);
-    }
-
     static ItemStack asBukkitCopy(net.minecraft.world.item.ItemStack nmsItem) {
         if (is263OrAbove) {
             // 26.3 removed asCraftMirror and changed asBukkitCopy's parameter type.
             // Mirror a copied stack to preserve independent Bukkit copy semantics.
             try {
-                return ItemStack.class.cast(CraftItemStack.class
-                        .getMethod("asBukkitMirror", net.minecraft.world.item.ItemStack.class)
-                        .invoke(null, nmsItem.copy()));
+                if (asBukkitMirror == null) throw new NoSuchMethodException("CraftItemStack#asBukkitMirror");
+                return ItemStack.class.cast(asBukkitMirror.invoke(null, nmsItem.copy()));
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("Failed to copy 26.3 item stack", e);
             }
@@ -148,5 +172,92 @@ final class NmsAccessors {
 
     static Optional<Holder<JukeboxSong>> jukeboxSong(ServerLevel level, net.minecraft.world.item.ItemStack nmsItem) {
         return JukeboxSong.fromStack(nmsItem);
+    }
+
+    static ClientboundPlayerInfoUpdatePacket.Entry transformPlayerInfoEntry(
+            ClientboundPlayerInfoUpdatePacket.Entry entry,
+            UnaryOperator<Component> transform) {
+        Component displayName = entry.displayName();
+        if (displayName == null) return entry;
+        Component transformed = transform.apply(displayName);
+        if (transformed.equals(displayName)) return entry;
+        return new ClientboundPlayerInfoUpdatePacket.Entry(
+                entry.profileId(), entry.profile(), entry.listed(), entry.latency(), entry.gameMode(),
+                transformed, entry.showHat(), entry.listOrder(), entry.chatSession());
+    }
+
+    /**
+     * Rebuilds team text without linking to the team-color and parameter accessor
+     * signatures, which changed between 26.1 and 26.3.
+     */
+    static ClientboundSetPlayerTeamPacket transformPlayerTeam(ClientboundSetPlayerTeamPacket packet,
+            UnaryOperator<Component> transform) {
+        var parameters = packet.getParameters().orElse(null);
+        if (parameters == null) return packet;
+
+        try {
+            Component oldName = (Component) TeamAccessors.NAME.invoke(parameters);
+            Component oldPrefix = (Component) TeamAccessors.PREFIX.invoke(parameters);
+            Component oldSuffix = (Component) TeamAccessors.SUFFIX.invoke(parameters);
+            Component name = transform.apply(oldName);
+            Component prefix = transform.apply(oldPrefix);
+            Component suffix = transform.apply(oldSuffix);
+            if (name == oldName && prefix == oldPrefix && suffix == oldSuffix) return packet;
+
+            PlayerTeam team = new PlayerTeam(new Scoreboard(), packet.getName());
+            team.setDisplayName(name);
+            team.setPlayerPrefix(prefix);
+            team.setPlayerSuffix(suffix);
+            team.setCollisionRule((Team.CollisionRule) TeamAccessors.COLLISION_RULE.invoke(parameters));
+            team.setNameTagVisibility((Team.Visibility) TeamAccessors.VISIBILITY.invoke(parameters));
+            TeamAccessors.UNPACK_OPTIONS.invoke(team, TeamAccessors.OPTIONS.invoke(parameters));
+            TeamAccessors.SET_COLOR.invoke(team, TeamAccessors.COLOR.invoke(parameters));
+            team.getPlayers().addAll(packet.getPlayers());
+            return ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(team,
+                    packet.getTeamAction() == ClientboundSetPlayerTeamPacket.Action.ADD);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Failed to copy team packet", e);
+        }
+    }
+
+    private static final class TeamAccessors {
+        private static final Method NAME = getter("getDisplayName", "displayName");
+        private static final Method PREFIX = getter("getPlayerPrefix", "playerPrefix");
+        private static final Method SUFFIX = getter("getPlayerSuffix", "playerSuffix");
+        private static final Method COLLISION_RULE = getter("getCollisionRule", "collisionRule");
+        private static final Method VISIBILITY = getter("getNametagVisibility", "nameTagVisibility");
+        private static final Method OPTIONS = getter("getOptions", "options");
+        private static final Method COLOR = getter("getColor", "color");
+        private static final Method UNPACK_OPTIONS = setter("unpackOptions", OPTIONS);
+        private static final Method SET_COLOR = setter("setColor", COLOR);
+
+        private static Method getter(String oldName, String newName) {
+            try {
+                Class<?> type = ClientboundSetPlayerTeamPacket.Parameters.class;
+                try {
+                    return type.getMethod(oldName);
+                } catch (NoSuchMethodException ignored) {
+                    return type.getMethod(newName);
+                }
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("Failed to resolve team parameter " + oldName, e);
+            }
+        }
+
+        private static Method setter(String name, Method getter) {
+            try {
+                return PlayerTeam.class.getMethod(name, getter.getReturnType());
+            } catch (NoSuchMethodException e) {
+                throw new IllegalStateException("Failed to resolve PlayerTeam." + name, e);
+            }
+        }
+    }
+
+    static boolean advanceTimeWithoutEvent(org.bukkit.World world, long amount) {
+        ServerLevel level = ((org.bukkit.craftbukkit.CraftWorld) world).getHandle();
+        return level.dimensionType().defaultClock().map(clock -> {
+            level.clockManager().setTotalTicks(clock, Math.max(world.getFullTime() + amount, 0L));
+            return true;
+        }).orElse(false);
     }
 }
