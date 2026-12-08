@@ -1190,17 +1190,30 @@ public class ResourcePack {
         Map<Key, JsonArray> providersByFont = new LinkedHashMap<>();
         for (final Glyph glyph : fontManager.getBaseGlyphs()) {
             if (glyph.hasBitmap()) continue;
+            if (glyph.hasMissingTexture(packFolder.toPath())) {
+                Logs.logWarning("The texture specified for " + glyph.getName()
+                        + " does not exist. Using the placeholder glyph texture.");
+                glyph.setTexture("required/exit_icon");
+            }
             JsonObject glyphJson = glyph.toJson();
             if (glyphJson != null) fontProviders(providersByFont, glyph.getTargetFont()).add(glyphJson);
         }
-        for (FontManager.GlyphBitMap glyphBitMap : FontManager.glyphBitMaps.values()) {
+        for (Map.Entry<String, FontManager.GlyphBitMap> bitmapEntry : FontManager.glyphBitMaps.entrySet()) {
+            FontManager.GlyphBitMap glyphBitMap = bitmapEntry.getValue();
+            FontManager.GlyphBitMap effectiveGlyphBitMap = glyphBitMap;
+            if (Glyph.isMissingTexture(glyphBitMap.texture(), packFolder.toPath())) {
+                Logs.logWarning("The texture specified for bitmap " + bitmapEntry.getKey()
+                        + " does not exist. Using the placeholder glyph texture.");
+                effectiveGlyphBitMap = new FontManager.GlyphBitMap("required/exit_icon.png", glyphBitMap.rows(),
+                        glyphBitMap.columns(), glyphBitMap.ascent(), glyphBitMap.height());
+            }
             Set<Key> targetFonts = new HashSet<>();
             for (Glyph glyph : fontManager.getBaseGlyphs()) {
                 if (glyph.hasBitmap() && glyph.getBitMap() != null && glyph.getBitMap().equals(glyphBitMap))
                     targetFonts.add(glyph.getTargetFont());
             }
             for (Key targetFont : targetFonts)
-                fontProviders(providersByFont, targetFont).add(glyphBitMap.toJson(fontManager, targetFont));
+                fontProviders(providersByFont, targetFont).add(effectiveGlyphBitMap.toJson(fontManager, targetFont));
         }
         for (final Font font : fontManager.getFonts()) {
             fontProviders(providersByFont, Key.key("minecraft", "default")).add(font.toJson());
