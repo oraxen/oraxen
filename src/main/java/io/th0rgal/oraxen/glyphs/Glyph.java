@@ -352,8 +352,8 @@ public class Glyph {
      */
     @Nullable
     private VerificationContext buildVerificationContext(Path packFolder, List<Glyph> glyphs) {
-        String texturePath = resolveTexturePath();
-        File textureFile = resolveTextureFile(packFolder, texturePath);
+        String texturePath = resolveTexturePath(texture);
+        File textureFile = resolveTextureFile(packFolder, texturePath, texture);
 
         boolean hasExplicitMinecraftNamespace = texture.startsWith("minecraft:");
         String textureName = textureFile.getName().split("\\.")[0].toUpperCase();
@@ -376,7 +376,7 @@ public class Glyph {
                 maxWidth, maxHeight, conflictingGlyphs);
     }
 
-    private String resolveTexturePath() {
+    private static String resolveTexturePath(String texture) {
         String basePath = texture.contains(":")
                 ? "assets/" + StringUtils.substringBefore(texture, ":") + "/textures/"
                 : "textures/";
@@ -384,7 +384,7 @@ public class Glyph {
         return basePath + textureName;
     }
 
-    private File resolveTextureFile(Path packFolder, String texturePath) {
+    private static File resolveTextureFile(Path packFolder, String texturePath, String texture) {
         boolean isMinecraft = !texture.contains(":") || texture.split(":")[0].equals("minecraft");
         if (!isMinecraft || packFolder.resolve(texturePath).toFile().exists()) {
             File file = packFolder.resolve(texturePath).toFile();
@@ -397,12 +397,34 @@ public class Glyph {
     }
 
     @Nullable
-    private BufferedImage loadImage(File textureFile) {
+    private static BufferedImage loadImage(File textureFile) {
         try {
             return ImageIO.read(textureFile);
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /**
+     * Returns whether this glyph references a custom texture that cannot be loaded from the pack folder.
+     * Explicit minecraft resource locations may reference vanilla assets outside the pack folder.
+     */
+    public boolean hasMissingTexture(Path packFolder) {
+        return isMissingTexture(texture, packFolder);
+    }
+
+    /**
+     * Returns whether a texture references a custom texture that cannot be loaded from the pack folder.
+     * Explicit minecraft resource locations may reference vanilla assets outside the pack folder.
+     */
+    public static boolean isMissingTexture(String texture, Path packFolder) {
+        if (!texture.endsWith(".png"))
+            texture += ".png";
+        String texturePath = resolveTexturePath(texture);
+        File textureFile = resolveTextureFile(packFolder, texturePath, texture);
+        boolean isVanillaTexture = texture.startsWith("minecraft:")
+                || MATERIAL_NAMES.contains(textureFile.getName().split("\\.")[0].toUpperCase());
+        return !isVanillaTexture && (!textureFile.exists() || loadImage(textureFile) == null);
     }
 
     private Set<String> findConflictingGlyphs(List<Glyph> glyphs) {

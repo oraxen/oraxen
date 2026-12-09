@@ -10,6 +10,7 @@ public class MiscMechanic extends Mechanic {
     private final boolean canStripLogs;
     private final boolean piglinsIgnoreWhenEquipped;
     private final boolean compostable;
+    private final double compostChance;
     private final boolean preventRenaming;
 
     private final boolean allowInVanillaRecipes;
@@ -20,6 +21,7 @@ public class MiscMechanic extends Mechanic {
         canStripLogs = ConfigPropertyValues.bool(MiscMechanicFactory.class, section, MiscMechanicFactory.PROP_CAN_STRIP_LOGS);
         piglinsIgnoreWhenEquipped = ConfigPropertyValues.bool(MiscMechanicFactory.class, section, MiscMechanicFactory.PROP_PIGLINS_IGNORE_WHEN_EQUIPPED);
         compostable = ConfigPropertyValues.bool(MiscMechanicFactory.class, section, MiscMechanicFactory.PROP_COMPOSTABLE);
+        compostChance = Math.clamp(ConfigPropertyValues.decimal(MiscMechanicFactory.class, section, MiscMechanicFactory.PROP_COMPOST_CHANCE), 0.0, 1.0);
         preventRenaming = ConfigPropertyValues.bool(MiscMechanicFactory.class, section, MiscMechanicFactory.PROP_PREVENT_RENAMING);
         allowInVanillaRecipes = ConfigPropertyValues.bool(MiscMechanicFactory.class, section, MiscMechanicFactory.PROP_ALLOW_IN_VANILLA_RECIPES);
     }
@@ -28,6 +30,7 @@ public class MiscMechanic extends Mechanic {
     public boolean canStripLogs() { return canStripLogs; }
     public boolean piglinIgnoreWhenEquipped() { return piglinsIgnoreWhenEquipped; }
     public boolean isCompostable() { return compostable; }
+    public double getCompostChance() { return compostChance; }
     public boolean preventsRenaming() { return preventRenaming; }
 
     public boolean isAllowedInVanillaRecipes() { return allowInVanillaRecipes; }

@@ -226,6 +226,8 @@ public abstract class RecipeLoader {
             ingredientDisplays = Map.copyOf(displays);
         }
         managesPermission(CustomRecipe.fromRecipe(recipe));
+        if (!getSection().getBoolean("unlock-on-join", true))
+            RecipesEventsManager.get().excludeFromDiscovery(keyed.getKey());
     }
 
     public static Map<Integer, List<ItemStack>> ingredientDisplays(NamespacedKey key) {

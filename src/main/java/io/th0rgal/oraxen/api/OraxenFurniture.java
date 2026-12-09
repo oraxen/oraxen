@@ -463,6 +463,7 @@ public class OraxenFurniture {
             List<Map<?, ?>> serializedPdc = PersistentDataSerializer.toMapList(oldPdc);
             serializedPdc.removeIf(map -> Stream.of(MUSIC_DISC_KEY, EVOLUTION_KEY, STORAGE_KEY, PERSONAL_STORAGE_KEY).map(NamespacedKey::toString).noneMatch(map::containsValue));
             PersistentDataSerializer.fromMapList(serializedPdc, newEntity.getPersistentDataContainer());
+            mechanic.restorePlacement(oldPdc.get(PLACEMENT_KEY, PersistentDataType.STRING), newEntity);
         } else {
             mechanic.syncModelRotation(entity);
         }

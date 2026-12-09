@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.pack.generation;
 
 import io.th0rgal.oraxen.utils.HashUtils;
+import io.th0rgal.oraxen.utils.MinecraftRelease;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -22,6 +23,7 @@ public class PackVersion implements Comparable<PackVersion> {
     private volatile UUID packUUID;
     private volatile Supplier<String> packURL = () -> null;
     private volatile byte[] packSHA1;
+    private volatile boolean buildFailed;
 
     /**
      * Creates a new pack version.
@@ -98,6 +100,22 @@ public class PackVersion implements Comparable<PackVersion> {
         this.packUUID = packUUID;
     }
 
+    /** Whether this generation failed to build the ZIP, so the previous ZIP and upload are kept. */
+    public boolean isBuildFailed() {
+        return buildFailed;
+    }
+
+    public void setBuildFailed(boolean buildFailed) {
+        this.buildFailed = buildFailed;
+    }
+
+    /** Reuses the download URL, hash and UUID of a previous upload of this pack. */
+    public void copyUploadFrom(PackVersion previous) {
+        this.packURL = previous.packURL;
+        this.packSHA1 = previous.packSHA1;
+        this.packUUID = previous.packUUID;
+    }
+
     /**
      * Checks if this pack version supports the given pack format.
      *
@@ -115,7 +133,7 @@ public class PackVersion implements Comparable<PackVersion> {
      * @return true if this pack likely supports the protocol
      */
     public boolean supportsProtocol(int protocolVersion) {
-        int estimatedFormat = ProtocolVersion.getPackFormatForProtocol(protocolVersion);
+        int estimatedFormat = MinecraftRelease.getResourcePackFormatForProtocol(protocolVersion);
         return supportsFormat(estimatedFormat);
     }
 

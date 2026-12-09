@@ -34,6 +34,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.view.AnvilView;
 
 import java.util.Arrays;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class MiscListener implements Listener {
 
@@ -86,9 +87,9 @@ public class MiscListener implements Listener {
         if (mechanic == null || !mechanic.isCompostable()) return;
 
         if (levelled.getLevel() < levelled.getMaximumLevel()) {
-            if (Math.random() <= 0.65) levelled.setLevel(levelled.getLevel() + 1); // Same as wheat
+            boolean filled = compost(levelled, mechanic);
             composter.setBlockData(levelled);
-            composter.getWorld().playEffect(composter.getLocation(), Effect.COMPOSTER_FILL_ATTEMPT, 0, 1);
+            composter.getWorld().playEffect(composter.getLocation(), Effect.COMPOSTER_FILL_ATTEMPT, filled ? 1 : 0, 1);
 
             ItemStack item = event.getItem();
             item.setAmount(item.getAmount() - 1);
@@ -113,13 +114,21 @@ public class MiscListener implements Listener {
         event.setUseItemInHand(Event.Result.ALLOW);
 
         if (levelled.getLevel() < levelled.getMaximumLevel()) {
-            if (Math.random() <= 0.65) levelled.setLevel(levelled.getLevel() + 1); // Same as wheat
+            boolean filled = compost(levelled, mechanic);
             block.setBlockData(levelled);
-            block.getWorld().playEffect(block.getLocation(), Effect.COMPOSTER_FILL_ATTEMPT, 0, 1);
+            block.getWorld().playEffect(block.getLocation(), Effect.COMPOSTER_FILL_ATTEMPT, filled ? 1 : 0, 1);
             if (player.getGameMode() != GameMode.CREATIVE) item.setAmount(item.getAmount() - 1);
             Utils.swingHand(player, event.getHand());
+            event.setUseInteractedBlock(Event.Result.DENY);
+            event.setUseItemInHand(Event.Result.DENY);
         }
 
+    }
+
+    private static boolean compost(Levelled levelled, MiscMechanic mechanic) {
+        if (ThreadLocalRandom.current().nextDouble() >= mechanic.getCompostChance()) return false;
+        levelled.setLevel(levelled.getLevel() + 1);
+        return true;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)

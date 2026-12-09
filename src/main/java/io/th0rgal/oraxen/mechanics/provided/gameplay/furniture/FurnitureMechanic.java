@@ -8,6 +8,8 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.OraxenFurniture;
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.compatibilities.provided.blocklocker.BlockLockerMechanic;
+import io.th0rgal.oraxen.configs.AppearanceMode;
+import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.mechanics.Mechanic;
 import io.th0rgal.oraxen.items.ItemBuilder;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
@@ -49,7 +51,6 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -72,6 +73,7 @@ public class FurnitureMechanic extends Mechanic {
     public static final NamespacedKey EVOLUTION_KEY = new NamespacedKey(OraxenPlugin.get(), "evolution");
     public static final NamespacedKey STAGE_INDEX_KEY = new NamespacedKey(OraxenPlugin.get(), "stage_index");
     public static final NamespacedKey BARRIER_KEY = new NamespacedKey(OraxenPlugin.get(), "barriers");
+    public static final NamespacedKey PLACEMENT_KEY = new NamespacedKey(OraxenPlugin.get(), "placement");
     private static final NamespacedKey MODEL_ROTATION_KEY = new NamespacedKey(OraxenPlugin.get(), "furniture_model_rotation");
 
     private final int hardness;
@@ -110,6 +112,7 @@ public class FurnitureMechanic extends Mechanic {
     private final BlockLockerMechanic blockLocker;
     private final RestrictedRotation restrictedRotation;
     private final List<FurnitureTextDefinition> textDefinitions;
+    private final Map<PlacementSurface, NamespacedKey> placementModels;
 
     public record FurnitureHitbox(double offsetX, double offsetY, double offsetZ, float width, float height) {
 
@@ -169,6 +172,18 @@ public class FurnitureMechanic extends Mechanic {
                 Logs.logError("Allowed ones are: " + Arrays.toString(RestrictedRotation.values()));
                 Logs.logWarning("Setting to STRICT");
                 return STRICT;
+            }
+        }
+    }
+
+    public enum PlacementSurface {
+        FLOOR, WALL, ROOF;
+
+        static @Nullable PlacementSurface fromConfig(String key) {
+            try {
+                return valueOf(key.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                return null;
             }
         }
     }
@@ -239,7 +254,7 @@ public class FurnitureMechanic extends Mechanic {
         section.set("type", furnitureType.name());
 
         displayEntityProperties = furnitureType == FurnitureType.DISPLAY_ENTITY && properties != null
-                ? new DisplayEntityProperties(properties) : new DisplayEntityProperties();
+                ? new DisplayEntityProperties(properties, getItemID()) : new DisplayEntityProperties();
 
         barriers = parseBarriers(section);
 
@@ -319,6 +334,60 @@ public class FurnitureMechanic extends Mechanic {
         blockLocker = blockLockerSection != null ? new BlockLockerMechanic(blockLockerSection) : null;
 
         textDefinitions = parseTextDefinitions(section);
+        placementModels = parsePlacementModels(section);
+    }
+
+    private Map<PlacementSurface, NamespacedKey> parsePlacementModels(ConfigurationSection section) {
+        ConfigurationSection placements = section.getConfigurationSection("placements");
+        if (placements == null) return Map.of();
+        if (!VersionUtil.atOrAbove("1.21.2")) {
+            Logs.logWarning("Ignoring placements for furniture <gold>" + getItemID() + "</gold>: item_model requires Minecraft 1.21.2 or newer.");
+            return Map.of();
+        }
+
+        Map<PlacementSurface, NamespacedKey> models = new EnumMap<>(PlacementSurface.class);
+        for (String key : placements.getKeys(false)) {
+            PlacementSurface surface = PlacementSurface.fromConfig(key);
+            if (surface == null) {
+                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: use floor, wall or roof.");
+                continue;
+            }
+            ConfigurationSection placement = placements.getConfigurationSection(key);
+            String itemModel = placement != null ? placement.getString("item_model") : null;
+            NamespacedKey modelKey = itemModel != null ? NamespacedKey.fromString(itemModel) : null;
+            if (modelKey == null) {
+                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: invalid item_model <gold>" + itemModel + "</gold>.");
+                continue;
+            }
+            models.put(surface, modelKey);
+        }
+        return models;
+    }
+
+    public boolean hasPlacementModels() {
+        return !placementModels.isEmpty();
+    }
+
+    /** Returns the configured item model for the surface the furniture was placed on, if any. */
+    public @Nullable NamespacedKey getPlacementModel(Entity baseEntity) {
+        if (placementModels.isEmpty()) return null;
+        String surface = baseEntity.getPersistentDataContainer().get(PLACEMENT_KEY, PersistentDataType.STRING);
+        PlacementSurface placementSurface = surface != null ? PlacementSurface.fromConfig(surface) : null;
+        return placementSurface != null ? placementModels.get(placementSurface) : null;
+    }
+
+    private PlacementSurface placementSurface(Location location, @Nullable BlockFace facing) {
+        if (facing == BlockFace.DOWN) return PlacementSurface.ROOF;
+        if (facing == null || facing.getModY() != 0) return PlacementSurface.FLOOR;
+        boolean floorOnly = hasLimitedPlacing() && limitedPlacing.isFloor() && !limitedPlacing.isWall();
+        return floorOnly && allowWallForLimitedFloor(location, facing) ? PlacementSurface.FLOOR : PlacementSurface.WALL;
+    }
+
+    private static ItemStack withItemModel(ItemStack item, @Nullable NamespacedKey model) {
+        if (model == null) return item;
+        ItemStack result = item.clone();
+        ItemUtils.editItemMeta(result, meta -> meta.setItemModel(model));
+        return result;
     }
 
     private List<BlockLocation> parseBarriers(ConfigurationSection section) {
@@ -807,7 +876,7 @@ public class FurnitureMechanic extends Mechanic {
 
     public Entity place(Location location) {
 
-        return place(location, OraxenItems.getItemById(getItemID()).build(), 0f, BlockFace.NORTH, true);
+        return place(location, OraxenItems.getItemById(getItemID()).build(), 0f, null, true);
     }
 
     public Entity place(Location location, Float yaw, BlockFace facing) {
@@ -824,16 +893,18 @@ public class FurnitureMechanic extends Mechanic {
         if (entityClass == null) entityClass = ItemFrame.class;
 
         ItemStack item = OraxenItems.getOptionalItemById(placedItemId).map(b -> b.build().clone()).orElse(originalItem.clone());
-        item = applyAppearance(item, null);
+        PlacementSurface surface = placementSurface(location, facing);
         if (evolvingFurniture == null) {
             ItemUtils.editItemMeta(item, meta -> ItemUtils.setDisplayName(meta, Component.empty()));
         }
         item.setAmount(1);
 
-        ItemStack displayItem = item;
+        ItemStack baseItem = item;
         boolean registerText = hasTextDefinitions();
         Entity baseEntity = EntityUtils.spawnEntity(correctedSpawnLocation(location, resolvedFacing, yaw), entityClass, (e) -> {
-            setEntityData(e, yaw, displayItem, resolvedFacing);
+            if (hasPlacementModels())
+                e.getPersistentDataContainer().set(PLACEMENT_KEY, PersistentDataType.STRING, surface.name().toLowerCase(Locale.ROOT));
+            setEntityData(e, yaw, applyAppearance(e, baseItem), resolvedFacing);
             if (registerText) FurnitureTextRegistry.register(e, textDefinitions);
         });
         if (this.isModelEngine() && PluginUtils.isEnabled("ModelEngine")) {
@@ -866,9 +937,18 @@ public class FurnitureMechanic extends Mechanic {
         return appearance.apply(result, stage);
     }
 
-    /** Restores the configured appearance after the inventory item updater has run. */
+    /**
+     * Resolves the displayed model of a placed furniture: the active jukebox or growth stage model first,
+     * then the model for its placement surface, then the default model.
+     */
     public ItemStack applyAppearance(Entity entity, ItemStack item) {
-        int stageIndex = entity.getPersistentDataContainer().getOrDefault(STAGE_INDEX_KEY, PersistentDataType.INTEGER, 0);
+        boolean jukeboxModel = hasJukeboxActiveModel();
+        if (jukeboxModel && MusicDiscHelpers.hasMusicDisc(entity.getPersistentDataContainer())) {
+            String activeModel = jukebox.getActiveModel();
+            return appearance != null && appearance.hasStage(activeModel) ? applyAppearance(item, activeModel)
+                    : withItemModel(item, new NamespacedKey("oraxen", getItemID() + "/" + activeModel));
+        }
+        int stageIndex = entity.getPersistentDataContainer().getOrDefault(STAGE_INDEX_KEY, PersistentDataType.INTEGER, initialStageIndex);
         GrowthStage stage = hasGrowthStages() ? getGrowthStage(stageIndex) : null;
         String modelKey = stage != null ? stage.getModelKey() : null;
         if (appearance == null && modelKey != null && !modelKey.isEmpty() && VersionUtil.atOrAbove("1.21.2")) {
@@ -877,7 +957,38 @@ public class FurnitureMechanic extends Mechanic {
                     getItemID() + "/" + modelKey)));
             return result;
         }
-        return applyAppearance(item, stage != null ? stage.getModelKey() : null);
+        if (modelKey != null && !modelKey.isEmpty()) return applyAppearance(item, modelKey);
+        NamespacedKey model = getPlacementModel(entity);
+        ItemStack result = applyAppearance(item, null);
+        if (model != null) return withItemModel(result, model);
+        // Replace a previous jukebox or placement model with the regular one.
+        if (appearance == null && (jukeboxModel || entity.getPersistentDataContainer().has(PLACEMENT_KEY)))
+            ItemUtils.editItemMeta(result, meta -> meta.setItemModel(getDefaultItemModel()));
+        return result;
+    }
+
+    /** The item model of the item placed as this furniture, without any placement model. */
+    public @Nullable NamespacedKey getDefaultItemModel() {
+        ItemMeta meta = OraxenItems.getOptionalItemById(placedItemId).or(() -> OraxenItems.getOptionalItemById(getItemID()))
+                .map(builder -> builder.build().getItemMeta()).orElse(null);
+        return meta != null && meta.hasItemModel() ? meta.getItemModel() : null;
+    }
+
+    /** Keeps the placement surface of furniture that replaced another one and refreshes its model. */
+    public void restorePlacement(@Nullable String surface, @Nullable Entity baseEntity) {
+        if (surface == null || baseEntity == null || !hasPlacementModels()) return;
+        baseEntity.getPersistentDataContainer().set(PLACEMENT_KEY, PersistentDataType.STRING, surface);
+        ItemStack item = getFurnitureItem(baseEntity);
+        if (item != null) setFurnitureItem(baseEntity, applyAppearance(baseEntity, item));
+    }
+
+    /** Whether this jukebox swaps to an additional item model while it plays. */
+    public boolean hasJukeboxActiveModel() {
+        if (jukebox == null || !jukebox.hasActiveModel()) return false;
+        if (appearance != null && appearance.hasStage(jukebox.getActiveModel())) return true;
+        if (!VersionUtil.atOrAbove("1.21.2") || !AppearanceMode.isItemPropertiesEnabled()) return false;
+        OraxenMeta meta = OraxenItems.getOptionalItemById(getItemID()).map(ItemBuilder::getOraxenMeta).orElse(null);
+        return meta != null && meta.hasAdditionalModels() && meta.getAdditionalModel(jukebox.getActiveModel()) != null;
     }
 
     private boolean allowWallForLimitedFloor(Location location, BlockFace blockFace) {
@@ -1069,32 +1180,12 @@ public class FurnitureMechanic extends Mechanic {
     }
 
     private void setItemDisplayData(ItemDisplay itemDisplay, ItemStack item, Float yaw, DisplayEntityProperties properties, BlockFace facing) {
-        itemDisplay.setItemDisplayTransform(properties.getDisplayTransform());
-        if (properties.hasSpecifiedViewRange()) itemDisplay.setViewRange(properties.getViewRange());
-        if (properties.hasInterpolationDuration()) itemDisplay.setInterpolationDuration(properties.getInterpolationDuration());
-        if (properties.hasInterpolationDelay()) itemDisplay.setInterpolationDelay(properties.getInterpolationDelay());
-        if (properties.hasTrackingRotation()) itemDisplay.setBillboard(properties.getTrackingRotation());
-        if (properties.hasShadowRadius()) itemDisplay.setShadowRadius(properties.getShadowRadius());
-        if (properties.hasShadowStrength()) itemDisplay.setShadowStrength(properties.getShadowStrength());
-        if (properties.hasBrightness()) itemDisplay.setBrightness(displayEntityProperties.getBrightness());
-
+        properties.ensureSameDisplayProperties(itemDisplay, getDisplayModelRotation());
         itemDisplay.setDisplayWidth(properties.getDisplayWidth());
         itemDisplay.setDisplayHeight(properties.getDisplayHeight());
         itemDisplay.setItemStack(item);
 
-        // Set scale to .5 if FIXED aka ItemFrame to fix size. Also flip it 90 degrees on pitch
-        boolean isFixed = properties.getDisplayTransform().equals(ItemDisplay.ItemDisplayTransform.FIXED);
-        Transformation transform = itemDisplay.getTransformation();
-        transform.getLeftRotation().set(getDisplayModelRotation());
-        if (properties.hasScale()) {
-            transform.getScale().set(properties.getScale());
-        } else transform.getScale().set(isFixed ? new Vector3f(0.5f, 0.5f, 0.5f) : new Vector3f(1f, 1f, 1f));
-
-        // Apply translation offset if specified
-        if (properties.hasTranslation()) {
-            transform.getTranslation().set(properties.getTranslation());
-        }
-
+        boolean isFixed = properties.getDisplayTransform() == ItemDisplay.ItemDisplayTransform.FIXED;
         // since FIXED is meant to mimic ItemFrames, we rotate it to match the ItemFrame's rotation
         // 1.20 Fixes this, will break for 1.19.4 but added disclaimer in console
         float pitch;
@@ -1107,7 +1198,6 @@ public class FurnitureMechanic extends Mechanic {
             else if (limitedPlacing.isWall() && facing.getModY() == 0) yaw = 90f * facing.ordinal() - 180;
         } else pitch = 0;
 
-        itemDisplay.setTransformation(transform);
         itemDisplay.setRotation(yaw, pitch);
     }
 

@@ -38,7 +38,7 @@ import java.util.Map;
  *       and provides version lookup functionality.</li>
  *   <li><b>PackVersion</b> - Represents a single pack version with its format number and
  *       supported format range.</li>
- *   <li><b>ProtocolVersion</b> - Maps network protocol versions to pack formats and version strings.</li>
+ *   <li><b>MinecraftRelease</b> - Maps Minecraft versions and network protocols to pack formats.</li>
  *   <li><b>PlayerVersionDetector</b> - Detects player client versions using the ViaVersion API.</li>
  *   <li><b>MultiVersionPackSender</b> - Sends the appropriate pack version to each player based on their client.</li>
  *   <li><b>MultiVersionUploadManager</b> - Handles uploading all pack versions to the hosting provider.</li>
@@ -69,7 +69,7 @@ import java.util.Map;
  *
  * @see PackVersionManager
  * @see PackVersion
- * @see ProtocolVersion
+ * @see io.th0rgal.oraxen.utils.MinecraftRelease
  * @see PlayerVersionDetector
  * @see io.th0rgal.oraxen.pack.dispatch.MultiVersionPackSender
  * @see io.th0rgal.oraxen.pack.upload.MultiVersionUploadManager
@@ -108,12 +108,13 @@ public class MultiVersionPackGenerator {
      *
      * @param output Virtual files to include in all pack versions
      * @param switchingFromSinglePack true if switching from single-pack mode (treat as reload)
+     * @return whether the legacy pack.zip was written
      */
-    public void generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack) {
-        generateMultipleVersions(output, switchingFromSinglePack, new JsonArray());
+    public boolean generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack) {
+        return generateMultipleVersions(output, switchingFromSinglePack, new JsonArray());
     }
 
-    public void generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack, JsonArray generatedOverlayEntries) {
+    public boolean generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack, JsonArray generatedOverlayEntries) {
         Logs.logInfo("Generating multi-version resource packs...");
 
         // Fire event to allow modifications before generation
@@ -137,6 +138,7 @@ public class MultiVersionPackGenerator {
         List<MaterializedFile> materializedFiles = new java.util.ArrayList<>();
         JsonObject originalMcmeta = null;
         boolean hasRootMcmeta = false;
+        boolean unreadable = false;
         for (VirtualFile file : output) {
             try (InputStream inputStream = file.getInputStream()) {
                 byte[] content = org.apache.commons.io.IOUtils.toByteArray(inputStream);
@@ -154,13 +156,17 @@ public class MultiVersionPackGenerator {
                     }
                 }
             } catch (Exception e) {
-                Logs.logWarning("Failed to read VirtualFile " + file.getPath() + ": " + e.getMessage());
+                Logs.logError("Failed to read " + file.getPath() + ", keeping the previous packs");
+                Logs.debug(e);
+                unreadable = true;
             }
         }
 
+        if (unreadable) return false;
+
         // Keep legacy pack.zip up to date for API callers using the same post-event
         // output content as the generated multi-version packs.
-        writeLegacyPack(materializedFiles);
+        boolean legacyWritten = writeLegacyPack(materializedFiles);
 
         // Generate each pack version
         Collection<PackVersion> versions = versionManager.getAllVersions();
@@ -170,6 +176,7 @@ public class MultiVersionPackGenerator {
                 generatePackVersion(packVersion, materializedFiles, originalMcmeta);
                 successCount++;
             } catch (Exception e) {
+                packVersion.setBuildFailed(true);
                 Logs.logError("Failed to generate pack for " + packVersion.getMinecraftVersion() + ": " + e.getMessage());
                 if (Settings.DEBUG.toBool()) {
                     Logs.debug(e);
@@ -185,6 +192,7 @@ public class MultiVersionPackGenerator {
 
         // Upload and send packs to players
         uploadAndSendPacks(switchingFromSinglePack);
+        return legacyWritten;
     }
 
     private void generatePackVersion(PackVersion packVersion, List<MaterializedFile> materializedFiles, JsonObject originalMcmeta) {
@@ -227,7 +235,9 @@ public class MultiVersionPackGenerator {
 
         // Generate the zip file
         File packFile = packVersion.getPackFile();
-        ZipUtils.writeZipFile(packFile, versionOutput);
+        if (!ZipUtils.writeZipFile(packFile, versionOutput)) {
+            throw new IllegalStateException("Failed to write " + packFile.getName());
+        }
 
         Logs.logSuccess("  Created: " + packFile.getName() + " (" + formatFileSize(packFile.length()) + ")");
     }
@@ -254,7 +264,7 @@ public class MultiVersionPackGenerator {
         return PackMcmetaUtils.toVirtualFile(mcmeta);
     }
 
-    private void writeLegacyPack(List<MaterializedFile> materializedFiles) {
+    private boolean writeLegacyPack(List<MaterializedFile> materializedFiles) {
         try {
             boolean supportsSplitAtlas = PlatformCapabilities.supportsSplitItemAtlas(PlatformCapabilities.currentVersion());
             byte[] itemsAtlasBytes = supportsSplitAtlas ? null : findMaterializedContent(materializedFiles, ITEMS_ATLAS_PATH);
@@ -272,13 +282,15 @@ public class MultiVersionPackGenerator {
                 String name = path.contains("/") ? path.substring(path.lastIndexOf("/") + 1) : path;
                 legacyOutput.add(new VirtualFile(parentFolder, name, stream));
             }
-            ZipUtils.writeZipFile(legacyPack, legacyOutput);
+            if (ZipUtils.writeZipFile(legacyPack, legacyOutput)) return true;
+            Logs.logWarning("Kept the previous " + legacyPack.getName() + " in multi-version mode");
         } catch (Exception e) {
             Logs.logWarning("Failed to refresh legacy pack.zip in multi-version mode: " + e.getMessage());
             if (Settings.DEBUG.toBool()) {
                 Logs.debug(e);
             }
         }
+        return false;
     }
 
     private byte[] findMaterializedContent(List<MaterializedFile> materializedFiles, String targetPath) {
@@ -315,12 +327,14 @@ public class MultiVersionPackGenerator {
         SchedulerUtil.runTask(() -> {
             io.th0rgal.oraxen.pack.upload.MultiVersionUploadManager uploadManager = OraxenPlugin.get().getMultiVersionUploadManager();
             // Detect reload: either the multi-version manager already existed (re-generation),
-            // or we're switching from single-pack mode (which cleared the old manager before we got here).
+            // or we are switching from single-pack mode.
             boolean isReload = uploadManager != null || switchingFromSinglePack;
             if (uploadManager == null) {
                 uploadManager = new io.th0rgal.oraxen.pack.upload.MultiVersionUploadManager(OraxenPlugin.get());
                 OraxenPlugin.get().setMultiVersionUploadManager(uploadManager);
             }
+            // Replaces the single-pack manager, which kept serving players during generation.
+            OraxenPlugin.get().setUploadManager(null);
             uploadManager.uploadAndSendToPlayers(versionManager, isReload, isReload);
         });
     }

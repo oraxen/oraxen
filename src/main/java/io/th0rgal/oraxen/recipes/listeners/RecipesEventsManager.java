@@ -15,6 +15,7 @@ import io.th0rgal.oraxen.utils.InventoryUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -30,6 +31,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantInventory;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.RecipeChoice;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.inventory.SmithingTransformRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 
@@ -147,10 +150,20 @@ public class RecipesEventsManager implements Listener {
             return;
         }
         CraftingRegistration registration = registration(state, recipe);
-        RecipeCrafting.Match match = registration == null ? null : registration.matcher().match(event.getInventory().getMatrix());
-        if (match != null && match.counted()) {
+        ItemStack[] ingredients = event.getInventory().getMatrix();
+        RecipeCrafting.Match match = registration == null ? null : registration.matcher().match(ingredients);
+        boolean craftRemainders = hasCustomRemainders(recipe, ingredients);
+        if (match != null && (match.counted() || craftRemainders)) {
             CountedCrafting.take(event, registration.matcher(), match, registration.transform() == null,
                     (matched, matrix) -> withBackpackContents(registeredResult(recipe, registration, matched), matrix));
+            return;
+        }
+        if (registration == null && craftRemainders) {
+            ItemStack result = event.getCurrentItem();
+            if (result == null || result.isEmpty()) return;
+            ItemStack crafted = result.clone();
+            CountedCrafting.take(event, vanillaMatcher(((Keyed) recipe).getKey(), event.getWhoClicked().getWorld()),
+                    new RecipeCrafting.Match(null, CountedCrafting.usedOnce(ingredients)), true, (matched, matrix) -> crafted.clone());
             return;
         }
         if (registration != null && registration.transform() == null && recipe != event.getRecipe())
@@ -196,13 +209,37 @@ public class RecipesEventsManager implements Listener {
         Recipe recipe = resolveCrafting(selected, matrix, state);
         if (!canCraftWithCrafter(recipe, matrix, state)) return null;
         CraftingRegistration registration = registration(state, recipe);
-        if (registration == null) return result;
-        RecipeCrafting.Match match = registration.matcher().match(matrix);
-        if (match == null) return null;
-        if (recipe != selected || registration.transform() != null) result = registeredResult(recipe, registration, match);
-        if (crafter != null && result != null && !result.isEmpty() && match.counted())
-            CountedCrafting.consumeCrafterExtras(block, crafter, matrix, match);
+        RecipeCrafting.Match match = null;
+        if (registration != null) {
+            match = registration.matcher().match(matrix);
+            if (match == null) return null;
+            if (recipe != selected || registration.transform() != null) result = registeredResult(recipe, registration, match);
+        }
+        if (crafter == null || result == null || result.isEmpty()) return result;
+        if (hasCustomRemainders(recipe, matrix)) {
+            // The crafter output is handled here, so the vanilla craft is cancelled by returning null.
+            CountedCrafting.craftInCrafter(block, crafter, matrix,
+                    match == null ? CountedCrafting.usedOnce(matrix) : match.amounts(), result);
+            return null;
+        }
+        if (match != null && match.counted()) CountedCrafting.consumeCrafterExtras(block, crafter, matrix, match);
         return result;
+    }
+
+    // Other recipe types return their own remainders, such as the original book when cloning one.
+    private static boolean hasCustomRemainders(Recipe recipe, ItemStack[] matrix) {
+        return (recipe instanceof ShapedRecipe || recipe instanceof ShapelessRecipe) && CountedCrafting.hasCraftRemainders(matrix);
+    }
+
+    private static RecipeCrafting.Matcher vanillaMatcher(NamespacedKey key, World world) {
+        return matrix -> {
+            if (containsRestrictedCraftingIngredient(matrix)) return null;
+            ItemStack[] grid = matrix;
+            if (matrix.length == 4) grid = new ItemStack[]{matrix[0], matrix[1], null, matrix[2], matrix[3], null, null, null, null};
+            Recipe recipe = Bukkit.getCraftingRecipe(grid, world);
+            return recipe instanceof Keyed keyed && key.equals(keyed.getKey())
+                    ? new RecipeCrafting.Match(null, CountedCrafting.usedOnce(matrix)) : null;
+        };
     }
 
     private static ItemStack registeredResult(Recipe recipe, CraftingRegistration registration, RecipeCrafting.Match match) {
@@ -279,7 +316,11 @@ public class RecipesEventsManager implements Listener {
 
     public void discoverRecipes(Player player) {
         if (!Settings.ADD_RECIPES_TO_BOOK.toBool()) return;
-        player.discoverRecipes(getPermittedRecipes(player).stream().map(r -> NamespacedKey.fromString(r.getName(), OraxenPlugin.get())).collect(Collectors.toSet()));
+        Set<NamespacedKey> excluded = recipes.excludedFromDiscovery();
+        player.discoverRecipes(getPermittedRecipes(player).stream()
+                .map(r -> NamespacedKey.fromString(r.getName(), OraxenPlugin.get()))
+                .filter(key -> !excluded.contains(key))
+                .collect(Collectors.toSet()));
     }
 
     public void resetRecipes() {
@@ -294,6 +335,9 @@ public class RecipesEventsManager implements Listener {
         recipes.craftingRecipes().forEach((key, value) -> {
             if (keys.contains(key)) staging.craftingRecipes.put(key, value);
         });
+        for (NamespacedKey key : recipes.excludedFromDiscovery()) {
+            if (keys.contains(key)) staging.excludedFromDiscovery.add(key);
+        }
         for (CustomRecipe recipe : recipes.whitelistedCraftRecipesOrdered()) {
             if (keys.contains(recipe.getKey())) whitelistRecipe(recipe);
         }
@@ -314,6 +358,10 @@ public class RecipesEventsManager implements Listener {
 
     public void addPermissionRecipe(CustomRecipe recipe, String permission) {
         stagingRecipes().permissionsPerRecipe.put(recipe.getKey(), permission);
+    }
+
+    public void excludeFromDiscovery(NamespacedKey key) {
+        stagingRecipes().excludedFromDiscovery.add(key);
     }
 
     public void beginSmithingReload() {
@@ -474,9 +522,10 @@ public class RecipesEventsManager implements Listener {
     private record RecipeState(Map<NamespacedKey, String> permissionsPerRecipe,
                                Set<CustomRecipe> whitelistedCraftRecipes,
                                List<CustomRecipe> whitelistedCraftRecipesOrdered,
-                               Map<NamespacedKey, CraftingRegistration> craftingRecipes) {
+                               Map<NamespacedKey, CraftingRegistration> craftingRecipes,
+                               Set<NamespacedKey> excludedFromDiscovery) {
         private static RecipeState empty() {
-            return new RecipeState(Map.of(), Set.of(), List.of(), Map.of());
+            return new RecipeState(Map.of(), Set.of(), List.of(), Map.of(), Set.of());
         }
     }
 
@@ -485,10 +534,12 @@ public class RecipesEventsManager implements Listener {
         private final Map<NamespacedKey, String> permissionsPerRecipe = new HashMap<>();
         private final Set<CustomRecipe> whitelistedCraftRecipes = new HashSet<>();
         private final List<CustomRecipe> whitelistedCraftRecipesOrdered = new ArrayList<>();
+        private final Set<NamespacedKey> excludedFromDiscovery = new HashSet<>();
 
         private RecipeState freeze() {
             return new RecipeState(Map.copyOf(permissionsPerRecipe), Set.copyOf(whitelistedCraftRecipes),
-                    List.copyOf(whitelistedCraftRecipesOrdered), Collections.unmodifiableMap(new LinkedHashMap<>(craftingRecipes)));
+                    List.copyOf(whitelistedCraftRecipesOrdered), Collections.unmodifiableMap(new LinkedHashMap<>(craftingRecipes)),
+                    Set.copyOf(excludedFromDiscovery));
         }
     }
 

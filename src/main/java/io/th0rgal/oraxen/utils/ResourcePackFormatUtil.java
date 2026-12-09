@@ -1,65 +1,11 @@
 package io.th0rgal.oraxen.utils;
 
-import java.util.Arrays;
-import java.util.Comparator;
+import java.util.function.ToIntFunction;
 
 /**
- * Resolves the correct {@code pack_format} for the server's current Minecraft version.
- *
- * <p>No Bukkit/Paper API exposes pack formats, so this keeps a maintained
- * version-to-format mapping that must be extended for new Minecraft releases.</p>
+ * Resolves the {@code pack_format} values for Minecraft versions from {@link MinecraftRelease}.
  */
 public final class ResourcePackFormatUtil {
-
-    // Ordering matters: every "26.x" namespace entry must precede all "1.x" entries,
-    // because a major-26 version compares greater than any "1.x" threshold.
-    private static final PackFormatThreshold[] PACK_FORMAT_THRESHOLDS = {
-            new PackFormatThreshold("26.3", 97),
-            new PackFormatThreshold("26.2", 88),
-            new PackFormatThreshold("26.1", 84),
-            new PackFormatThreshold("26", 84),
-            new PackFormatThreshold("1.26.3", 97),
-            new PackFormatThreshold("1.26.2", 88),
-            new PackFormatThreshold("1.26.1", 84),
-            new PackFormatThreshold("1.21.11", 75),
-            new PackFormatThreshold("1.21.9", 69),
-            new PackFormatThreshold("1.21.7", 64),
-            new PackFormatThreshold("1.21.6", 63),
-            new PackFormatThreshold("1.21.5", 55),
-            new PackFormatThreshold("1.21.4", 46),
-            new PackFormatThreshold("1.21.2", 42),
-            new PackFormatThreshold("1.21", 34),
-            new PackFormatThreshold("1.20.5", 32),
-            new PackFormatThreshold("1.20.3", 22),
-            new PackFormatThreshold("1.20.2", 18),
-            new PackFormatThreshold("1.20", 15)
-    };
-    private static final PackFormatThreshold[] DATA_PACK_FORMAT_THRESHOLDS = {
-            new PackFormatThreshold("26.3", 121),
-            new PackFormatThreshold("26.2", 107),
-            new PackFormatThreshold("26.1", 101),
-            new PackFormatThreshold("26", 101),
-            new PackFormatThreshold("1.26.3", 121),
-            new PackFormatThreshold("1.26.2", 107),
-            new PackFormatThreshold("1.26.1", 101),
-            new PackFormatThreshold("1.21.11", 94),
-            new PackFormatThreshold("1.21.9", 88),
-            new PackFormatThreshold("1.21.7", 81),
-            new PackFormatThreshold("1.21.6", 80),
-            new PackFormatThreshold("1.21.5", 71),
-            new PackFormatThreshold("1.21.4", 61),
-            new PackFormatThreshold("1.21.2", 57),
-            new PackFormatThreshold("1.21", 48),
-            new PackFormatThreshold("1.20.5", 41),
-            new PackFormatThreshold("1.20.3", 26),
-            new PackFormatThreshold("1.20.2", 18),
-            new PackFormatThreshold("1.20", 15)
-    };
-
-    private static final MinecraftVersion LATEST_KNOWN_VERSION = Arrays.stream(PACK_FORMAT_THRESHOLDS)
-            .map(PackFormatThreshold::minimumVersion)
-            .max(Comparator.naturalOrder())
-            .orElseThrow();
 
     private ResourcePackFormatUtil() {
     }
@@ -67,14 +13,10 @@ public final class ResourcePackFormatUtil {
     /**
      * The newest Minecraft version this mapping knows about.
      *
-     * <p>The pack-format table is already updated for every Minecraft release, so callers
-     * needing a "latest version" baseline can derive it here instead of keeping their own
-     * hardcoded constant.</p>
-     *
-     * @return The newest Minecraft version present in the pack-format table.
+     * @return The first version of the newest {@link MinecraftRelease}.
      */
     public static MinecraftVersion getLatestKnownVersion() {
-        return LATEST_KNOWN_VERSION;
+        return MinecraftRelease.latest().getFirstVersion();
     }
 
     public static int getCurrentResourcePackFormat() {
@@ -86,37 +28,29 @@ public final class ResourcePackFormatUtil {
     }
 
     /**
-     * Gets the pack format for a specific Minecraft version.
-     * This is a best-effort mapping based on known version-to-format relationships.
-     * Used by multi-version pack generation to map server versions to pack formats.
+     * Gets the resource pack format for a Minecraft version.
+     * Versions older than every known release use the oldest known format.
      *
      * @param version Minecraft version to get pack format for
      * @return Pack format number
      */
     public static int getPackFormatForVersion(MinecraftVersion version) {
-        return getFormatForVersion(version, PACK_FORMAT_THRESHOLDS);
+        return getFormatForVersion(version, MinecraftRelease::getResourcePackFormat);
     }
 
     public static int getDataPackFormatForVersion(MinecraftVersion version) {
-        return getFormatForVersion(version, DATA_PACK_FORMAT_THRESHOLDS);
+        return getFormatForVersion(version, MinecraftRelease::getDataPackFormat);
     }
 
-    private static int getFormatForVersion(MinecraftVersion version, PackFormatThreshold[] thresholds) {
-        // Compare on major/minor/build only: a "26.3-pre1" server already uses the 26.3 formats,
-        // while MinecraftVersion#compareTo would sort it below the "26.3" release threshold.
-        MinecraftVersion release = new MinecraftVersion(version.getMajor(), version.getMinor(), version.getBuild());
-        for (PackFormatThreshold threshold : thresholds) {
-            if (release.isAtLeast(threshold.minimumVersion)) {
-                return threshold.packFormat;
-            }
-        }
+    private static int getFormatForVersion(MinecraftVersion version, ToIntFunction<MinecraftRelease> format) {
+        MinecraftRelease release = MinecraftRelease.fromVersion(version);
+        int releaseFormat = release != null ? format.applyAsInt(release) : 0;
+        if (releaseFormat > 0) return releaseFormat;
 
-        return thresholds[thresholds.length - 1].packFormat;
-    }
-
-    private record PackFormatThreshold(MinecraftVersion minimumVersion, int packFormat) {
-        private PackFormatThreshold(String minimumVersion, int packFormat) {
-            this(new MinecraftVersion(minimumVersion), packFormat);
-        }
+        return MinecraftRelease.all().stream()
+                .mapToInt(format)
+                .filter(value -> value > 0)
+                .reduce((newer, older) -> older)
+                .orElseThrow();
     }
 }

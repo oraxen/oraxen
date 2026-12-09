@@ -1,25 +1,19 @@
 package io.th0rgal.oraxen.recipes.loaders;
 
-import io.th0rgal.oraxen.recipes.RecipeProcessing;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.inventory.BlastingRecipe;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.RecipeChoice;
 
-public class BlastingLoader extends RecipeLoader {
+public class BlastingLoader extends CookingLoader<BlastingRecipe> {
 
     public BlastingLoader(ConfigurationSection section) {
-        super(section);
+        super(section, 100);
     }
 
     @Override
-    public void registerRecipe() {
-        int time = getSection().getInt("cooking-time", getSection().getInt("cookingTime", 100));
-        double experience = getSection().getDouble("experience", 0);
-        if (time <= 0 || !Double.isFinite(experience) || experience < 0)
-            throw new IllegalArgumentException("Recipe '" + getRecipeName() + "' has invalid cooking settings");
-        BlastingRecipe recipe = new BlastingRecipe(getUniqueKey(), getValidResult(),
-                getRequiredChoice("input"), (float) experience, time);
-        recipe.setGroup(getGroup());
-        RecipeProcessing.register(recipe, recipe.getInputChoice());
-        loadRecipe(recipe);
+    protected BlastingRecipe createRecipe(NamespacedKey key, ItemStack result, RecipeChoice input, float experience, int cookingTime) {
+        return new BlastingRecipe(key, result, input, experience, cookingTime);
     }
 }

@@ -130,27 +130,12 @@ public class ResourcePack {
             this.multiVersionResolved = multiVersionEnabled;
 
             if (multiVersionEnabled) {
-                // Detect mode-switch BEFORE nulling the old manager, so generateMultiVersion
-                // knows this is a reload even though both managers will be null by then.
+                // The single-pack manager keeps serving players until the multi-version packs are uploaded.
                 boolean switchingFromSinglePack = OraxenPlugin.get().getUploadManager() != null;
-
-                // Unregister and clear single-pack manager if switching from single-pack mode.
-                // Clearing the reference prevents getPackURL()/getPackSHA1() from returning
-                // stale data from the old mode's manager. setUploadManager(null) unregisters
-                // the old manager, so a separate unregister() call is not needed.
-                OraxenPlugin.get().setUploadManager(null);
-
                 generateMultiVersion(switchingFromSinglePack);
                 finishGeneration();
                 return;
             }
-
-            // Unregister and clear multi-version manager if switching from multi-version mode.
-            // Without clearing, OraxenPlugin.getPackURL()/getPackSHA1() would still check
-            // the stale multiVersionUploadManager first and return wrong pack data.
-            // setMultiVersionUploadManager(null) internally calls unregister() on the
-            // old manager, so a separate unregister() call is not needed.
-            OraxenPlugin.get().setMultiVersionUploadManager(null);
 
             if (!prepareGenerationPreamble()) {
                 finishGeneration();
@@ -158,6 +143,10 @@ public class ResourcePack {
             }
 
             startSinglePackGenerationAsync();
+        } catch (UncheckedIOException exception) {
+            Logs.logError("Failed to read the resource pack files, keeping the previous pack");
+            Logs.debug(exception);
+            finishGeneration();
         } catch (RuntimeException exception) {
             finishGeneration();
             throw exception;
@@ -283,9 +272,14 @@ public class ResourcePack {
                     PackObfuscator.obfuscate(output);
                     PackPipeline.sparsifyGeneratedOverlays(output, mergedImportOverlayEntries);
                     if (shutdownRequested) return;
-                    ZipUtils.writeZipFile(packFile, output);
+                    boolean written = ZipUtils.writeZipFile(packFile, output);
                     if (shutdownRequested) return;
-                    pack = packFile;
+                    if (!written) {
+                        Logs.logWarning("Skipped resource pack upload, players keep the previous pack");
+                        finishGeneration();
+                        return;
+                    }
+                    usePackFile(packFile);
                     SchedulerUtil.runTask(this::uploadGeneratedPackAndFinish);
                 } catch (Exception exception) {
                     handleGenerationFailure(packWorker, "async pack writing", exception);
@@ -309,6 +303,9 @@ public class ResourcePack {
     }
 
     private void uploadGeneratedPack() {
+        // The multi-version manager keeps serving players until a single pack is built.
+        // Clearing it also stops getPackURL()/getPackSHA1() from returning its stale data.
+        OraxenPlugin.get().setMultiVersionUploadManager(null);
         UploadManager uploadManager = OraxenPlugin.get().getUploadManager();
         // A non-null uploadManager means a pack-reload. Keep it unless the upload settings changed.
         if (uploadManager != null && uploadManager.usesCurrentUploadSettings()) {
@@ -344,7 +341,7 @@ public class ResourcePack {
     }
 
     private void handleGenerationFailure(ExecutorService packWorker, String phase, Exception exception) {
-        Logs.logError("Failed during " + phase);
+        Logs.logError("Failed during " + phase + ", keeping the previous pack");
         Logs.debug(exception);
         packWorker.shutdown();
         // Reset directly — do not rely on scheduler which may be unavailable during shutdown
@@ -387,13 +384,6 @@ public class ResourcePack {
             Logs.logError("HappyHUD detected with hide_scoreboard_numbers enabled!");
             Logs.logWarning(
                     "Recommend following this guide for compatibility: https://docs.oraxen.com/compatibility/happyhud");
-        }
-
-        try {
-            Files.deleteIfExists(pack.toPath());
-        } catch (IOException e) {
-            Logs.logWarning("Failed to delete an obsolete resource pack archive.");
-            Logs.debug(e);
         }
 
         if (!isMcmetaGenerationDisabled()) {
@@ -599,8 +589,7 @@ public class ResourcePack {
             handleCustomArmor(output);
             Collections.sort(output);
         } catch (IOException e) {
-            Logs.logError("Failed to collect resource pack files; generated output may be incomplete.");
-            Logs.debug(e);
+            throw new UncheckedIOException(e);
         }
     }
 
@@ -680,10 +669,23 @@ public class ResourcePack {
 
         // Use MultiVersionPackGenerator for multi-version zip and upload
         File packFile = resolvePackFile();
-        pack = packFile;
         MultiVersionPackGenerator multiVersionGenerator = new MultiVersionPackGenerator(packFolder, packFile,
                 textShaderGenerator.getGeneratedCoreShaderHashes());
-        multiVersionGenerator.generateMultipleVersions(output, switchingFromSinglePack, mergedImportOverlayEntries);
+        if (multiVersionGenerator.generateMultipleVersions(output, switchingFromSinglePack, mergedImportOverlayEntries))
+            usePackFile(packFile);
+    }
+
+    /** Switches to the newly written pack and deletes the previous one if the output location changed. */
+    private void usePackFile(File packFile) {
+        File previous = pack;
+        pack = packFile;
+        try {
+            if (Files.exists(previous.toPath()) && !Files.isSameFile(previous.toPath(), packFile.toPath()))
+                Files.delete(previous.toPath());
+        } catch (IOException e) {
+            Logs.logWarning("Failed to delete an obsolete resource pack archive.");
+            Logs.debug(e);
+        }
     }
 
     private File resolvePackFile() {
@@ -1188,17 +1190,30 @@ public class ResourcePack {
         Map<Key, JsonArray> providersByFont = new LinkedHashMap<>();
         for (final Glyph glyph : fontManager.getBaseGlyphs()) {
             if (glyph.hasBitmap()) continue;
+            if (glyph.hasMissingTexture(packFolder.toPath())) {
+                Logs.logWarning("The texture specified for " + glyph.getName()
+                        + " does not exist. Using the placeholder glyph texture.");
+                glyph.setTexture("required/exit_icon");
+            }
             JsonObject glyphJson = glyph.toJson();
             if (glyphJson != null) fontProviders(providersByFont, glyph.getTargetFont()).add(glyphJson);
         }
-        for (FontManager.GlyphBitMap glyphBitMap : FontManager.glyphBitMaps.values()) {
+        for (Map.Entry<String, FontManager.GlyphBitMap> bitmapEntry : FontManager.glyphBitMaps.entrySet()) {
+            FontManager.GlyphBitMap glyphBitMap = bitmapEntry.getValue();
+            FontManager.GlyphBitMap effectiveGlyphBitMap = glyphBitMap;
+            if (Glyph.isMissingTexture(glyphBitMap.texture(), packFolder.toPath())) {
+                Logs.logWarning("The texture specified for bitmap " + bitmapEntry.getKey()
+                        + " does not exist. Using the placeholder glyph texture.");
+                effectiveGlyphBitMap = new FontManager.GlyphBitMap("required/exit_icon.png", glyphBitMap.rows(),
+                        glyphBitMap.columns(), glyphBitMap.ascent(), glyphBitMap.height());
+            }
             Set<Key> targetFonts = new HashSet<>();
             for (Glyph glyph : fontManager.getBaseGlyphs()) {
                 if (glyph.hasBitmap() && glyph.getBitMap() != null && glyph.getBitMap().equals(glyphBitMap))
                     targetFonts.add(glyph.getTargetFont());
             }
             for (Key targetFont : targetFonts)
-                fontProviders(providersByFont, targetFont).add(glyphBitMap.toJson(fontManager, targetFont));
+                fontProviders(providersByFont, targetFont).add(effectiveGlyphBitMap.toJson(fontManager, targetFont));
         }
         for (final Font font : fontManager.getFonts()) {
             fontProviders(providersByFont, Key.key("minecraft", "default")).add(font.toJson());

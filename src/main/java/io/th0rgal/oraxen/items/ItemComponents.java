@@ -1,7 +1,5 @@
 package io.th0rgal.oraxen.items;
 
-import io.th0rgal.oraxen.compatibilities.provided.ecoitems.WrappedEcoItem;
-import io.th0rgal.oraxen.compatibilities.provided.mythiccrucible.WrappedCrucibleItem;
 import io.th0rgal.oraxen.nms.NMSHandler;
 import io.th0rgal.oraxen.nms.NMSHandlers;
 import io.th0rgal.oraxen.utils.AdventureUtils;
@@ -9,7 +7,6 @@ import io.th0rgal.oraxen.utils.MinecraftVersion;
 import io.th0rgal.oraxen.utils.OraxenYaml;
 import io.th0rgal.oraxen.utils.VersionUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
-import net.Indyuce.mmoitems.MMOItems;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
@@ -89,8 +86,13 @@ public final class ItemComponents {
                 }
                 case "use_remainder" -> {
                     Map<String, Object> map = componentMap(value);
-                    if (map != null && !Collections.disjoint(map.keySet(), CUSTOM_REMAINDERS))
-                        parseUseRemainderComponent(item, map);
+                    if (map != null && !Collections.disjoint(map.keySet(), CUSTOM_REMAINDERS)) {
+                        try {
+                            item.deferUseRemainder(ItemReference.parse(map));
+                        } catch (IllegalArgumentException exception) {
+                            Logs.logWarning("Invalid use_remainder for item '" + section.getName() + "': " + exception.getMessage());
+                        }
+                    }
                     else
                         handler.setComponent(item, key, value);
                 }
@@ -435,32 +437,6 @@ public final class ItemComponents {
         foodComponent.setSaturation(Math.max((float) foodSection.getDouble("saturation", 0.0), 0f));
         foodComponent.setCanAlwaysEat(foodSection.getBoolean("can_always_eat", false));
         item.setFoodComponent(foodComponent);
-    }
-
-    private void parseUseRemainderComponent(final ItemBuilder item, final Map<?, ?> remainder) {
-        final ItemStack result;
-        final int amount = remainder.get("amount") instanceof Number number ? number.intValue() : 1;
-
-        if (remainder.get("oraxen_item") instanceof String id) {
-            item.deferUseRemainder(id, amount);
-            return;
-        } else if (remainder.get("crucible_item") instanceof String id)
-            result = new WrappedCrucibleItem(id).build();
-        else if (remainder.get("mmoitems_id") instanceof String id && remainder.get("mmoitems_type") instanceof String mmoType)
-            result = MMOItems.plugin.getItem(mmoType, id);
-        else if (remainder.get("ecoitem_id") instanceof String id)
-            result = new WrappedEcoItem(id).build();
-        else if (remainder.get("minecraft_type") instanceof String id) {
-            final Material material = OraxenYaml.getMaterial(id);
-            if (material == null || material.isAir())
-                return;
-            result = new ItemStack(material);
-        } else if (remainder.get("minecraft_item") instanceof ItemStack stack)
-            result = stack.clone();
-        else return;
-
-        if (result != null) result.setAmount(amount);
-        item.setUseRemainder(result);
     }
 
     @SuppressWarnings({ "UnstableApiUsage", "unchecked" })

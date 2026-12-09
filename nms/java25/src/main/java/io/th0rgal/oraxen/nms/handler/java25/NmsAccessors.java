@@ -2,8 +2,10 @@ package io.th0rgal.oraxen.nms.handler.java25;
 
 import io.th0rgal.oraxen.utils.MinecraftVersion;
 import io.th0rgal.oraxen.utils.VersionUtil;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -13,6 +15,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -35,6 +38,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -115,6 +119,40 @@ final class NmsAccessors {
             } catch (Throwable e) {
                 throw new IllegalStateException("Failed to read 26.3 " + description, e);
             }
+        }
+    }
+
+    @SuppressWarnings("unchecked") // RegistryOps#create returns RegistryOps<T> for DynamicOps<T>.
+    static <T> RegistryOps<T> registryOps(DynamicOps<T> ops, RegistryAccess registries) {
+        try {
+            return (RegistryOps<T>) RegistryOpsAccess.CREATE.invoke(ops, registries);
+        } catch (RuntimeException | Error e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalStateException("Failed to create registry ops", e);
+        }
+    }
+
+    /**
+     * 26.4 widened the provider parameter of RegistryOps#create from HolderLookup.Provider
+     * to HolderGetter.Provider, so resolve whichever overload accepts a RegistryAccess.
+     */
+    private static final class RegistryOpsAccess {
+        private static final MethodHandle CREATE = find();
+
+        private static MethodHandle find() {
+            for (Method method : RegistryOps.class.getMethods()) {
+                Class<?>[] parameters = method.getParameterTypes();
+                if (!method.getName().equals("create") || !Modifier.isStatic(method.getModifiers())
+                        || parameters.length != 2 || parameters[0] != DynamicOps.class
+                        || !parameters[1].isAssignableFrom(RegistryAccess.class)) continue;
+                try {
+                    return MethodHandles.publicLookup().unreflect(method);
+                } catch (IllegalAccessException e) {
+                    throw new IllegalStateException("Failed to access RegistryOps#create", e);
+                }
+            }
+            throw new IllegalStateException("Missing RegistryOps#create");
         }
     }
 

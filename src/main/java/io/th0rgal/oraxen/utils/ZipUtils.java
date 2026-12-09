@@ -5,12 +5,16 @@ import io.th0rgal.oraxen.pack.generation.DuplicationHandler;
 import io.th0rgal.oraxen.utils.logs.Logs;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -42,24 +46,64 @@ public class ZipUtils {
         return Deflater.BEST_COMPRESSION;
     }
 
-    public static void writeZipFile(final File outputFile,
+    /**
+     * Builds the ZIP next to {@code outputFile} and replaces it only after the build succeeds.
+     *
+     * @return false if the build failed and the previous ZIP was kept
+     */
+    public static boolean writeZipFile(final File outputFile,
             final List<VirtualFile> fileList) {
-
-        final int compressionLevel = compressionLevel();
         try {
-            Files.createDirectories(outputFile.toPath().toAbsolutePath().getParent());
-            try (final FileOutputStream fos = new FileOutputStream(outputFile);
-                final ZipOutputStream zos = new ZipOutputStream(fos, StandardCharsets.UTF_8)) {
+            writeZip(outputFile.toPath(), fileList, compressionLevel(), Settings.COMMENT.toString(),
+                    Settings.PACK_SIZE_SPOOFING.toBool());
+            return true;
+        } catch (final IOException | RuntimeException ex) {
+            Logs.logError("Failed to write resource pack zip " + outputFile.getName() + ", keeping the previous one");
+            Logs.debug(ex);
+            return false;
+        }
+    }
+
+    static void writeZip(Path target, List<VirtualFile> files, int compressionLevel, String comment,
+            boolean spoofSize) throws IOException {
+        target = target.toAbsolutePath();
+        Files.createDirectories(target.getParent());
+        // Root-level ZIPs are not collected as pack sources, so a leftover temporary file is ignored.
+        Path temporary = createTemporary(target.getParent());
+        int written = 0;
+        try {
+            try (OutputStream output = Files.newOutputStream(temporary);
+                ZipOutputStream zos = new ZipOutputStream(output, StandardCharsets.UTF_8)) {
                 zos.setLevel(compressionLevel);
-                zos.setComment(Settings.COMMENT.toString());
-                for (final VirtualFile file : fileList) {
+                zos.setComment(comment);
+                for (; written < files.size(); written++) {
+                    VirtualFile file = files.get(written);
                     addToZip(file.getPath(), file.getInputStream(), zos);
                 }
             }
-            if (Settings.PACK_SIZE_SPOOFING.toBool()) ZipSizeSpoofer.spoof(outputFile.toPath());
-        } catch (final IOException ex) {
-            Logs.logError("Failed to write resource pack zip");
-            Logs.debug(ex);
+            if (spoofSize) ZipSizeSpoofer.spoof(temporary);
+            replace(temporary, target);
+        } finally {
+            for (int i = written + 1; i < files.size(); i++) files.get(i).closeUnreadInput();
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private static Path createTemporary(Path directory) throws IOException {
+        if (!directory.getFileSystem().supportedFileAttributeViews().contains("posix"))
+            return Files.createTempFile(directory, ".oraxen-pack-", ".zip");
+        return Files.createTempFile(directory, ".oraxen-pack-", ".zip",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-r--r--")));
+    }
+
+    private static void replace(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -71,20 +115,12 @@ public class ZipUtils {
             return;
         }
 
-        if (fis == null) {
-            Logs.logWarning("Skipping zip entry with null input stream: " + zipFilePath);
-            try {
-                zos.closeEntry();
-            } catch (IOException ignored) {
-            }
-            return;
-        }
+        if (fis == null) throw new IOException("Failed to open zip entry " + zipFilePath);
 
         try (InputStream in = fis) {
             in.transferTo(zos);
         } catch (IOException exception) {
-            Logs.logWarning("Failed to write zip entry " + zipFilePath);
-            Logs.debug(exception);
+            throw new IOException("Failed to write zip entry " + zipFilePath, exception);
         } finally {
             try {
                 zos.closeEntry();

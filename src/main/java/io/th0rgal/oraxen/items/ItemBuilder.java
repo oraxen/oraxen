@@ -139,8 +139,7 @@ public class ItemBuilder {
     @Nullable
     private ItemStack useRemainder;
     @Nullable
-    private String deferredUseRemainderId;
-    private int deferredUseRemainderAmount;
+    private ItemReference deferredUseRemainder;
     private boolean resolvingUseRemainder;
     @Nullable
     private Tag<DamageType> damageResistant;
@@ -526,7 +525,7 @@ public class ItemBuilder {
 
     public ItemBuilder setUseRemainder(@Nullable final ItemStack itemStack) {
         this.useRemainder = itemStack;
-        deferredUseRemainderId = null;
+        deferredUseRemainder = null;
         // Invalidate any stack cached before the remainder was attached. Another
         // item's use_remainder chain may already have built this item, and build()
         // would otherwise keep returning the stale clone without the component.
@@ -534,10 +533,9 @@ public class ItemBuilder {
         return this;
     }
 
-    public ItemBuilder deferUseRemainder(@Nullable final String itemId, final int amount) {
+    public ItemBuilder deferUseRemainder(@Nullable final ItemReference remainder) {
         useRemainder = null;
-        deferredUseRemainderId = itemId;
-        deferredUseRemainderAmount = amount;
+        deferredUseRemainder = remainder;
         return this;
     }
 
@@ -546,25 +544,22 @@ public class ItemBuilder {
     }
 
     public void resolveUseRemainder(Function<String, ItemBuilder> itemResolver) {
-        if (deferredUseRemainderId == null || resolvingUseRemainder)
+        if (deferredUseRemainder == null || resolvingUseRemainder)
             return;
-
-        ItemBuilder remainderBuilder = itemResolver.apply(deferredUseRemainderId);
-        if (remainderBuilder == null) {
-            Logs.logWarning("use_remainder references unknown oraxen_item: '" + deferredUseRemainderId + "'. Component will be skipped.");
-            deferredUseRemainderId = null;
-            return;
-        }
 
         resolvingUseRemainder = true;
         try {
             // Resolve the referenced item's own remainder chain first so the stack
             // built below already carries its use_remainder component. The guard
             // above breaks cycles (a -> b -> a) instead of recursing forever.
-            remainderBuilder.resolveUseRemainder(itemResolver);
-            ItemStack remainder = ItemUpdater.updateItem(remainderBuilder.build());
-            remainder.setAmount(deferredUseRemainderAmount);
-            setUseRemainder(remainder);
+            String id = deferredUseRemainder.oraxenId();
+            ItemBuilder remainderBuilder = id == null ? null : itemResolver.apply(id);
+            if (remainderBuilder != null) remainderBuilder.resolveUseRemainder(itemResolver);
+            ItemStack remainder = deferredUseRemainder.build(itemResolver);
+            setUseRemainder(remainderBuilder == null ? remainder : ItemUpdater.updateItem(remainder));
+        } catch (IllegalArgumentException exception) {
+            Logs.logWarning("Invalid use_remainder: " + exception.getMessage() + ". Component will be skipped.");
+            deferredUseRemainder = null;
         } finally {
             resolvingUseRemainder = false;
         }
@@ -942,8 +937,7 @@ public class ItemBuilder {
         clonedBuilder.isGlider = isGlider;
         clonedBuilder.useCooldownComponent = useCooldownComponent;
         clonedBuilder.useRemainder = useRemainder != null ? useRemainder.clone() : null;
-        clonedBuilder.deferredUseRemainderId = deferredUseRemainderId;
-        clonedBuilder.deferredUseRemainderAmount = deferredUseRemainderAmount;
+        clonedBuilder.deferredUseRemainder = deferredUseRemainder;
         clonedBuilder.damageResistant = damageResistant;
         clonedBuilder.enchantable = enchantable;
         return clonedBuilder;
