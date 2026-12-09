@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
@@ -43,6 +44,9 @@ public class MultiVersionUploadManager {
     // matching the change-tracking behavior of UploadManager for single-pack mode.
     private static final Object trackingLock = new Object();
     private static Map<String, String> previousSHA1s = new HashMap<>();
+
+    // Last successful upload per Minecraft version, kept for versions whose next pack fails to build.
+    private final Map<String, PackVersion> lastUploads = new ConcurrentHashMap<>();
 
     public MultiVersionUploadManager(OraxenPlugin plugin) {
         this.plugin = plugin;
@@ -128,6 +132,7 @@ public class MultiVersionUploadManager {
     /**
      * Uploads all pack versions and checks if any content changed since the last upload.
      * Versions whose pre-upload event is cancelled are skipped and keep no upload data.
+     * Versions whose ZIP failed to build are not uploaded and keep their previous upload data.
      */
     private UploadSummary uploadAllVersions(PackVersionManager versionManager) {
         Collection<PackVersion> versions = versionManager.getAllVersions();
@@ -140,6 +145,12 @@ public class MultiVersionUploadManager {
         int cancelledVersions = 0;
         for (PackVersion packVersion : versions) {
             if (cancelled) return UploadSummary.ABORTED;
+            if (packVersion.isBuildFailed()) {
+                keepPreviousUpload(packVersion);
+                String sha1Hex = packVersion.getPackSHA1Hex();
+                if (sha1Hex != null) currentSHA1s.put(packVersion.getMinecraftVersion(), sha1Hex);
+                continue;
+            }
             try {
                 HostingProvider provider = createProviderPerVersion && versionIndex++ > 0
                         ? HostingProviderFactory.createHostingProvider(false)
@@ -180,6 +191,13 @@ public class MultiVersionUploadManager {
         return new UploadSummary(false, anyChanged);
     }
 
+    private void keepPreviousUpload(PackVersion packVersion) {
+        PackVersion previous = lastUploads.get(packVersion.getMinecraftVersion());
+        if (previous != null) packVersion.copyUploadFrom(previous);
+        Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion()
+                + " because its pack failed to build" + (packVersion.getPackURL() != null ? ", keeping the previous download URL" : ""));
+    }
+
     private VersionUploadResult uploadPackVersion(PackVersion packVersion, HostingProvider provider) throws IOException {
         if (cancelled) return VersionUploadResult.ABORTED;
 
@@ -187,6 +205,7 @@ public class MultiVersionUploadManager {
             packVersion.setPackURL(null);
             packVersion.setPackSHA1(null);
             packVersion.setPackUUID(null);
+            lastUploads.remove(packVersion.getMinecraftVersion());
             Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion() + ", cancelled by a plugin");
             return VersionUploadResult.CANCELLED;
         }
@@ -208,6 +227,7 @@ public class MultiVersionUploadManager {
         packVersion.setPackURLSource(urlSource);
         packVersion.setPackSHA1(sha1);
         packVersion.setPackUUID(uuid);
+        lastUploads.put(packVersion.getMinecraftVersion(), packVersion);
 
         // Snapshot the provider so the event exposes this upload's data,
         // not whatever the shared provider holds when the main thread processes it.

@@ -1,7 +1,9 @@
 package io.th0rgal.oraxen.nms.handler.java21;
 
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -10,6 +12,7 @@ import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -245,6 +248,10 @@ final class NmsAccessors {
             Object value = getter.invoke(parameters);
             return byName == null ? value : byName.invoke(null, value);
         }
+    }
+
+    static <T> RegistryOps<T> registryOps(DynamicOps<T> ops, RegistryAccess registries) {
+        return RegistryOps.create(ops, registries);
     }
 
     static boolean advanceTimeWithoutEvent(org.bukkit.World world, long amount) {

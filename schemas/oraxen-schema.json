@@ -7872,6 +7872,38 @@
       "type": "boolean",
       "description": "Allow enchanting this item"
     },
+    "craft_remainder": {
+      "description": "Item returned for each use of this item in a crafting recipe",
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Item shorthand such as oraxen:empty_jar or minecraft:bucket"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "item": {
+              "type": "string",
+              "description": "Item shorthand to return"
+            },
+            "oraxen-item": {
+              "type": "string",
+              "description": "Oraxen item ID to return"
+            },
+            "minecraft-type": {
+              "type": "string",
+              "description": "Vanilla material to return"
+            },
+            "amount": {
+              "type": "integer",
+              "description": "Amount returned per use",
+              "min": 1,
+              "default": 1
+            }
+          }
+        }
+      ]
+    },
     "ItemFlags": {
       "type": "array",
       "items": {
@@ -8778,6 +8810,42 @@
         "rotation": {
           "type": "string",
           "description": "Model rotation in degrees formatted \u0027X,Y,Z\u0027; display entities and armor stands only"
+        },
+        "placements": {
+          "type": "object",
+          "description": "Placed furniture item models by surface. Requires Minecraft 1.21.2 or newer",
+          "properties": {
+          "floor": {
+            "type": "object",
+            "description": "Model used on floors",
+            "properties": {
+              "item_model": {
+                "type": "string",
+                "description": "Item model ID, such as oraxen:lantern_floor"
+              }
+            }
+          },
+          "roof": {
+            "type": "object",
+            "description": "Model used under blocks",
+            "properties": {
+              "item_model": {
+                "type": "string",
+                "description": "Item model ID, such as oraxen:lantern_hanging"
+              }
+            }
+          },
+          "wall": {
+            "type": "object",
+            "description": "Model used on walls",
+            "properties": {
+              "item_model": {
+                "type": "string",
+                "description": "Item model ID, such as oraxen:lantern_wall"
+              }
+            }
+          }
+          }
         }
       }
     },
@@ -9020,6 +9088,13 @@
           "type": "boolean",
           "description": "This item can be composted",
           "default": false
+        },
+        "compost_chance": {
+          "type": "number",
+          "description": "Chance that composting this item raises the composter level",
+          "default": 0.65,
+          "min": 0.0,
+          "max": 1.0
         },
         "prevent_renaming": {
           "type": "boolean",
@@ -9485,6 +9560,10 @@
     "textures": {
       "description": "Texture paths for model generation",
       "oneOf": [
+        {
+          "type": "string",
+          "description": "Single texture path"
+        },
         {
           "type": "array",
           "description": "List of texture paths for layered 2D items"

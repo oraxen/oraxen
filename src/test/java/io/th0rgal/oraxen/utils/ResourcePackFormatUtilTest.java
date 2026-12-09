@@ -7,8 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ResourcePackFormatUtilTest {
 
     @Test
-    void latestKnownVersionIs26_3() {
-        assertEquals(new MinecraftVersion("26.3"), ResourcePackFormatUtil.getLatestKnownVersion());
+    void latestKnownVersionIs26_4() {
+        assertEquals(new MinecraftVersion("26.4"), ResourcePackFormatUtil.getLatestKnownVersion());
     }
 
     @Test
@@ -20,6 +20,7 @@ class ResourcePackFormatUtilTest {
         assertEquals(84, ResourcePackFormatUtil.getPackFormatForVersion(new MinecraftVersion("26")));
         assertEquals(88, ResourcePackFormatUtil.getPackFormatForVersion(new MinecraftVersion("26.2")));
         assertEquals(97, ResourcePackFormatUtil.getPackFormatForVersion(new MinecraftVersion("26.3")));
+        assertEquals(104, ResourcePackFormatUtil.getPackFormatForVersion(new MinecraftVersion("26.4")));
     }
 
     @Test
@@ -36,6 +37,7 @@ class ResourcePackFormatUtilTest {
         assertEquals(101, ResourcePackFormatUtil.getDataPackFormatForVersion(new MinecraftVersion("26.1")));
         assertEquals(107, ResourcePackFormatUtil.getDataPackFormatForVersion(new MinecraftVersion("26.2")));
         assertEquals(121, ResourcePackFormatUtil.getDataPackFormatForVersion(new MinecraftVersion("26.3")));
+        assertEquals(129, ResourcePackFormatUtil.getDataPackFormatForVersion(new MinecraftVersion("26.4")));
         assertEquals(101, ResourcePackFormatUtil.getDataPackFormatForVersion(new MinecraftVersion("1.26.1")));
         assertEquals(107, ResourcePackFormatUtil.getDataPackFormatForVersion(new MinecraftVersion("1.26.2")));
         assertEquals(121, ResourcePackFormatUtil.getDataPackFormatForVersion(new MinecraftVersion("1.26.3")));

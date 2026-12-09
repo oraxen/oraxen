@@ -47,6 +47,16 @@ class PackDispatchFilterTest {
     }
 
     @Test
+    void comparesSnapshotProtocolsByVersion() {
+        int releaseCandidate = 0x40000160;
+        assertTrue(PackDispatchFilter.canSendPack(releaseCandidate, null, List.of("> 26.4")));
+        assertTrue(PackDispatchFilter.canSendPack(releaseCandidate, null, List.of("< 26.4")));
+        assertFalse(PackDispatchFilter.canSendPack(releaseCandidate, null, List.of("= 26.4")));
+        assertFalse(PackDispatchFilter.canSendPack(releaseCandidate, null, List.of("> 26.3")));
+        assertFalse(PackDispatchFilter.canSendPack(778, null, List.of("= 26.4")));
+    }
+
+    @Test
     void anyMatchingRuleStopsDispatch() {
         List<String> rules = List.of("= 1.21.11", "< 1.12", "< 1.21.4");
 

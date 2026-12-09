@@ -7,6 +7,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.mechanics.MechanicConfigProperty;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
 import io.th0rgal.oraxen.mechanics.MechanicsManager;
+import io.th0rgal.oraxen.mechanics.provided.misc.misc.MiscMechanicFactory;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -26,6 +27,7 @@ import java.nio.file.Files;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -530,6 +532,25 @@ public class SchemaGenerator {
                 null);
         addProperty(properties, "no_auto_update", "boolean", "Disable automatic item updates", false, null, null);
         addProperty(properties, "enchantable", "boolean", "Allow enchanting this item", false, null, null);
+
+        JsonObject craftRemainder = new JsonObject();
+        craftRemainder.addProperty("description", "Item returned for each use of this item in a crafting recipe");
+        JsonArray craftRemainderForms = new JsonArray();
+        JsonObject craftRemainderShorthand = new JsonObject();
+        craftRemainderShorthand.addProperty("type", "string");
+        craftRemainderShorthand.addProperty("description", "Item shorthand such as oraxen:empty_jar or minecraft:bucket");
+        craftRemainderForms.add(craftRemainderShorthand);
+        JsonObject craftRemainderSelector = new JsonObject();
+        craftRemainderSelector.addProperty("type", "object");
+        JsonObject craftRemainderProps = new JsonObject();
+        addComponentProp(craftRemainderProps, "item", "string", "Item shorthand to return", null, null);
+        addComponentProp(craftRemainderProps, "oraxen-item", "string", "Oraxen item ID to return", null, null);
+        addComponentProp(craftRemainderProps, "minecraft-type", "string", "Vanilla material to return", null, null);
+        addComponentProp(craftRemainderProps, "amount", "integer", "Amount returned per use", 1, 1);
+        craftRemainderSelector.add("properties", craftRemainderProps);
+        craftRemainderForms.add(craftRemainderSelector);
+        craftRemainder.add("oneOf", craftRemainderForms);
+        properties.add("craft_remainder", craftRemainder);
 
         // ItemFlags
         JsonObject itemFlags = new JsonObject();
@@ -1049,14 +1070,7 @@ public class SchemaGenerator {
         addMechanicIfAbsent(mechanics, "itemtype", "misc", "Define item type behavior",
                 Map.of("type", prop("string", "Item type identifier", null, null)));
 
-        addMechanicIfAbsent(mechanics, "misc", "misc", "Miscellaneous properties",
-                Map.of(
-                        "disable_vanilla_interactions", prop("boolean", "Deny vanilla right-click, consume, and bow-shoot behavior", null, false),
-                        "can_strip_logs", prop("boolean", "Let this item strip logs", null, false),
-                        "piglins_ignore_when_equipped", prop("boolean", "Piglins ignore a player who has this item equipped", null, false),
-                        "compostable", prop("boolean", "This item can be composted", null, false),
-                        "prevent_renaming", prop("boolean", "Whether item renaming in anvils is prevented", null, false),
-                        "allow_in_vanilla_recipes", prop("boolean", "Allow this item in vanilla recipes", null, false)));
+        addMechanicIfAbsent(mechanics, "misc", "misc", "Miscellaneous properties", annotatedProperties(MiscMechanicFactory.class));
 
         return mechanics;
     }
@@ -1074,6 +1088,13 @@ public class SchemaGenerator {
         }
 
         mechanics.add(id, mechanic);
+    }
+
+    private static Map<String, JsonObject> annotatedProperties(Class<? extends MechanicFactory> factoryClass) {
+        Map<String, JsonObject> properties = new LinkedHashMap<>();
+        for (MechanicConfigProperty property : MechanicFactory.scanConfigProperties(factoryClass))
+            properties.put(property.name(), convertPropertyToJson(property));
+        return properties;
     }
 
     /**
@@ -1249,6 +1270,10 @@ public class SchemaGenerator {
         JsonObject textures = new JsonObject();
         textures.addProperty("description", "Texture paths for model generation");
         JsonArray oneOf = new JsonArray();
+        JsonObject stringType = new JsonObject();
+        stringType.addProperty("type", "string");
+        stringType.addProperty("description", "Single texture path");
+        oneOf.add(stringType);
         JsonObject arrayType = new JsonObject();
         arrayType.addProperty("type", "array");
         arrayType.addProperty("description", "List of texture paths for layered 2D items");

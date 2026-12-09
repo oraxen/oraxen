@@ -19,8 +19,8 @@ public abstract class WorkstationBuilder extends RecipeBuilder {
     }
 
     @Override
-    public void saveRecipe(String name) {
-        saveRecipe(name, null);
+    public boolean saveRecipe(String name) {
+        return saveRecipe(name, null);
     }
 
     @Override
@@ -34,7 +34,7 @@ public abstract class WorkstationBuilder extends RecipeBuilder {
     }
 
     @Override
-    public void saveRecipe(String name, String permission) {
+    public boolean saveRecipe(String name, String permission) {
         List<String> missing = getMissingIngredients();
         if (!missing.isEmpty())
             throw new IllegalStateException("Cannot save recipe '" + name + "', missing: " + String.join(", ", missing));
@@ -50,8 +50,9 @@ public abstract class WorkstationBuilder extends RecipeBuilder {
         if (permission != null && !permission.isEmpty())
             newCraftSection.set("permission", permission);
 
-        saveConfig();
+        if (!saveConfig()) return false;
         close();
+        return true;
     }
 
     protected void setValue(int value) {

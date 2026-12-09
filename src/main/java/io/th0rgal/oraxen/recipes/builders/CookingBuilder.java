@@ -12,7 +12,7 @@ import org.bukkit.inventory.ItemStack;
 public class CookingBuilder extends RecipeBuilder {
 
     private int cookingTime;
-    private int experience;
+    private double experience;
 
     public CookingBuilder(Player player, String builderName) {
         super(player, builderName);
@@ -24,12 +24,12 @@ public class CookingBuilder extends RecipeBuilder {
     }
 
     @Override
-    public void saveRecipe(String name) {
-        saveRecipe(name, null);
+    public boolean saveRecipe(String name) {
+        return saveRecipe(name, null);
     }
 
     @Override
-    public void saveRecipe(String name, String permission) {
+    public boolean saveRecipe(String name, String permission) {
 
         ItemStack[] content = getInventory().getContents();
         ConfigurationSection newCraftSection = getConfig().createSection(name);
@@ -41,15 +41,16 @@ public class CookingBuilder extends RecipeBuilder {
         if (permission != null && !permission.isEmpty())
             newCraftSection.set("permission", permission);
 
-        saveConfig();
+        if (!saveConfig()) return false;
         close();
+        return true;
     }
 
     public void setCookingTime(int cookingTime) {
         this.cookingTime = cookingTime;
     }
 
-    public void setExperience(int experience) {
+    public void setExperience(double experience) {
         this.experience = experience;
     }
 

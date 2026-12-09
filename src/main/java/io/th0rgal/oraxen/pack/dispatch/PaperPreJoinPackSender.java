@@ -3,16 +3,17 @@ package io.th0rgal.oraxen.pack.dispatch;
 import io.papermc.paper.event.connection.configuration.PlayerConnectionInitialConfigureEvent;
 import io.th0rgal.oraxen.nms.NMSHandlers;
 import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.identity.Identity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
 final class PaperPreJoinPackSender implements Listener {
 
-    private final PreJoinPackProvider packProvider;
+    private final PackSender packSender;
 
-    PaperPreJoinPackSender(PreJoinPackProvider packProvider) {
-        this.packProvider = packProvider;
+    PaperPreJoinPackSender(PackSender packSender) {
+        this.packSender = packSender;
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
@@ -21,14 +22,8 @@ final class PaperPreJoinPackSender implements Listener {
         // Keep this listener only as a fallback for servers where guarded NMS setup failed.
         if (NMSHandlers.hasPackDispatchListener()) return;
         if (!PackSender.isPreJoinDispatchActive()) return;
-        Object connection = event.getConnection();
-        if (!PackDispatchFilter.canSendPackForConnection(connection)) return;
 
-        packProvider.sendPack(connection, event.getConnection().getAudience());
-    }
-
-    @FunctionalInterface
-    interface PreJoinPackProvider {
-        void sendPack(Object connection, Audience audience);
+        Audience audience = event.getConnection().getAudience();
+        packSender.sendPack(event.getConnection(), audience, audience.get(Identity.UUID).orElse(null), null);
     }
 }

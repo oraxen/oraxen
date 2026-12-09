@@ -1,27 +1,35 @@
 package io.th0rgal.oraxen.pack.dispatch;
 
+import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Settings;
-import io.th0rgal.oraxen.pack.upload.hosts.HostingProvider;
 import io.th0rgal.oraxen.utils.AdventureUtils;
-import io.th0rgal.oraxen.utils.HashUtils;
+import io.th0rgal.oraxen.utils.SchedulerUtil;
 import io.th0rgal.oraxen.utils.VersionUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.audience.Audience;
-import net.kyori.adventure.identity.Identity;
+import net.kyori.adventure.resource.ResourcePackCallback;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+import org.jetbrains.annotations.Nullable;
 
-import java.net.URI;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public abstract class PackSender {
+public abstract class PackSender implements Listener {
 
     private static final long DEFAULT_PRE_JOIN_TIMEOUT_MILLIS = 30_000L;
     private static final Pattern DURATION_PATTERN = Pattern.compile("^([0-9]+(?:\\.[0-9]+)?)\\s*(ms|s|m|ticks?|t)?$", Pattern.CASE_INSENSITIVE);
@@ -29,53 +37,98 @@ public abstract class PackSender {
     private static final DurationSetting preJoinTimeout = new DurationSetting(Settings.SEND_PACK_TIMEOUT, DEFAULT_PRE_JOIN_TIMEOUT_MILLIS);
     private static final DurationSetting sendDelay = new DurationSetting(Settings.SEND_PACK_DELAY, 0L);
 
-    protected final HostingProvider hostingProvider;
     private static final Object dispatchNormalizationLock = new Object();
     private static volatile boolean dispatchModeNormalized = false;
 
-    protected PackSender(HostingProvider hostingProvider) {
-        this.hostingProvider = hostingProvider;
-    }
-
-    public abstract void register();
-
-    public abstract void unregister();
-
-    public abstract void sendPack(Player player);
+    private Listener preJoinListener;
+    private boolean registered;
 
     /**
-     * Sends a resource pack to a player using Paper's Adventure resource pack API.
+     * Selects the pack to send to a client.
      *
-     * @param player Player to send pack to
-     * @param uuid Pack UUID
-     * @param url Pack download URL
-     * @param sha1 Pack SHA-1 hash
-     * @param prompt Prompt text (MiniMessage format)
-     * @param mandatory Whether pack is mandatory
+     * @param protocolVersion Supplies the client's protocol version, or null when it is unknown
+     * @param target Player name or id used in log messages
+     * @return The validated pack, or null when no pack can be sent
      */
-    static void sendResourcePack(Player player, UUID uuid, String url, byte[] sha1,
-                                  String prompt, boolean mandatory) {
-        net.kyori.adventure.text.Component componentPrompt = AdventureUtils.MINI_MESSAGE.deserialize(prompt);
+    @Nullable
+    protected abstract SendablePack selectPack(Supplier<Integer> protocolVersion, String target);
+
+    /** Returns the sender of the active pack mode, or null before the pack is uploaded. */
+    @Nullable
+    public static PackSender active() {
+        var multiVersionManager = OraxenPlugin.get().getMultiVersionUploadManager();
+        if (multiVersionManager != null) return multiVersionManager.getPackSender();
+        var uploadManager = OraxenPlugin.get().getUploadManager();
+        return uploadManager != null ? uploadManager.getSender() : null;
+    }
+
+    public void register() {
+        if (registered) return;
+        registered = true;
+        Bukkit.getPluginManager().registerEvents(this, OraxenPlugin.get());
+        if (preJoinListener == null && isPreJoinDispatchActive()) {
+            preJoinListener = new PaperPreJoinPackSender(this);
+            Bukkit.getPluginManager().registerEvents(preJoinListener, OraxenPlugin.get());
+        }
+    }
+
+    public void unregister() {
+        registered = false;
+        HandlerList.unregisterAll(this);
+        if (preJoinListener != null) {
+            HandlerList.unregisterAll(preJoinListener);
+            preJoinListener = null;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onPlayerConnect(PlayerJoinEvent event) {
+        // Pre-join dispatch already sent the pack. When pre-join is configured but unsupported, send on join instead.
+        if (!isAnyDispatchEnabled() || isPreJoinDispatchActive()) return;
+
+        Player player = event.getPlayer();
+        long delay = getSendDelayTicks();
+        if (delay <= 0) sendPack(player);
+        else SchedulerUtil.runForEntityLater(player, delay, () -> sendPack(player), null);
+    }
+
+    /** Sends the pack to a joined player unless pack.dispatch.exclude excludes their client. */
+    public void sendPack(Player player) {
+        if (!PackDispatchFilter.canSendPack(player)) return;
+        SendablePack pack = selectPack(() -> PlayerVersionDetector.getPlayerProtocolVersion(player), player.getName());
+        if (pack == null) return;
+
         // The Adventure ResourcePackRequest API (and its MonkeyBars helper) is only available on the
         // Adventure version bundled with 1.20.3+. On older servers (e.g. 1.20.1), use Paper's
         // component-based setResourcePack API instead.
         if (VersionUtil.atOrAbove("1.20.3")) {
-            ResourcePackRequest request = createResourcePackRequest(uuid, url, sha1, componentPrompt, mandatory);
-            sendResourcePack((Audience) player, player.getUniqueId(), uuid, request);
+            sendResourcePack(player, player.getUniqueId(), pack.id(), createResourcePackRequest(pack, null));
         } else {
-            UUID playerId = player.getUniqueId();
-            lastSentPackIds.compute(playerId, (id, previousPackId) -> {
-                player.setResourcePack(url, sha1, componentPrompt, mandatory);
-                return uuid;
+            lastSentPackIds.compute(player.getUniqueId(), (id, previousPackId) -> {
+                player.setResourcePack(pack.uri().toString(), pack.sha1(), prompt(), Settings.SEND_PACK_MANDATORY.toBool());
+                return pack.id();
             });
         }
     }
 
-    static void sendResourcePack(Audience audience, UUID uuid, String url, byte[] sha1,
-                                 String prompt, boolean mandatory) {
-        net.kyori.adventure.text.Component componentPrompt = AdventureUtils.MINI_MESSAGE.deserialize(prompt);
-        ResourcePackRequest request = createResourcePackRequest(uuid, url, sha1, componentPrompt, mandatory);
-        sendResourcePack(audience, audience.get(Identity.UUID).orElse(null), uuid, request);
+    /**
+     * Sends the pack to a pre-join configuration connection unless pack.dispatch.exclude excludes its client.
+     *
+     * @param connection Paper configuration connection
+     * @param audience Audience of the connection
+     * @param playerId Id of the connecting player, or null when unknown
+     * @param callback Callback for pack status updates, or null
+     * @return Whether a pack was sent
+     */
+    public boolean sendPack(Object connection, Audience audience, @Nullable UUID playerId,
+                            @Nullable ResourcePackCallback callback) {
+        if (!PackDispatchFilter.canSendPackForConnection(connection)) return false;
+        String target = playerId != null ? playerId.toString() : "pre-join connection";
+        SendablePack pack = selectPack(() -> PackDispatchFilter.resolveProtocolVersion(connection), target);
+        if (pack == null) return false;
+
+        sendResourcePack(audience, playerId, pack.id(), createResourcePackRequest(pack, callback));
+        return true;
     }
 
     /** Sends a prepared request after removing this player's previous Oraxen pack, if present. */
@@ -110,18 +163,18 @@ public abstract class PackSender {
                 || event.getID().equals(lastSentPackIds.get(event.getPlayer().getUniqueId()));
     }
 
-    private static ResourcePackRequest createResourcePackRequest(UUID uuid, String url, byte[] sha1,
-                                                                 net.kyori.adventure.text.Component prompt,
-                                                                 boolean mandatory) {
-        String hash = HashUtils.bytesToHex(sha1);
-        ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(uuid, URI.create(url), hash);
+    private static Component prompt() {
+        return AdventureUtils.MINI_MESSAGE.deserialize(Settings.SEND_PACK_PROMPT.toString());
+    }
 
-        return ResourcePackRequest.resourcePackRequest()
-                .required(mandatory)
+    private static ResourcePackRequest createResourcePackRequest(SendablePack pack, @Nullable ResourcePackCallback callback) {
+        ResourcePackRequest.Builder request = ResourcePackRequest.resourcePackRequest()
+                .required(Settings.SEND_PACK_MANDATORY.toBool())
                 .replace(false)
-                .prompt(prompt)
-                .packs(info)
-                .build();
+                .prompt(prompt())
+                .packs(ResourcePackInfo.resourcePackInfo(pack.id(), pack.uri(), pack.hash()));
+        if (callback != null) request.callback(callback);
+        return request.build();
     }
 
     public static boolean isSendPreJoinConfigured() {

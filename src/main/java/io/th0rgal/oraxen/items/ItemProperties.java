@@ -99,6 +99,13 @@ public final class ItemProperties {
             else
                 oraxenMeta.setGlowing(glowing);
         }
+        if (mergedSection.isSet("craft_remainder")) {
+            try {
+                oraxenMeta.setCraftRemainder(ItemReference.parse(mergedSection.get("craft_remainder")));
+            } catch (IllegalArgumentException exception) {
+                Logs.logWarning("Invalid craft_remainder for item \"" + section.getName() + "\": " + exception.getMessage());
+            }
+        }
         oraxenMeta.setExcludedFromInventory(mergedSection.getBoolean("excludeFromInventory", false));
         oraxenMeta.setExcludedFromCommands(mergedSection.getBoolean("excludeFromCommands", false));
         applyArmorStandModelProperties(mergedSection);

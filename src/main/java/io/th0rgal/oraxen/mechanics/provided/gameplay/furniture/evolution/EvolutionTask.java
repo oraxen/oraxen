@@ -213,9 +213,12 @@ public class EvolutionTask implements Runnable {
         Location location = entity.getLocation();
         float yaw = location.getYaw();
         BlockFace facing = entity.getFacing();
+        String surface = entity.getPersistentDataContainer().get(FurnitureMechanic.PLACEMENT_KEY, PersistentDataType.STRING);
         if (!OraxenFurniture.remove(entity, null)) return;
+        Entity next = nextMechanic.place(location, yaw, facing);
+        if (next != null) nextMechanic.restorePlacement(surface, next);
         // Put the current stage back if the next stage cannot be placed, so the plant is not lost
-        if (nextMechanic.place(location, yaw, facing) == null) mechanic.place(location, yaw, facing);
+        else mechanic.restorePlacement(surface, mechanic.place(location, yaw, facing));
     }
 
     /**

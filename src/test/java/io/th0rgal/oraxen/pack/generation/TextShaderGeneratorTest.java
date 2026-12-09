@@ -10,7 +10,7 @@ class TextShaderGeneratorTest {
 
     @Test
     void shaderCVertexUsesVanillaLocationsAndSharedAnimationLogic() {
-        String shader = generator.getAnimationVertexShader26_3(
+        String shader = generator.getAnimationVertexShaderC(TextShaderTarget.forVersion("26.3"),
                 new TextShaderGenerator.TextShaderFeatures(false));
 
         assertTrue(shader.contains("#extension GL_ARB_separate_shader_objects : require"));
@@ -21,14 +21,15 @@ class TextShaderGeneratorTest {
         assertTrue(shader.contains("layout(location = 2) out vec4 vertexColor;"));
         assertTrue(shader.contains("layout(location = 3) out vec2 texCoord0;"));
         assertTrue(shader.contains("sample_lightmap(Sampler2, UV2)"));
-        assertTrue(shader.contains("#if defined(IS_SEE_THROUGH) || defined(IS_GUI)"));
+        assertTrue(shader.contains("#if !defined(IS_GUI) && !defined(IS_SEE_THROUGH)"));
+        assertFalse(shader.contains("AFFECTED_BY_FOG_AND_LIGHT"));
         assertTrue(shader.contains("int currentFrame = loop ? (rawFrame % totalFrames)"));
         assertTrue(shader.contains("oraxen_lit_text_color(vec4(1.0, 1.0, 1.0, visible))"));
     }
 
     @Test
     void shaderCFragmentPreservesVanillaTransparencyAndGrayscalePasses() {
-        String shader = generator.getAnimationFragmentShader26_3();
+        String shader = generator.getAnimationFragmentShaderC(TextShaderTarget.forVersion("26.3"));
 
         assertFalse(shader.contains("#moj_import"));
         assertTrue(shader.contains("#include <minecraft:oit.glsl>"));
@@ -41,6 +42,22 @@ class TextShaderGeneratorTest {
         assertTrue(shader.contains("#ifdef IS_GRAYSCALE"));
         assertTrue(shader.contains("texture(Sampler0, texCoord0).rrrr"));
         assertTrue(shader.contains("if (color.a < 0.1)"));
+    }
+
+    @Test
+    void shaderC26_4UsesFogAndLightDefine() {
+        TextShaderTarget target = TextShaderTarget.forVersion("26.4");
+        String vertex = generator.getAnimationVertexShaderC(target, new TextShaderGenerator.TextShaderFeatures(false));
+        String fragment = generator.getAnimationFragmentShaderC(target);
+
+        for (String shader : new String[]{vertex, fragment}) {
+            assertTrue(shader.contains("#if defined(AFFECTED_BY_FOG_AND_LIGHT)\n#include <minecraft:fog.glsl>"));
+            assertFalse(shader.contains("IS_GUI"));
+            assertFalse(shader.contains("IS_SEE_THROUGH"));
+        }
+        assertTrue(vertex.contains("#if defined(AFFECTED_BY_FOG_AND_LIGHT)\nlayout(location = 3) in ivec2 UV2;"));
+        assertFalse(fragment.contains("FogColor.rgb * color.a"));
+        assertTrue(fragment.indexOf("apply_fog(") < fragment.indexOf("sampleColorForAccumulation(color)"));
     }
 
     @Test
@@ -60,7 +77,7 @@ class TextShaderGeneratorTest {
 
     @Test
     void unifiedTextShaderServersKeepTheirShadersInAnOverlay() {
-        for (String version : new String[]{"26.2", "26.3"}) {
+        for (String version : new String[]{"26.2", "26.3", "26.4"}) {
             TextShaderTarget target = TextShaderTarget.forVersion(version);
             ShaderOverlay overlay = ShaderOverlay.forPackFormat(target.packFormat());
             assertNotNull(overlay, version);
@@ -80,10 +97,12 @@ class TextShaderGeneratorTest {
             assertTrue(shader.contains("#moj_import <minecraft:dynamictransforms.glsl>"), overlay.name());
             assertFalse(shader.contains("uniform mat4"), overlay.name());
         }
-        String shaderC = TextShaderGenerator.getScoreboardBackgroundShader(ShaderOverlay.V26_3);
-        assertTrue(shaderC.contains("#include <minecraft:projection.glsl>"));
-        assertFalse(shaderC.contains("#moj_import"));
-        assertTrue(shaderC.contains("layout(location = 0) out vec4 vertexColor;"));
+        for (ShaderOverlay overlay : new ShaderOverlay[]{ShaderOverlay.V26_3, ShaderOverlay.V26_4}) {
+            String shaderC = TextShaderGenerator.getScoreboardBackgroundShader(overlay);
+            assertTrue(shaderC.contains("#include <minecraft:projection.glsl>"), overlay.name());
+            assertFalse(shaderC.contains("#moj_import"), overlay.name());
+            assertTrue(shaderC.contains("layout(location = 0) out vec4 vertexColor;"), overlay.name());
+        }
     }
 
     @Test
