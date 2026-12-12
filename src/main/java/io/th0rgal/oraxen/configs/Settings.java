@@ -91,6 +91,7 @@ public enum Settings {
     GENERATE_MODEL_BASED_ON_TEXTURE_PATH("pack.generation.auto-generated-models-follow-texture-path"),
     COMPRESSION("pack.compression"),
     PACK_OBFUSCATION_TYPE("pack.protection.obfuscation.type"),
+    PACK_TEXTURE_SCRAMBLING("experimental.pack.protection.texture-scrambling"),
     PACK_SIZE_SPOOFING("pack.protection.size-spoofing"),
     // 1.21.4+ appearance systems (can be combined)
     APPEARANCE_ITEM_PROPERTIES("pack.generation.model-definitions"),

@@ -271,6 +271,7 @@ public class ResourcePack {
                     UnprotectedPackWriter.writeConfigured(output, packFolder);
                     PackObfuscator.obfuscate(output);
                     PackPipeline.sparsifyGeneratedOverlays(output, mergedImportOverlayEntries);
+                    TextureScrambler.applyIfEnabled(output, PlatformCapabilities.currentVersion());
                     if (shutdownRequested) return;
                     boolean written = ZipUtils.writeZipFile(packFile, output);
                     if (shutdownRequested) return;

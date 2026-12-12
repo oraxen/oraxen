@@ -75,6 +75,11 @@ updater:
     experimental-type-update: false
     experimental-fix-broken: false # Attempt to fix incorrectly placed or broken furniture.
 
+experimental:
+  pack:
+    protection:
+      texture-scrambling: false # 1.21.4+ SPRITE atlases. Scramble static 16x16 and 32x32 model textures. Increases pack size.
+
 pack:
   generation:
     generate: true # Enable all pack generation, independently of configuration.defaults.assets.

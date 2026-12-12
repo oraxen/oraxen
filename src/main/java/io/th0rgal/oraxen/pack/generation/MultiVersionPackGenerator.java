@@ -199,8 +199,8 @@ public class MultiVersionPackGenerator {
         Logs.logInfo("Generating pack for Minecraft " + packVersion.getMinecraftVersion() + " (format " + packVersion.getPackFormat() + ")");
 
         MinecraftVersion minecraftVersion = new MinecraftVersion(packVersion.getMinecraftVersion());
-        boolean supportsSplitAtlas = PlatformCapabilities.supportsSplitItemAtlas(
-                SemanticServerVersion.parse(packVersion.getMinecraftVersion()));
+        SemanticServerVersion target = minecraftVersion.toSemanticVersion();
+        boolean supportsSplitAtlas = PlatformCapabilities.supportsSplitItemAtlas(target);
         byte[] itemsAtlasBytes = supportsSplitAtlas ? null : findMaterializedContent(materializedFiles, ITEMS_ATLAS_PATH);
 
         // Create fresh VirtualFiles for this pack version
@@ -232,6 +232,8 @@ public class MultiVersionPackGenerator {
             // Create pack.mcmeta for this version (preserving user customizations from the original)
             versionOutput.add(createPackMcmeta(packVersion, originalMcmeta));
         }
+
+        TextureScrambler.applyIfEnabled(versionOutput, target);
 
         // Generate the zip file
         File packFile = packVersion.getPackFile();
@@ -282,6 +284,7 @@ public class MultiVersionPackGenerator {
                 String name = path.contains("/") ? path.substring(path.lastIndexOf("/") + 1) : path;
                 legacyOutput.add(new VirtualFile(parentFolder, name, stream));
             }
+            TextureScrambler.applyIfEnabled(legacyOutput, PlatformCapabilities.currentVersion());
             if (ZipUtils.writeZipFile(legacyPack, legacyOutput)) return true;
             Logs.logWarning("Kept the previous " + legacyPack.getName() + " in multi-version mode");
         } catch (Exception e) {
