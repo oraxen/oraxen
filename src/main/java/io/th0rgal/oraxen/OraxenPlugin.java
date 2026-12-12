@@ -9,7 +9,6 @@ import io.th0rgal.oraxen.configs.ConfigsManager;
 import io.th0rgal.oraxen.configs.Message;
 import io.th0rgal.oraxen.configs.ResourcesManager;
 import io.th0rgal.oraxen.configs.Settings;
-import io.th0rgal.oraxen.configs.SettingsUpdater;
 import io.th0rgal.oraxen.fonts.FontManager;
 import io.th0rgal.oraxen.hopper.OraxenHopper;
 import io.th0rgal.oraxen.introduction.IntroductionGuide;
@@ -116,8 +115,6 @@ public class OraxenPlugin extends JavaPlugin {
         AntiGriefLib.setDebug(Settings.DEBUG.toBool());
         AntiGriefLib.init(this);
 
-        if (Settings.KEEP_UP_TO_DATE.toBool())
-            new SettingsUpdater().handleSettingsUpdate();
         initializePacketAdapter();
 
         Bukkit.getPluginManager().registerEvents(new CustomArmorListener(), this);

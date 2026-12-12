@@ -111,8 +111,8 @@ class SettingsUpdaterTest {
             assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
             assertFalse(settings.getBoolean("pack.generation.atlas.generate"));
             assertTrue(settings.contains("pack.generation.atlas.generate", true));
-            assertFalse(settings.getBoolean("updater.items.update-items"));
-            assertTrue(settings.contains("updater.items.update-items", true));
+            assertFalse(settings.getBoolean("updater.items.enabled"));
+            assertTrue(settings.contains("updater.items.enabled", true));
             assertTrue(settings.getBoolean("pack.dispatch.send"));
             assertEquals("PRE-JOIN", settings.getString("pack.dispatch.mode"));
             assertEquals(List.of("< 1.20"), settings.getStringList("pack.dispatch.exclude"));
@@ -136,12 +136,12 @@ class SettingsUpdaterTest {
             }
             assertFalse(settings.contains("utils.hide.tablist", true), path);
             assertFalse(settings.contains("Misc", true), path);
-            assertTrue(settings.getBoolean("utils.hide.scoreboard.background"), path);
+            assertTrue(settings.getBoolean("scoreboard.background"), path);
         }
     }
 
     @Test
-    void renamesCurrentSettingsWhenAutomaticHistoricalUpdatesAreDisabled() {
+    void readsHistoricalSettingsInMemoryWhenWritesAreDisabled() {
         YamlConfiguration settings = new YamlConfiguration();
         settings.set("Plugin.keep_this_up_to_date", false);
         settings.set("Plugin.language", "german");
@@ -155,24 +155,24 @@ class SettingsUpdaterTest {
         assertEquals("german", settings.getString("general.language"));
         assertFalse(settings.getBoolean("pack.generation.mcmeta"));
         assertEquals("Custom title", settings.getString("inventory.title"));
-        assertTrue(settings.contains("Misc.auto_update_items", true));
-        assertFalse(settings.contains("updater.items.update-items", true));
+        assertFalse(settings.contains("Misc.auto_update_items", true));
+        assertEquals(false, settings.get("updater.items.enabled"));
         assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
     }
 
     @Test
     void fallbackItemAdapterUsesItemKeySpellingsWithoutMutatingSettings() {
         YamlConfiguration settings = new YamlConfiguration();
-        settings.set("configuration.items.fallback.material", "STONE");
-        settings.set("configuration.items.fallback.exclude-from-inventory", true);
-        settings.set("configuration.items.fallback.inject-id", true);
-        settings.set("configuration.items.fallback.Pack.model", "old_model");
-        settings.set("configuration.items.fallback.custom.keep", "custom_value");
-        settings.set("configuration.items.fallback.custom.remove", "obsolete");
+        settings.set("items.fallback.material", "STONE");
+        settings.set("items.fallback.exclude-from-inventory", true);
+        settings.set("items.fallback.inject-id", true);
+        settings.set("items.fallback.Pack.model", "old_model");
+        settings.set("items.fallback.custom.keep", "custom_value");
+        settings.set("items.fallback.custom.remove", "obsolete");
         String original = settings.saveToString();
 
         var item = ConfigsManager.fallbackItemConfig(
-                settings.getConfigurationSection("configuration.items.fallback"));
+                settings.getConfigurationSection("items.fallback"));
 
         assertEquals("STONE", item.getString("material"));
         assertTrue(item.getBoolean("excludeFromInventory"));
@@ -188,7 +188,7 @@ class SettingsUpdaterTest {
         item.set("injectId", null);
         assertEquals(original, settings.saveToString());
 
-        var fallback = settings.getConfigurationSection("configuration.items.fallback");
+        var fallback = settings.getConfigurationSection("items.fallback");
         ConfigsManager.persistFallbackItemConfig(fallback, item);
 
         assertEquals("updated_model", fallback.getString("Pack.model"));
@@ -205,7 +205,7 @@ class SettingsUpdaterTest {
     }
 
     @Test
-    void removesHistoricalSettingsOnlyWhenAutomaticUpdatesAreEnabled() {
+    void removesHistoricalSettingsInMemoryRegardlessOfAutomaticUpdates() {
         for (boolean automaticUpdates : List.of(false, true)) {
             YamlConfiguration settings = new YamlConfiguration();
             settings.set("Plugin.keep_this_up_to_date", automaticUpdates);
@@ -213,7 +213,8 @@ class SettingsUpdaterTest {
             try (MockedStatic<Logs> logs = mockStatic(Logs.class)) {
                 assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
                 assertFalse(settings.contains("Pack.generation.texture_slicer", true));
-                assertEquals(!automaticUpdates, settings.contains("pack.generation.texture_slicer", true));
+                assertFalse(settings.contains("pack.generation.texture_slicer", true));
+                assertEquals(automaticUpdates, settings.get("general.auto-update.settings"));
                 assertFalse(settings.contains("pack.generation.texture-slicer", true));
                 assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
             }

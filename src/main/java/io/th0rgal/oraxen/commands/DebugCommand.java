@@ -25,7 +25,7 @@ public class DebugCommand {
                     settings.set("debug", debugState);
                     Settings.invalidateCache();
                     try {
-                        settings.save(configsManager.getSettingsFile());
+                        configsManager.saveSetting("debug", debugState);
                         String state = (debugState ? "enabled" : "disabled");
                         AntiGriefLib.setDebug(debugState);
                         Message.DEBUG_TOGGLE.send(sender, AdventureUtils.tagResolver("state", state));

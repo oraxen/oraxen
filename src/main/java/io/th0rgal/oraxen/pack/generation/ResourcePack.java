@@ -583,7 +583,7 @@ public class ResourcePack {
         try {
             return PackOutputLocation.resolve(packFolder, Settings.PACK_LOCATION.getValue());
         } catch (IOException | InvalidPathException exception) {
-            Logs.logWarning("Invalid pack.generation.location, using the default resource pack location.");
+            Logs.logWarning("Invalid pack.output.location, using the default resource pack location.");
             Logs.debug(exception);
             return PackOutputLocation.defaultFile(packFolder);
         }

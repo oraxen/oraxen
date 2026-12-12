@@ -26,7 +26,10 @@ public class ItemsView {
     // Every player builds their own view, so each conflict is only reported once per reload.
     private static final Set<String> WARNED_SLOT_CONFLICTS = ConcurrentHashMap.newKeySet();
 
-    private final YamlConfiguration settings = OraxenPlugin.get().getResourceManager().getSettings();
+    private final YamlConfiguration settings = OraxenPlugin.get().getConfigsManager().getInventory();
+    private final int rows = Math.clamp(settings.getInt("inventory.rows", 6), 2, 6);
+    private final int capacity = (rows - 1) * 9;
+    private final int pageSize = Math.clamp(settings.getInt("inventory.slots", capacity), 1, capacity);
 
     PaginatedGui mainGui;
 
@@ -37,7 +40,6 @@ public class ItemsView {
             if (!unexcludedItems.isEmpty())
                 files.put(file, createSubGUI(file.getName(), unexcludedItems));
         }
-        int rows = (int) Settings.ORAXEN_INV_ROWS.getValue();
 
         //Get max between the highest slot and the number of files
         int highestUsedSlot = files.keySet().stream()
@@ -67,26 +69,26 @@ public class ItemsView {
             guiItems.set(guiItems.indexOf(emptyGuiItem), new GuiItem(guiItemSlot.itemStack(), e -> entry.getValue().open(e.getWhoClicked())));
         }
 
-        mainGui = Gui.paginated().rows(rows).pageSize((int) Settings.ORAXEN_INV_SIZE.getValue()).title(Settings.ORAXEN_INV_TITLE.toComponent()).create();
+        mainGui = Gui.paginated().rows(rows).pageSize(pageSize).title(Settings.ORAXEN_INV_TITLE.toComponent()).create();
         mainGui.addItem(guiItems.toArray(new GuiItem[]{}));
 
         ItemStack previousPage = InventoryIcons.resolve(Settings.ORAXEN_INV_PREVIOUS_ICON, "arrow_previous_icon", Material.ARROW)
                 .setDisplayName("Previous Page").build();
-        mainGui.setItem(6, 2, new GuiItem(previousPage, event -> {
+        mainGui.setItem(rows, 2, new GuiItem(previousPage, event -> {
             mainGui.previous();
             event.setCancelled(true);
         }));
 
         ItemStack nextPage = InventoryIcons.resolve(Settings.ORAXEN_INV_NEXT_ICON, "arrow_next_icon", Material.ARROW)
                 .setDisplayName("Next Page").build();
-        mainGui.setItem(6, 8, new GuiItem(nextPage, event -> {
+        mainGui.setItem(rows, 8, new GuiItem(nextPage, event -> {
             mainGui.next();
             event.setCancelled(true);
         }));
 
         ItemStack exitIcon = InventoryIcons.resolve(Settings.ORAXEN_INV_EXIT, "exit_icon", Material.BARRIER)
                 .setDisplayName("Exit").build();
-        mainGui.setItem(6, 5, new GuiItem(exitIcon, event -> event.getWhoClicked().closeInventory()));
+        mainGui.setItem(rows, 5, new GuiItem(exitIcon, event -> event.getWhoClicked().closeInventory()));
 
         return mainGui;
     }
@@ -96,7 +98,7 @@ public class ItemsView {
     }
 
     private PaginatedGui createSubGUI(final String fileName, final List<ItemBuilder> items) {
-        final PaginatedGui gui = Gui.paginated().rows(6).pageSize(45).title(AdventureUtils.MINI_MESSAGE.deserialize(settings.getString(
+        final PaginatedGui gui = Gui.paginated().rows(rows).pageSize(pageSize).title(AdventureUtils.MINI_MESSAGE.deserialize(settings.getString(
                         String.format("inventory.layout.%s.title", FilenameUtils.getBaseName(fileName)), Settings.ORAXEN_INV_TITLE.toString())
                 .replace("<main_menu_title>", Settings.ORAXEN_INV_TITLE.toString()))).create();
         gui.disableAllInteractions();
@@ -117,11 +119,11 @@ public class ItemsView {
                 .setDisplayName("Exit").build();
 
         if (gui.getPagesNum() > 1) {
-            gui.setItem(6, 2, new GuiItem(previousPage, event -> gui.previous()));
-            gui.setItem(6, 8, new GuiItem(nextPage, event -> gui.next()));
+            gui.setItem(rows, 2, new GuiItem(previousPage, event -> gui.previous()));
+            gui.setItem(rows, 8, new GuiItem(nextPage, event -> gui.next()));
         }
 
-        gui.setItem(6, 5, new GuiItem(exitIcon, event -> mainGui.open(event.getWhoClicked())));
+        gui.setItem(rows, 5, new GuiItem(exitIcon, event -> mainGui.open(event.getWhoClicked())));
 
         return gui;
     }

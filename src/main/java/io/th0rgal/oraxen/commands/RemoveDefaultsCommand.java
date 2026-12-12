@@ -87,8 +87,8 @@ public class RemoveDefaultsCommand {
         // Navigation icons are required by the item and recipe menus, not sample content.
         Set<Path> defaultItemFiles = deleteKnownDefaultFiles(dataFolder, "items",
                 Set.of(dataFolder.resolve("items/guis.yml")), deletedFiles, failedOperations);
-        removeDefaultInventoryEntries(OraxenPlugin.get().getConfigsManager().getSettings(),
-                dataFolder.resolve("settings.yml"), defaultItemFiles, failedOperations);
+        removeDefaultInventoryEntries(OraxenPlugin.get().getConfigsManager().getInventory(),
+                dataFolder.resolve("inventory.yml"), defaultItemFiles, failedOperations);
 
         deletePath(dataFolder.resolve("glyphs/animations.yml"), false, deletedFiles, failedOperations);
         deletePath(dataFolder.resolve("glyphs/chat_tags.yml"), false, deletedFiles, failedOperations);
@@ -381,7 +381,7 @@ public class RemoveDefaultsCommand {
             settings.save(settingsFile.toFile());
         } catch (IOException exception) {
             failedOperations.incrementAndGet();
-            Logs.logWarning("Failed to remove default inventory entries from settings.yml");
+            Logs.logWarning("Failed to remove default inventory entries from inventory.yml");
             Logs.debug(exception);
         }
     }

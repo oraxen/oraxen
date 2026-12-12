@@ -19,6 +19,17 @@ public final class SettingsMigration {
     private static final String CORE_SHADER_GLOB = "**/assets/minecraft/shaders/core/**";
     private static final Map<String, String> PATHS = loadPaths();
 
+    private static final YamlConfiguration LEGACY_DEFAULTS = loadLegacyDefaults();
+
+    private static YamlConfiguration loadLegacyDefaults() {
+        try (var input = Objects.requireNonNull(SettingsMigration.class.getResourceAsStream("/settings-legacy-defaults.yml"));
+             var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+            return YamlConfiguration.loadConfiguration(reader);
+        } catch (java.io.IOException exception) {
+            throw new ExceptionInInitializerError(exception);
+        }
+    }
+
     private SettingsMigration() {
     }
 
@@ -50,7 +61,7 @@ public final class SettingsMigration {
         migrateCoreShaderExclusion(settings);
         // The intermediate format wins over the original format when both are present.
         List<String> oldPaths = new java.util.ArrayList<>(settings.getKeys(true));
-        oldPaths.sort(java.util.Comparator.comparing(path -> !path.startsWith("pack.obfuscation")));
+        oldPaths.sort(java.util.Comparator.comparing(path -> !path.isEmpty() && Character.isUpperCase(path.charAt(0))));
         for (String oldPath : oldPaths) {
             Object value = settings.get(oldPath);
             if (value instanceof ConfigurationSection section && !section.getKeys(false).isEmpty()) continue;
@@ -71,17 +82,62 @@ public final class SettingsMigration {
             }
             settings.set(oldPath, null);
         }
+        removeBundledExamples(settings);
+        settings.set("pack.dispatch.layer", null);
+        if (settings.get("pack.dispatch.delay") instanceof Number delay && delay.doubleValue() == -1)
+            settings.set("pack.dispatch.delay", "0s");
+
+        if (settings.contains("custom-armor.auto-select-type", true)) {
+            if (settings.getBoolean("custom-armor.auto-select-type")) {
+                if ("COMPONENT".equalsIgnoreCase(settings.getString("custom-armor.type")))
+                    settings.set("custom-armor.type", "AUTO");
+            } else if (!settings.contains("custom-armor.type", true)) {
+                settings.set("custom-armor.type", "COMPONENT");
+            }
+            settings.set("custom-armor.auto-select-type", null);
+        }
+
         // Remove empty renamed containers without removing unrelated custom settings.
         List<String> keys = new java.util.ArrayList<>(settings.getKeys(true));
         java.util.Collections.reverse(keys);
         for (String path : keys) {
             ConfigurationSection section = settings.getConfigurationSection(path);
             if (section != null && section.getKeys(false).isEmpty()
-                    && (!newPath(path).equals(path) || List.of("Plugin", "ConfigsTools", "Misc", "Pack")
+                    && (!newPath(path).equals(path) || List.of("Plugin", "ConfigsTools", "Misc", "Pack", "utils", "configuration")
                     .stream().anyMatch(root -> path.equals(root) || path.startsWith(root + "."))))
                 settings.set(path, null);
         }
         return !before.equals(settings.saveToString());
+    }
+
+    static void refreshBundledComments(YamlConfiguration config, YamlConfiguration defaults) {
+        for (String path : LEGACY_DEFAULTS.getKeys(true)) {
+            List<String> previous = LEGACY_DEFAULTS.getInlineComments(path);
+            if (!previous.isEmpty() && previous.equals(config.getInlineComments(path)))
+                config.setInlineComments(path, defaults.getInlineComments(path));
+        }
+    }
+
+    private static void removeBundledExamples(YamlConfiguration settings) {
+        String bypass = "custom-armor.equip-event-bypass";
+        if (LEGACY_DEFAULTS.getList(bypass).equals(settings.get(bypass))) removeLegacyKey(settings, bypass);
+
+        for (String name : List.of("bow", "crossbow", "shield")) {
+            String path = "pack.generation.display." + name;
+            if (settings.get(path) instanceof String value && ModelDisplays.isDefault(name, value))
+                removeLegacyKey(settings, path);
+        }
+
+        // Compare whole sections so a customized message or command list stays intact.
+        for (String status : LEGACY_DEFAULTS.getConfigurationSection("pack.receive").getKeys(false)) {
+            for (String kind : List.of("commands", "message")) {
+                String path = "pack.receive." + status + ".actions." + kind;
+                ConfigurationSection bundled = LEGACY_DEFAULTS.getConfigurationSection(path);
+                ConfigurationSection current = settings.getConfigurationSection(path);
+                if (bundled != null && current != null && bundled.getValues(false).equals(current.getValues(false)))
+                    removeLegacyKey(settings, path);
+            }
+        }
     }
 
     private static void migrateCoreShaderExclusion(YamlConfiguration settings) {

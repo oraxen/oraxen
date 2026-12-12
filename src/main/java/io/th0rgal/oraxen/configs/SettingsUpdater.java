@@ -12,6 +12,7 @@ public class SettingsUpdater {
 
     public void handleSettingsUpdate() {
         YamlConfiguration settings = OraxenPlugin.get().getConfigsManager().getSettings();
+        if (!settings.getBoolean("general.auto-update.settings", true)) return;
         String oldSettings = settings.saveToString();
 
         migrateBeforeDefaults(settings);
@@ -33,14 +34,12 @@ public class SettingsUpdater {
         String before = settings.saveToString();
         SettingsMigration.migrate(settings);
         migrateInventoryMenu(settings);
-        if (settings.getBoolean("general.auto-update.settings", true)) {
-            SettingsUpdater updater = new SettingsUpdater();
-            updater.updateKeys(settings, UpdatedSettings.toStringMap());
-            updater.migrateDispatchSettings(settings);
-            updater.removeKeys(settings, RemovedSettings.toStringList());
-            // Historical migrations may leave empty legacy parent sections.
-            SettingsMigration.migrate(settings);
-        }
+        SettingsUpdater updater = new SettingsUpdater();
+        updater.updateKeys(settings, UpdatedSettings.toStringMap());
+        updater.migrateDispatchSettings(settings);
+        updater.removeKeys(settings, RemovedSettings.toStringList());
+        // Historical migrations may leave empty legacy parent sections.
+        SettingsMigration.migrate(settings);
         return !before.equals(settings.saveToString());
     }
 
@@ -48,7 +47,8 @@ public class SettingsUpdater {
         for (Map.Entry<String, String> entry : newKeyPaths.entrySet()) {
             String key = existingPath(settings, entry.getKey());
             if (settings.contains(key)) {
-                Logs.logWarning("Found outdated setting-path " + key + ". This will be updated.");
+                if (settings.getBoolean("general.auto-update.settings", true))
+                    Logs.logWarning("Found outdated setting-path " + key + ". This will be updated.");
                 mergeMissing(settings, settings.get(key), entry.getValue());
                 settings.set(key, null);
 
@@ -112,7 +112,8 @@ public class SettingsUpdater {
                     ? settings.getBoolean(existingPath(settings, "Pack.dispatch.send_on_join"), false)
                     : settings.getBoolean(existingPath(settings, "Pack.dispatch.send_pack"), false);
 
-            Logs.logWarning("Found outdated pack dispatch send settings. These will be updated.");
+            if (settings.getBoolean("general.auto-update.settings", true))
+                Logs.logWarning("Found outdated pack dispatch send settings. These will be updated.");
             mergeMissing(settings, sendPreJoin || sendOnJoin, "pack.dispatch.send");
             mergeMissing(settings, sendPreJoin ? "PRE-JOIN" : "JOIN", "pack.dispatch.mode");
         }
@@ -127,7 +128,8 @@ public class SettingsUpdater {
     private void migrateKey(YamlConfiguration settings, String oldPath, String newPath) {
         oldPath = existingPath(settings, oldPath);
         if (!settings.contains(oldPath)) return;
-        Logs.logWarning("Found outdated setting-path " + oldPath + ". This will be updated.");
+        if (settings.getBoolean("general.auto-update.settings", true))
+            Logs.logWarning("Found outdated setting-path " + oldPath + ". This will be updated.");
         mergeMissing(settings, settings.get(oldPath), newPath);
         settings.set(oldPath, null);
     }
@@ -157,7 +159,7 @@ public class SettingsUpdater {
     public YamlConfiguration removeKeys(YamlConfiguration settings, List<String> keys) {
         for (String originalKey : keys) {
             String key = existingPath(settings, originalKey);
-            if (settings.contains(key)) {
+            if (settings.contains(key) && settings.getBoolean("general.auto-update.settings", true)) {
                 Logs.logWarning("Found outdated setting " + key + ". This will be removed.");
                 String notice = REMOVAL_NOTICES.get(originalKey);
                 if (notice != null) Logs.logWarning(notice);

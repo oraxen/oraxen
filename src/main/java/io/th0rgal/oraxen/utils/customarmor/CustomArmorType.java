@@ -12,24 +12,12 @@ public enum CustomArmorType {
     }
 
     public static CustomArmorType fromString(String type) {
+        if ("AUTO".equalsIgnoreCase(type)) return getBestForCurrentVersion();
         try {
-            CustomArmorType customArmorType = CustomArmorType.valueOf(type.toUpperCase());
-            if (!Settings.CUSTOM_ARMOR_AUTO_SELECT_TYPE.toBool())
-                return customArmorType;
-
-            if (!VersionUtil.atOrAbove("1.21.2") && customArmorType == COMPONENT) {
-                Logs.logError("Component based custom armor is only supported in 1.21.2 and above.");
-                throw new IllegalArgumentException();
-            }
-            return customArmorType;
+            return CustomArmorType.valueOf(type.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            CustomArmorType defaultType = getBestForCurrentVersion();
-            Logs.logError("Invalid or incompatible custom armor type - " + type);
-            Logs.logError("Defaulting to %s based on your Minecraft version.".formatted(defaultType));
-
-            // Persist the corrected value back to settings.yml so future loads use the compatible type
-            Settings.CUSTOM_ARMOR_TYPE.setValue(defaultType.name());
-            return defaultType;
+            Logs.logError("Invalid custom armor type " + type + ". Using AUTO.");
+            return getBestForCurrentVersion();
         }
     }
 

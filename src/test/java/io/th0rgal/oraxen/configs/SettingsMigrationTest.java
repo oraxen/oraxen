@@ -68,21 +68,28 @@ class SettingsMigrationTest {
     }
 
     @Test
-    void copiesCommentsAndRetainsExplicitNewComments() {
+    void copiesCommentsAndRetainsExplicitNewComments() throws Exception {
         YamlConfiguration settings = new YamlConfiguration();
         settings.set("Plugin.language", "german");
         settings.setComments("Plugin.language", List.of("Custom language"));
         settings.setInlineComments("Plugin.language", List.of("Keep this comment"));
         settings.set("Plugin.formatting.chat", false);
         settings.setComments("Plugin.formatting.chat", List.of("Old comment"));
-        settings.set("general.formatting.chat", true);
-        settings.setComments("general.formatting.chat", List.of("New comment"));
+        settings.set("formatting.chat", true);
+        settings.setComments("formatting.chat", List.of("New comment"));
+
+        String modelData = "pack.generation.model-data";
+        settings.createSection(modelData);
+        settings.setInlineComments(modelData, List.of("1.21.4+ only. Requires Pack.custom_model_data. Enable at most one option."));
 
         SettingsMigration.migrate(settings);
-
+        var defaults = resource("/settings.yml");
+        SettingsMigration.refreshBundledComments(settings, defaults);
+        assertEquals(defaults.getInlineComments(modelData), settings.getInlineComments(modelData));
+        assertFalse(settings.getInlineComments(modelData).isEmpty());
         assertEquals(List.of("Custom language"), settings.getComments("general.language"));
         assertEquals(List.of("Keep this comment"), settings.getInlineComments("general.language"));
-        assertEquals(List.of("New comment"), settings.getComments("general.formatting.chat"));
+        assertEquals(List.of("New comment"), settings.getComments("formatting.chat"));
     }
 
     @ParameterizedTest
@@ -96,29 +103,18 @@ class SettingsMigrationTest {
 
         assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
 
-        OraxenPlugin plugin = mock(OraxenPlugin.class);
-        when(plugin.getResource(anyString())).thenAnswer(invocation ->
-                SettingsMigrationTest.class.getResourceAsStream("/" + invocation.getArgument(0)));
-        ConfigsManager manager = new ConfigsManager(plugin);
-        when(plugin.getConfigsManager()).thenReturn(manager);
-        var updateDefaults = ConfigsManager.class.getDeclaredMethod("updateDefaultKeys",
-                String.class, YamlConfiguration.class, YamlConfiguration.class);
-        updateDefaults.setAccessible(true);
-        try (var bukkit = mockStatic(Bukkit.class);
-             var plugins = mockStatic(OraxenPlugin.class)) {
-            plugins.when(OraxenPlugin::get).thenReturn(plugin);
-            updateDefaults.invoke(manager, "settings.yml", settings, resource("/settings.yml"));
-        }
-
+        YamlConfiguration menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
+        mergeSettingsDefaults(settings, resource("/settings.yml"));
         YamlConfiguration reloaded = new YamlConfiguration();
         reloaded.loadFromString(settings.saveToString());
         assertFalse(reloaded.contains("inventory-menu", true));
-        ConfigurationSection layout = reloaded.getConfigurationSection("inventory.layout");
+        assertFalse(reloaded.contains("inventory"));
+        ConfigurationSection layout = menu.getConfigurationSection("inventory.layout");
         assertNotNull(layout);
         YamlConfiguration defaults = resource("/settings.yml");
         assertEquals("german", reloaded.getString("general.language"));
         assertFalse(reloaded.getBoolean("pack.generation.mcmeta"));
-        assertEquals(defaults.get("inventory.rows"), reloaded.get("inventory.rows"));
+        assertEquals(6, menu.getInt("inventory.rows"));
         assertEquals(defaults.get("pack.upload.s3.presigned-url-expiry"),
                 reloaded.get("pack.upload.s3.presigned-url-expiry"));
         assertEquals(emptyLayout ? Set.of() : Set.of("custom_ID"), layout.getKeys(false));
@@ -302,6 +298,63 @@ class SettingsMigrationTest {
         assertEquals("NONE", defaults.get(Settings.PACK_OBFUSCATION_TYPE.getPath()));
         assertFalse(defaults.contains("pack.obfuscation", true));
     }
+
+    @Test
+    void movesOldSettingsAndPreservesOverridesAcrossRestarts() throws Exception {
+        YamlConfiguration settings = new YamlConfiguration();
+        settings.loadFromString("""
+                general:
+                  introduction: {console-sent: true}
+                  formatting: {chat: false}
+                formatting: {chat: true}
+                configuration: {defaults: {assets: false}}
+                custom-armor: {type: TRIMS, auto-select-type: true}
+                utils:
+                  armor-equip-event-bypass: []
+                  display: {bow: '{"gui":{"scale":[1,1,1]}}'}
+                updater: {items: {update-items: false}}
+                pack:
+                  generation: {location: custom.zip}
+                  dispatch: {delay: -1, layer: proxy}
+                  receive:
+                    denied: {actions: {commands: {player: [retry]}}}
+                inventory: {rows: 4, slots: 18, layout: {my_items: {slot: 2}}}
+                """);
+        var file = temporaryDirectory.resolve("inventory.yml");
+        Files.writeString(file, "inventory: {rows: 5}\n");
+        SettingsUpdater.migrateBeforeDefaults(settings);
+        var menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
+        assertTrue(Files.exists(temporaryDirectory.resolve(".introduction-sent")));
+        assertFalse(settings.contains("general.introduction.console-sent"));
+        assertTrue(settings.getBoolean("formatting.chat"));
+        assertEquals(false, settings.get("general.defaults.assets"));
+        assertEquals("TRIMS", settings.getString("custom-armor.type"));
+        assertEquals(List.of(), settings.get("custom-armor.equip-event-bypass"));
+        assertEquals("{\"gui\":{\"scale\":[1,1,1]}}", settings.getString("pack.generation.display.bow"));
+        assertEquals(false, settings.get("updater.items.enabled"));
+        assertEquals("custom.zip", settings.getString("pack.output.location"));
+        assertEquals("0s", settings.getString("pack.dispatch.delay"));
+        assertFalse(settings.contains("pack.dispatch.layer"));
+        assertEquals(List.of("retry"), settings.getStringList("pack.receive.denied.actions.commands.player"));
+        assertEquals(5, menu.getInt("inventory.rows"));
+        assertEquals(18, menu.getInt("inventory.slots"));
+        assertEquals(2, menu.getInt("inventory.layout.my_items.slot"));
+        String saved = Files.readString(file);
+        assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
+        SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
+        assertEquals(saved, Files.readString(file));
+    }
+
+    @Test
+    void readsLegacyMenuWithoutWritingWhenAutoUpdateIsOff() throws Exception {
+        YamlConfiguration settings = resource("/configs/settings-1.220.1.yml");
+        settings.set("general.auto-update.settings", false);
+        SettingsUpdater.migrateBeforeDefaults(settings);
+        var menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
+        assertEquals("<gold>Custom inventory", menu.getString("inventory.title"));
+        assertFalse(Files.exists(temporaryDirectory.resolve("inventory.yml")));
+    }
+
     private static YamlConfiguration resource(String path) throws Exception {
         try (var input = Objects.requireNonNull(SettingsMigrationTest.class.getResourceAsStream(path));
              var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {

@@ -10,7 +10,7 @@ public enum UpdatedSettings {
     MERGE_ITEM_MODELS("Plugin.experimental.merge_item_base_models", "pack.import.merge.item-base-models"),
     MERGE_FONTS("Plugin.experimental.merge_font_files", "pack.import.merge.fonts"),
     GENERATE_ATLAS_FILE("Pack.generation.generate_atlas_file", "pack.generation.atlas.generate"),
-    AUTO_UPDATE_ITEMS("Misc.auto_update_items", "updater.items.update-items"),
+    AUTO_UPDATE_ITEMS("Misc.auto_update_items", "updater.items.enabled"),
     SEND_PACK_ADVANCED_MANDATORY("Pack.dispatch.send_pack_advanced.mandatory", "pack.dispatch.mandatory"),
     SEND_PACK_ADVANCED_MESSAGE("Pack.dispatch.send_pack_advanced.message", "pack.dispatch.prompt"),
     VERIFY_PACK_FILES("Plugin.experimental.verify_pack_files", "pack.verification"),
