@@ -47,12 +47,28 @@ class TextureScramblerTest {
             BufferedImage keys = images.get(TextureRef.parse(source.get("palette_key").getAsString())
                     .toPackFilePath().replace("textures/", folder));
             BufferedImage shuffled = images.get(TextureRef.parse(target).toPackFilePath().replace("textures/", folder));
+            assertFalse(java.util.Arrays.equals(original.getRGB(0, 0, 16, 16, null, 0, 16),
+                    shuffled.getRGB(0, 0, 16, 16, null, 0, 16)));
             Map<Integer, Integer> palette = new HashMap<>();
             for (int i = 0; i < 256; i++) palette.put(keys.getRGB(i % 16, i / 16), shuffled.getRGB(i % 16, i / 16));
             for (int i = 0; i < 256; i++) {
                 assertEquals(original.getRGB(i % 16, i / 16), palette.get(grid.getRGB(i % 16, i / 16)));
             }
         }
+    }
+
+    @Test
+    void preservesRawGrayscaleSamples() throws IOException {
+        List<VirtualFile> files = example();
+        BufferedImage image = new BufferedImage(32, 32, BufferedImage.TYPE_BYTE_GRAY);
+        for (int i = 0; i < 1024; i++) image.getRaster().setSample(i % 32, i / 32, 0, 14);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(image, "png", bytes);
+        files.getLast().setInputStream(new ByteArrayInputStream(bytes.toByteArray()));
+
+        assertEquals(1, TextureScrambler.scramble(files, SemanticServerVersion.parse("26.4")));
+        BufferedImage palette = ImageIO.read(files.getLast().getInputStream());
+        assertEquals(14, palette.getRaster().getSample(0, 0, 0));
     }
 
     @Test

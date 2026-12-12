@@ -13,6 +13,7 @@ import io.th0rgal.oraxen.utils.logs.Logs;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
+import java.awt.image.WritableRaster;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -85,7 +86,8 @@ final class TextureScrambler {
                     reservedPaths.add(path);
             } else if (path.endsWith(".png.mcmeta")) {
                 reservedPaths.add(path.substring(0, path.length() - ".mcmeta".length()));
-            } else if (path.endsWith(".json")) {
+            } else if (path.endsWith(".json") && (path.contains("/models/") || path.contains("/font/")
+                    || path.contains("/atlases/") || path.contains("/particles/"))) {
                 JsonObject json = AtlasDependencyResolver.readJsonObjectNonDestructive(file);
                 if (json == null) continue;
                 if (ATLASES.contains(path)) {
@@ -96,6 +98,7 @@ final class TextureScrambler {
                     models.put(file, json);
                     for (JsonElement value : json.getAsJsonObject("textures").asMap().values()) {
                         if (isTexture(value)) candidates.add(TextureRef.parse(value.getAsString()));
+                        else if (value.isJsonObject()) excludeReferences(value);
                     }
                 } else if (path.contains("/font/") || path.contains("/atlases/") || path.contains("/particles/")) {
                     excludeReferences(json);
@@ -144,7 +147,9 @@ final class TextureScrambler {
     private void encodeSprites() throws IOException {
         for (TextureRef ref : candidates.stream().sorted().toList()) {
             VirtualFile file = images.get(ref.toPackFilePath());
-            if (file == null || ref.path().startsWith("entity/") || ref.path().startsWith("gui/")
+            // Vanilla models outside this pack can still reference the original sprite.
+            if (file == null || AtlasDependencyResolver.isLikelyVanillaTexture(ref)
+                    || ref.path().startsWith("entity/") || ref.path().startsWith("gui/")
                     || ref.path().startsWith("font/") || ref.path().startsWith("particle/")
                     || ref.path().startsWith("trims/") || ref.path().startsWith("palettes/")) continue;
             BufferedImage image = readSmallImage(file);
@@ -255,12 +260,16 @@ final class TextureScrambler {
         }
 
         BufferedImage shuffled(BufferedImage image) {
-            BufferedImage result = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+            // Copy native samples. getRGB converts grayscale to sRGB, changing the values Minecraft reads.
+            WritableRaster source = image.getRaster();
+            WritableRaster result = source.createCompatibleWritableRaster();
+            Object pixel = null;
             for (int i = 0; i < order.size(); i++) {
                 int original = order.get(i);
-                result.setRGB(i % size, i / size, image.getRGB(original % size, original / size));
+                pixel = source.getDataElements(original % size, original / size, pixel);
+                result.setDataElements(i % size, i / size, pixel);
             }
-            return result;
+            return new BufferedImage(image.getColorModel(), result, image.isAlphaPremultiplied(), null);
         }
     }
 }
