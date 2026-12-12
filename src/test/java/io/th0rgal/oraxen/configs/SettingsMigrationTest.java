@@ -355,6 +355,31 @@ class SettingsMigrationTest {
         assertFalse(Files.exists(temporaryDirectory.resolve("inventory.yml")));
     }
 
+    @Test
+    void savedLayoutKeepsDeletedCategoriesOutWhenLegacySettingsRemain() throws Exception {
+        var settings = new YamlConfiguration();
+        settings.set("general.auto-update.settings", false);
+        settings.set("inventory.layout.blocks.slot", 2);
+        Files.writeString(temporaryDirectory.resolve("inventory.yml"), "inventory: {layout: {custom: {slot: 1}}}");
+
+        var menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
+        assertEquals(Set.of("custom"), menu.getConfigurationSection("inventory.layout").getKeys(false));
+    }
+
+    @Test
+    void dropsBundledBypassOnlyAtLegacyPaths() throws Exception {
+        String path = "custom-armor.equip-event-bypass";
+        var bundled = resource("/settings-legacy-defaults.yml").getStringList(path);
+        var settings = new YamlConfiguration();
+        settings.set("utils.armor-equip-event-bypass", bundled);
+        SettingsUpdater.migrateBeforeDefaults(settings);
+        assertFalse(settings.contains(path));
+
+        settings.set(path, bundled);
+        SettingsUpdater.migrateBeforeDefaults(settings);
+        assertEquals(bundled, settings.get(path));
+    }
+
     private static YamlConfiguration resource(String path) throws Exception {
         try (var input = Objects.requireNonNull(SettingsMigrationTest.class.getResourceAsStream(path));
              var reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {

@@ -58,6 +58,8 @@ public final class SettingsMigration {
     /** Explicit new values win conflicts. Defaults must not have been inserted yet. */
     public static boolean migrate(YamlConfiguration settings) {
         String before = settings.saveToString();
+        String bypass = "custom-armor.equip-event-bypass";
+        boolean explicitBypass = settings.contains(bypass, true);
         migrateCoreShaderExclusion(settings);
         // The intermediate format wins over the original format when both are present.
         List<String> oldPaths = new java.util.ArrayList<>(settings.getKeys(true));
@@ -82,6 +84,8 @@ public final class SettingsMigration {
             }
             settings.set(oldPath, null);
         }
+        if (!explicitBypass && LEGACY_DEFAULTS.getList(bypass).equals(settings.get(bypass)))
+            removeLegacyKey(settings, bypass);
         removeBundledExamples(settings);
         settings.set("pack.dispatch.layer", null);
         if (settings.get("pack.dispatch.delay") instanceof Number delay && delay.doubleValue() == -1)
@@ -119,9 +123,6 @@ public final class SettingsMigration {
     }
 
     private static void removeBundledExamples(YamlConfiguration settings) {
-        String bypass = "custom-armor.equip-event-bypass";
-        if (LEGACY_DEFAULTS.getList(bypass).equals(settings.get(bypass))) removeLegacyKey(settings, bypass);
-
         for (String name : List.of("bow", "crossbow", "shield")) {
             String path = "pack.generation.display." + name;
             if (settings.get(path) instanceof String value && ModelDisplays.isDefault(name, value))

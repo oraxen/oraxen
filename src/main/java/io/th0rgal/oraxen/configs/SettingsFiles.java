@@ -56,9 +56,8 @@ final class SettingsFiles {
             // The old default filled five rows. Derive it from the row count on future edits.
             if (previous.getInt("slots") == 45 && previous.getInt("rows", 6) == 6)
                 previous.set("slots", null);
-            // An explicitly empty layout also overrides the legacy layout.
-            ConfigurationSection layout = menu.getConfigurationSection("inventory.layout");
-            copyMissing(menu, settings, layout == null || !layout.getKeys(false).isEmpty());
+            // A saved layout may omit categories deleted while legacy settings remain on disk.
+            copyMissing(menu, settings, !menu.contains("inventory.layout", true));
         }
         SettingsMigration.refreshBundledComments(menu, defaults);
         copyMissing(menu, defaults, !file.exists() && previous == null);
