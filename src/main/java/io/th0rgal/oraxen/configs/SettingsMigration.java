@@ -129,6 +129,8 @@ public final class SettingsMigration {
     );
 
     private static final Map<String, List<String>> LEGACY_BLOCK_COMMENTS = Map.of(
+            "scoreboard.hide-background", List.of(
+                    "This will hide the background of scoreboards (1.21.6 through 1.21.7 only)"),
             "pack.generation.model-data.ids", List.of(
                     "MODEL_DATA_IDS (default: false)",
                     "Uses custom_model_data.strings[0] = \"oraxen:<item_id>\"",

@@ -33,7 +33,7 @@ formatting: # Uses MiniMessage formatting; legacy colors such as §c and &c are 
 items:
   model-data:
     skipped-numbers: [] # Numbers or ranges, such as 1-4, skipped by automatic assignment.
-    disable-automatic: false # Keep auto-generated model data in memory instead of writing custom_model_data to item configs.
+    disable-automatic: false # Set to true to skip saving generated numbers to item configs.
 
   fallback:
     material: PODZOL
@@ -59,7 +59,12 @@ custom-armor:
 
 updater:
   items: true # Update items on join, pickup, inventory load and reload.
-  # item-options: # Defaults: update-on-reload, update-tile-entity-contents, update-entity-contents (true); override-renamed-items, override-item-lore (false).
+  # item-options:
+  #   update-on-reload: true
+  #   update-tile-entity-contents: true
+  #   update-entity-contents: true
+  #   override-renamed-items: false
+  #   override-item-lore: false
   furniture: true # Master switch for automatic furniture updates. Enable at least one trigger below.
   furniture-options:
     update-on-load: false # Update furniture when its entity loads.
@@ -84,7 +89,7 @@ pack:
   output:
     unprotected-location: "" # Optional readable ZIP before obfuscation. Keep outside plugins/Oraxen/pack.
     location: "plugins/Oraxen/pack/pack.zip" # The path where the resource pack gets generated to.
-    excluded-file-extensions: [] # File extensions excluded from the final ZIP (png and json are always kept).
+    excluded-file-extensions: [] # Filename suffixes excluded from the final ZIP, such as [.psd]. Exact entries png and json are ignored.
     compression: BEST_COMPRESSION # Valid options: NO_COMPRESSION, BEST_SPEED, DEFAULT_COMPRESSION, and BEST_COMPRESSION.
     comment: "The content of this texture pack
       \nbelongs to the owner of the Oraxen
@@ -106,8 +111,8 @@ pack:
 
     fix-force-unicode-glyphs: true # Fix glyphs not displaying when Force Unicode is enabled.
     auto-generated-models-follow-texture-path: false
-    # display: # Optional full display JSON replacement (replaces all transforms) for legacy shield, bow and crossbow models.
-    #   bow: '{...}' # Must include every display slot you want to keep.
+    # display: # Optional full display JSON replacement for legacy shield, bow and crossbow models.
+    #   bow: '{"gui":{"scale":[1,1,1]}}' # Replaces all built-in transforms; include every slot you want to keep.
 
     atlas:
       generate: true

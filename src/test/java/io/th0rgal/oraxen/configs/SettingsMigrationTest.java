@@ -423,6 +423,9 @@ class SettingsMigrationTest {
         assertEquals(defaults.getInlineComments("pack.output.compression"), settings.getInlineComments("pack.output.compression"));
         assertEquals(defaults.getInlineComments("updater.furniture-options.update-on-reload"),
                 settings.getInlineComments("updater.furniture-options.update-on-reload"));
+        assertEquals(List.of(), settings.getComments("scoreboard.hide-background"));
+        assertEquals(defaults.getInlineComments("scoreboard.hide-background"),
+                settings.getInlineComments("scoreboard.hide-background"));
         assertEquals(List.of(), settings.getComments("pack.generation.model-data.ids"));
         assertEquals(List.of(), settings.getComments("pack.generation.model-data.float"));
         assertEquals(defaults.getInlineComments("pack.generation.model-data.ids"),
