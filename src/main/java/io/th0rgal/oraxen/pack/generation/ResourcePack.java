@@ -2,9 +2,6 @@ package io.th0rgal.oraxen.pack.generation;
 
 import com.google.gson.*;
 import io.th0rgal.oraxen.OraxenPlugin;
-import io.th0rgal.oraxen.api.OraxenItems;
-import io.th0rgal.oraxen.api.OraxenFurniture;
-import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureMechanic;
 import io.th0rgal.oraxen.api.events.OraxenPackGeneratedEvent;
 import io.th0rgal.oraxen.configs.AppearanceMode;
 import io.th0rgal.oraxen.configs.ResourcesManager;
@@ -16,8 +13,6 @@ import io.th0rgal.oraxen.fonts.Font;
 import io.th0rgal.oraxen.fonts.FontManager;
 import io.th0rgal.oraxen.glyphs.Glyph;
 import io.th0rgal.oraxen.glyphs.ShiftProvider;
-import io.th0rgal.oraxen.items.ItemBuilder;
-import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.pack.upload.UploadManager;
 import io.th0rgal.oraxen.utils.*;
 import io.th0rgal.oraxen.utils.customarmor.ComponentArmorModels;
@@ -28,7 +23,6 @@ import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.key.Key;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.bukkit.Material;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
@@ -165,7 +159,7 @@ public class ResourcePack {
             packWorker.submit(() -> {
                 try {
                     if (shutdownRequested) return;
-                    generateAsyncSafeItemAssets();
+                    ItemAssetGenerator.generate(multiVersionResolved);
                     if (shutdownRequested) return;
                     SchedulerUtil.runTask(() -> continueSinglePackGenerationOnMain(packWorker));
                 } catch (Exception exception) {
@@ -219,7 +213,7 @@ public class ResourcePack {
         }
         try {
             handleCustomArmor(output);
-            applyArmorStandModelOverrides(output);
+            ItemAssetGenerator.applyArmorStandModelOverrides(output);
             Collections.sort(output);
             submitAsyncPostProcessing(packWorker, output, resolveModelEngineFolder());
         } catch (Exception exception) {
@@ -433,7 +427,7 @@ public class ResourcePack {
             return new ArrayList<>();
         }
 
-        generateAsyncSafeItemAssets();
+        ItemAssetGenerator.generate(multiVersionResolved);
         return generateBaseAssets();
     }
 
@@ -449,114 +443,10 @@ public class ResourcePack {
 
         List<VirtualFile> output = new ArrayList<>(outputFiles.values());
         collectPackFiles(output);
-        applyArmorStandModelOverrides(output);
+        ItemAssetGenerator.applyArmorStandModelOverrides(output);
         postProcessOutput(output);
 
         return output;
-    }
-
-    private void applyArmorStandModelOverrides(List<VirtualFile> output) {
-        Map<String, org.bukkit.util.Vector> scaleByModelPath = new LinkedHashMap<>();
-
-        for (Map.Entry<String, ItemBuilder> entry : getRenderItems().entrySet()) {
-            ItemBuilder item = entry.getValue();
-            if (!item.hasOraxenMeta()) continue;
-
-            OraxenMeta meta = item.getOraxenMeta();
-            if (!meta.hasPackInfos() || !meta.hasArmorStandHeadScale()) continue;
-
-            String modelFilePath = meta.getModelPath() + "/" + meta.getModelName() + ".json";
-            org.bukkit.util.Vector newScale = meta.getArmorStandHeadScale();
-            org.bukkit.util.Vector existingScale = scaleByModelPath.get(modelFilePath);
-
-            if (existingScale != null && !sameScale(existingScale, newScale)) {
-                Logs.logWarning("Multiple armor-stand furniture items target the same model with different scale values: " + modelFilePath);
-                Logs.logWarning("Using the latest configured scale from item <gold>" + entry.getKey(), true);
-            }
-
-            scaleByModelPath.put(modelFilePath, newScale);
-        }
-
-        if (scaleByModelPath.isEmpty()) return;
-
-        for (VirtualFile virtualFile : output) {
-            org.bukkit.util.Vector scale = scaleByModelPath.get(virtualFile.getPath());
-            if (scale == null) continue;
-
-            JsonObject modelJson = virtualFile.toJsonObject();
-            if (modelJson == null) continue;
-
-            ModelGenerator.applyHeadScale(modelJson, scale);
-            InputStream previousStream = virtualFile.getInputStream();
-            if (previousStream != null) {
-                try {
-                    previousStream.close();
-                } catch (IOException ignored) {
-                }
-            }
-            virtualFile.setInputStream(new ByteArrayInputStream(modelJson.toString().getBytes(StandardCharsets.UTF_8)));
-        }
-    }
-
-    private boolean sameScale(org.bukkit.util.Vector first, org.bukkit.util.Vector second) {
-        return Double.compare(first.getX(), second.getX()) == 0
-                && Double.compare(first.getY(), second.getY()) == 0
-                && Double.compare(first.getZ(), second.getZ()) == 0;
-    }
-
-    private void generateAsyncSafeItemAssets() {
-        final Map<Material, Map<String, ItemBuilder>> texturedItems = extractTexturedItems();
-        generateItemAppearanceAssets(texturedItems);
-    }
-
-    /**
-     * Generates item appearance assets (predicates, item definitions, model definitions)
-     * based on the server version and appearance mode configuration.
-     */
-    private void generateItemAppearanceAssets(Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        final boolean is1_21_4Plus = VersionUtil.atOrAbove("1.21.4");
-
-        // Whether 1.21.4+ clients will consume this pack: either we are running on
-        // such a server, or we are emitting a multi-version pack that targets them.
-        final boolean targets1_21_4Plus = is1_21_4Plus || multiVersionResolved;
-
-        if (targets1_21_4Plus) {
-            // In multi-version mode, model definitions must always be generated regardless
-            // of server version because some target pack versions serve 1.21.4+ clients.
-            if (is1_21_4Plus) {
-                AppearanceMode.validateAndLogWarnings();
-            }
-
-            // Multi-version mode always needs model definitions (some target pack
-            // versions serve 1.21.4+ clients regardless of server version).
-            // For non-multi-version 1.21.4+, honor the user's item_properties toggle
-            // so explicitly disabling that appearance system suppresses the
-            // assets/oraxen/items/*.json output as it did pre-#1812.
-            if (multiVersionResolved || AppearanceMode.isItemPropertiesEnabled()) {
-                generateModelDefinitions(filterForItemModel(texturedItems));
-            }
-
-            // In multi-version mode, 1.21.4+ targets ALWAYS need vanilla item definitions
-            // as a fallback for clients that cannot use legacy CMD predicates. Otherwise,
-            // honor the AppearanceMode toggle.
-            if (multiVersionResolved || AppearanceMode.shouldGenerateVanillaItemDefinitions()) {
-                boolean useSelect = AppearanceMode.shouldUseSelectForVanillaItemDefs();
-                boolean includeBothModes = AppearanceMode.shouldUseBothDispatchModes();
-                generateVanillaItemDefinitions(filterForModelData(texturedItems), useSelect, includeBothModes);
-            }
-        }
-
-        if (is1_21_4Plus) {
-            // Multi-version mode ALWAYS needs predicates because older target clients (1.20-1.21.3)
-            // cannot use item definitions and rely solely on legacy predicate model overrides.
-            // Uses the resolved flag (not the raw setting) to respect single-pack fallback.
-            if (AppearanceMode.shouldGenerateLegacyPredicates() || multiVersionResolved) {
-                generatePredicates(filterForModelData(texturedItems));
-            }
-        } else {
-            // On 1.21.3- servers, predicates are the primary (or only) item appearance system.
-            generatePredicates(filterForModelData(texturedItems));
-        }
     }
 
     /** Generates non-item assets: fonts, shaders, scoreboard tweaks, and armor. */
@@ -976,64 +866,6 @@ public class ResourcePack {
         resourcesManager.extractFileIfTrue(entry, isSuitable);
     }
 
-    private Map<String, ItemBuilder> getRenderItems() {
-        Map<String, ItemBuilder> items = new LinkedHashMap<>();
-        for (Map.Entry<String, ItemBuilder> entry : OraxenItems.getEntries()) {
-            items.put(entry.getKey(), entry.getValue());
-            FurnitureMechanic furniture = OraxenFurniture.getFurnitureMechanic(entry.getKey());
-            if (furniture != null)
-                items.putAll(furniture.getAppearanceRenderItems(entry.getValue().getType()));
-        }
-        return items;
-    }
-
-    private Map<Material, Map<String, ItemBuilder>> extractTexturedItems() {
-        final Map<Material, Map<String, ItemBuilder>> texturedItems = new HashMap<>();
-        for (final Map.Entry<String, ItemBuilder> entry : getRenderItems().entrySet()) {
-            final String itemId = entry.getKey();
-            final ItemBuilder item = entry.getValue();
-            OraxenMeta oraxenMeta = item.getOraxenMeta();
-            if (item.hasOraxenMeta() && oraxenMeta.hasPackInfos()) {
-                String modelName = oraxenMeta.getModelName() + ".json";
-                String modelPath = oraxenMeta.getModelPath();
-                if (oraxenMeta.shouldGenerateModel()) {
-                    writeStringToVirtual(modelPath, modelName, new ModelGenerator(oraxenMeta).getJson().toString());
-                }
-                final Map<String, ItemBuilder> items = texturedItems.computeIfAbsent(item.getType(),
-                        k -> new LinkedHashMap<>());
-
-                // Insert in order of CustomModelData
-                List<Map.Entry<String, ItemBuilder>> sortedItems = new ArrayList<>(items.entrySet());
-                int insertIndex = 0;
-                Integer newCmd = Optional.ofNullable(oraxenMeta.getCustomModelData()).orElse(0);
-
-                for (Map.Entry<String, ItemBuilder> existingEntry : sortedItems) {
-                    Integer existingCmd = Optional
-                            .ofNullable(existingEntry.getValue().getOraxenMeta().getCustomModelData()).orElse(0);
-                    if (existingCmd > newCmd)
-                        break;
-                    insertIndex++;
-                }
-
-                // Rebuild map in correct order
-                Map<String, ItemBuilder> newItems = new LinkedHashMap<>();
-                for (int i = 0; i < sortedItems.size(); i++) {
-                    if (i == insertIndex) {
-                        newItems.put(itemId, item);
-                    }
-                    Map.Entry<String, ItemBuilder> existingEntry = sortedItems.get(i);
-                    newItems.put(existingEntry.getKey(), existingEntry.getValue());
-                }
-                if (insertIndex >= sortedItems.size()) {
-                    newItems.put(itemId, item);
-                }
-
-                texturedItems.put(item.getType(), newItems);
-            }
-        }
-        return texturedItems;
-    }
-
     @SafeVarargs
     public final void addModifiers(String groupName, final Consumer<File>... modifiers) {
         packModifiers.compute(groupName, (key, existing) -> {
@@ -1066,121 +898,6 @@ public class ResourcePack {
         for (final File folder : folders)
             if (!folder.exists())
                 folder.mkdirs();
-    }
-
-    private void generatePredicates(final Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        for (final Map.Entry<Material, Map<String, ItemBuilder>> texturedItemsEntry : texturedItems.entrySet()) {
-            final Material entryMaterial = texturedItemsEntry.getKey();
-            final PredicatesGenerator predicatesGenerator = new PredicatesGenerator(entryMaterial,
-                    new ArrayList<>(texturedItemsEntry.getValue().values()));
-            final String[] vanillaModelPath = (predicatesGenerator.getVanillaModelName(entryMaterial) + ".json")
-                    .split("/");
-            writeStringToVirtual("assets/minecraft/models/" + vanillaModelPath[0], vanillaModelPath[1],
-                    predicatesGenerator.toJSON().toString());
-        }
-    }
-
-    /**
-     * Generates vanilla item model definitions (assets/minecraft/items/*.json) for 1.21.4+.
-     *
-     * @param texturedItems    the items to generate definitions for
-     * @param useSelect        true for {@code minecraft:select} on strings (MODEL_DATA_IDS),
-     *                         false for {@code minecraft:range_dispatch} on floats (MODEL_DATA_FLOAT_LEGACY)
-     * @param includeBothModes if true, generates both select (strings) AND range_dispatch (floats)
-     *                         dispatchers for maximum compatibility with external plugins
-     */
-    private void generateVanillaItemDefinitions(final Map<Material, Map<String, ItemBuilder>> texturedItems,
-            boolean useSelect, boolean includeBothModes) {
-        for (final Map.Entry<Material, Map<String, ItemBuilder>> texturedItemsEntry : texturedItems.entrySet()) {
-            final Material material = texturedItemsEntry.getKey();
-            final List<ItemBuilder> items = new ArrayList<>(texturedItemsEntry.getValue().values());
-
-            final VanillaItemDefinitionGenerator generator = new VanillaItemDefinitionGenerator(
-                    material, items, useSelect, includeBothModes);
-            writeStringToVirtual("assets/minecraft/items", generator.getFileName(),
-                    generator.toJSON().toString());
-        }
-    }
-
-    private void generateModelDefinitions(final Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        for (final Map.Entry<Material, Map<String, ItemBuilder>> materialEntry : texturedItems.entrySet()) {
-            for (final Map.Entry<String, ItemBuilder> entry : materialEntry.getValue().entrySet()) {
-                Material key = materialEntry.getKey();
-
-                String itemId = entry.getKey();
-                ItemBuilder texturedItem = entry.getValue();
-                OraxenMeta oraxenMeta = texturedItem.getOraxenMeta();
-                if (oraxenMeta.hasPackInfos()) {
-                    // Generate the main item model definition
-                    final ModelDefinitionGenerator modelDefinitionGenerator = new ModelDefinitionGenerator(oraxenMeta,
-                            key);
-                    writeStringToVirtual("assets/oraxen/items/", itemId + ".json",
-                            modelDefinitionGenerator.toJSON().toString());
-
-                    // Generate additional model definitions from Pack.models
-                    // These are registered as oraxen:<itemId>/<key> -> modelPath
-                    if (oraxenMeta.hasAdditionalModels()) {
-                        for (Map.Entry<String, String> modelEntry : oraxenMeta.getAdditionalModels().entrySet()) {
-                            String modelKey = modelEntry.getKey();
-                            String modelPath = modelEntry.getValue();
-                            String additionalDefinitionId = itemId + "/" + modelKey;
-                            String additionalDefinition = createSimpleModelDefinition(modelPath);
-                            writeStringToVirtual("assets/oraxen/items/", additionalDefinitionId + ".json",
-                                    additionalDefinition);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Creates a simple model definition JSON for additional models.
-     * Used by Pack.models to register model aliases.
-     */
-    private String createSimpleModelDefinition(String modelPath) {
-        com.google.gson.JsonObject root = new com.google.gson.JsonObject();
-        com.google.gson.JsonObject model = new com.google.gson.JsonObject();
-        model.addProperty("type", "minecraft:model");
-        model.addProperty("model", modelPath);
-        root.add("model", model);
-        return root.toString();
-    }
-
-    private Map<Material, Map<String, ItemBuilder>> filterForItemModel(
-            Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        Map<Material, Map<String, ItemBuilder>> filtered = new HashMap<>();
-        for (Map.Entry<Material, Map<String, ItemBuilder>> materialEntry : texturedItems.entrySet()) {
-            Map<String, ItemBuilder> filteredItems = new LinkedHashMap<>();
-            for (Map.Entry<String, ItemBuilder> entry : materialEntry.getValue().entrySet()) {
-                OraxenMeta meta = entry.getValue().getOraxenMeta();
-                if (meta != null && !meta.isExcludedFromItemModel()) {
-                    filteredItems.put(entry.getKey(), entry.getValue());
-                }
-            }
-            if (!filteredItems.isEmpty()) {
-                filtered.put(materialEntry.getKey(), filteredItems);
-            }
-        }
-        return filtered;
-    }
-
-    private Map<Material, Map<String, ItemBuilder>> filterForModelData(
-            Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        Map<Material, Map<String, ItemBuilder>> filtered = new HashMap<>();
-        for (Map.Entry<Material, Map<String, ItemBuilder>> materialEntry : texturedItems.entrySet()) {
-            Map<String, ItemBuilder> filteredItems = new LinkedHashMap<>();
-            for (Map.Entry<String, ItemBuilder> entry : materialEntry.getValue().entrySet()) {
-                OraxenMeta meta = entry.getValue().getOraxenMeta();
-                if (meta != null && !meta.isExcludedFromPredicates()) {
-                    filteredItems.put(entry.getKey(), entry.getValue());
-                }
-            }
-            if (!filteredItems.isEmpty()) {
-                filtered.put(materialEntry.getKey(), filteredItems);
-            }
-        }
-        return filtered;
     }
 
     private void generateFont() {
