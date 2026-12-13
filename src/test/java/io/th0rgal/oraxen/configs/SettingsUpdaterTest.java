@@ -111,8 +111,7 @@ class SettingsUpdaterTest {
             assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
             assertFalse(settings.getBoolean("pack.generation.atlas.generate"));
             assertTrue(settings.contains("pack.generation.atlas.generate", true));
-            assertFalse(settings.getBoolean("updater.items.enabled"));
-            assertTrue(settings.contains("updater.items.enabled", true));
+            assertEquals(false, settings.get("updater.items"));
             assertTrue(settings.getBoolean("pack.dispatch.send"));
             assertEquals("PRE-JOIN", settings.getString("pack.dispatch.mode"));
             assertEquals(List.of("< 1.20"), settings.getStringList("pack.dispatch.exclude"));
@@ -156,7 +155,7 @@ class SettingsUpdaterTest {
         assertFalse(settings.getBoolean("pack.generation.mcmeta"));
         assertEquals("Custom title", settings.getString("inventory.title"));
         assertFalse(settings.contains("Misc.auto_update_items", true));
-        assertEquals(false, settings.get("updater.items.enabled"));
+        assertEquals(false, settings.get("updater.items"));
         assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
     }
 

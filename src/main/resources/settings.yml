@@ -58,20 +58,8 @@ custom-armor:
     auto-assign-settings: true # Assign the trim and item flag unless explicitly specified.
 
 updater:
-  items:
-    enabled: true # Update items on join and pickup. Also controls the load and reload options below.
-    update-tile-entity-contents: true # Update items in loaded block inventories, such as chests and furnaces.
-    update-entity-contents: true # Update items held by loaded entities, such as item frames, mobs, and ender chests.
-    override-renamed-items: false
-    override-item-lore: false # Replace item lore with the lore defined in the item configuration.
-    update-on-reload: true # Update online players' items on /oraxen reload items/all.
-
-  furniture:
-    enabled: true # Enable automatic furniture updates.
-    update-on-reload: false # Update furniture on /oraxen reload items/all.
-    update-on-load: false # Update the furniture item when its entity loads.
-    experimental-type-update: false
-    experimental-fix-broken: false # Attempt to fix incorrectly placed or broken furniture.
+  items: true # Update items on join, pickup, inventory load and reload.
+  furniture: true # Enable automatic furniture updates.
 
 recipes:
   reset: true # Reset recipes on reload. Useful for testing, but may conflict with other plugins.

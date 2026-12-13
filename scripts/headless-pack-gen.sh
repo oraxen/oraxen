@@ -262,13 +262,8 @@ custom-armor:
   disable-leather-repair: true
 
 updater:
-  items:
-    enabled: false
-    update-on-reload: false
-  furniture:
-    enabled: false
-    update-on-reload: false
-    update-on-load: false
+  items: false
+  furniture: false
 
 pack:
   generation:

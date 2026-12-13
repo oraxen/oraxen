@@ -61,6 +61,8 @@ public final class SettingsMigration {
         String bypass = "custom-armor.equip-event-bypass";
         boolean explicitBypass = settings.contains(bypass, true);
         migrateCoreShaderExclusion(settings);
+        flattenUpdater(settings, "updater.items", "update-items", "updater.item-options");
+        flattenUpdater(settings, "updater.furniture", "update-furniture", "updater.furniture-options");
         // The intermediate format wins over the original format when both are present.
         List<String> oldPaths = new java.util.ArrayList<>(settings.getKeys(true));
         oldPaths.sort(java.util.Comparator.comparing(path -> !path.isEmpty() && Character.isUpperCase(path.charAt(0))));
@@ -143,6 +145,30 @@ public final class SettingsMigration {
                 if (bundled != null && current != null && bundled.getValues(false).equals(current.getValues(false)))
                     removeLegacyKey(settings, path);
             }
+        }
+    }
+
+    private static void flattenUpdater(YamlConfiguration settings, String path, String legacyKey, String options) {
+        ConfigurationSection section = settings.getConfigurationSection(path);
+        if (section == null) return;
+
+        // Move sibling options before replacing the entire section with its switch.
+        for (String key : section.getKeys(true)) {
+            if (key.equals("enabled") || key.equals(legacyKey)) continue;
+            String target = options + "." + key;
+            if (settings.contains(target, true)) continue;
+            if (section.isConfigurationSection(key)) settings.createSection(target);
+            else settings.set(target, section.get(key));
+            settings.setComments(target, section.getComments(key));
+            settings.setInlineComments(target, section.getInlineComments(key));
+        }
+
+        String key = section.isBoolean("enabled") ? "enabled" : legacyKey;
+        Boolean enabled = section.isBoolean(key) ? section.getBoolean(key) : null;
+        settings.set(path, enabled);
+        if (enabled != null) {
+            if (!section.getComments(key).isEmpty()) settings.setComments(path, section.getComments(key));
+            if (!section.getInlineComments(key).isEmpty()) settings.setInlineComments(path, section.getInlineComments(key));
         }
     }
 

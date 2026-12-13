@@ -298,6 +298,31 @@ class SettingsMigrationTest {
     }
 
     @Test
+    void flattensUpdaterSwitchesAndKeepsCustomOptions() throws Exception {
+        var defaults = resource("/settings.yml");
+        assertEquals(true, defaults.get(Settings.UPDATE_ITEMS.getPath()));
+        assertEquals(true, defaults.get(Settings.UPDATE_FURNITURE.getPath()));
+
+        var settings = new YamlConfiguration();
+        settings.loadFromString("""
+                updater:
+                  items:
+                    enabled: false # Keep disabled
+                    override-item-lore: true
+                  furniture: {update-furniture: true, update-on-load: true}
+                ItemUpdater: {update_items: true, update_items_on_reload: false}
+                """);
+        assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
+        assertEquals(false, settings.get("updater.items"));
+        assertEquals(List.of("Keep disabled"), settings.getInlineComments("updater.items"));
+        assertEquals(true, settings.get("updater.furniture"));
+        assertEquals(true, settings.get(Settings.OVERRIDE_ITEM_LORE.getPath()));
+        assertEquals(false, settings.get(Settings.UPDATE_ITEMS_ON_RELOAD.getPath()));
+        assertEquals(true, settings.get(Settings.UPDATE_FURNITURE_ON_LOAD.getPath()));
+        assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
+    }
+
+    @Test
     void movesOldSettingsAndPreservesOverridesAcrossRestarts() throws Exception {
         YamlConfiguration settings = new YamlConfiguration();
         settings.loadFromString("""
@@ -310,7 +335,7 @@ class SettingsMigrationTest {
                 utils:
                   armor-equip-event-bypass: []
                   display: {bow: '{"gui":{"scale":[1,1,1]}}'}
-                updater: {items: {update-items: false}}
+                updater: {items: {update-items: false}, furniture: {update-furniture: true}}
                 pack:
                   generation: {location: custom.zip}
                   dispatch: {delay: -1, layer: proxy}
@@ -327,7 +352,8 @@ class SettingsMigrationTest {
         assertEquals("TRIMS", settings.getString("custom-armor.type"));
         assertEquals(List.of(), settings.get("custom-armor.equip-event-bypass"));
         assertEquals("{\"gui\":{\"scale\":[1,1,1]}}", settings.getString("pack.generation.display.bow"));
-        assertEquals(false, settings.get("updater.items.enabled"));
+        assertEquals(false, settings.get("updater.items"));
+        assertEquals(true, settings.get("updater.furniture"));
         assertEquals("custom.zip", settings.getString("pack.output.location"));
         assertEquals("0s", settings.getString("pack.dispatch.delay"));
         assertFalse(settings.contains("pack.dispatch.layer"));

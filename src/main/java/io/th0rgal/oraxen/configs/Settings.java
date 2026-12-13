@@ -50,19 +50,19 @@ public enum Settings {
     CUSTOM_ARMOR_TRIMS_ASSIGN("custom-armor.trims.auto-assign-settings"),
 
     // ItemUpdater
-    UPDATE_ITEMS("updater.items.enabled"),
-    UPDATE_ITEMS_ON_RELOAD("updater.items.update-on-reload"),
-    UPDATE_TILE_ENTITY_CONTENTS("updater.items.update-tile-entity-contents"),
-    UPDATE_ENTITY_CONTENTS("updater.items.update-entity-contents"),
-    OVERRIDE_RENAMED_ITEMS("updater.items.override-renamed-items"),
-    OVERRIDE_ITEM_LORE("updater.items.override-item-lore"),
+    UPDATE_ITEMS("updater.items"),
+    UPDATE_ITEMS_ON_RELOAD("updater.item-options.update-on-reload", true),
+    UPDATE_TILE_ENTITY_CONTENTS("updater.item-options.update-tile-entity-contents", true),
+    UPDATE_ENTITY_CONTENTS("updater.item-options.update-entity-contents", true),
+    OVERRIDE_RENAMED_ITEMS("updater.item-options.override-renamed-items", false),
+    OVERRIDE_ITEM_LORE("updater.item-options.override-item-lore", false),
 
     // FurnitureUpdater
-    UPDATE_FURNITURE("updater.furniture.enabled"),
-    UPDATE_FURNITURE_ON_RELOAD("updater.furniture.update-on-reload"),
-    UPDATE_FURNITURE_ON_LOAD("updater.furniture.update-on-load"),
-    EXPERIMENTAL_FURNITURE_TYPE_UPDATE("updater.furniture.experimental-type-update"),
-    EXPERIMENTAL_FIX_BROKEN_FURNITURE("updater.furniture.experimental-fix-broken"),
+    UPDATE_FURNITURE("updater.furniture"),
+    UPDATE_FURNITURE_ON_RELOAD("updater.furniture-options.update-on-reload", false),
+    UPDATE_FURNITURE_ON_LOAD("updater.furniture-options.update-on-load", false),
+    EXPERIMENTAL_FURNITURE_TYPE_UPDATE("updater.furniture-options.experimental-type-update", false),
+    EXPERIMENTAL_FIX_BROKEN_FURNITURE("updater.furniture-options.experimental-fix-broken", false),
 
     //Misc
     RESET_RECIPES("recipes.reset"),
@@ -158,6 +158,7 @@ public enum Settings {
     STUDIO_AUTO_SYNC("studio.auto-sync");
 
     private final String path;
+    private final Boolean fallback;
 
     /**
      * Cached result of the last YAML lookup for this setting. Hot paths (packet
@@ -179,7 +180,12 @@ public enum Settings {
     private static final AtomicLong CACHE_GENERATION = new AtomicLong();
 
     Settings(String path) {
+        this(path, null);
+    }
+
+    Settings(String path, Boolean fallback) {
         this.path = path;
+        this.fallback = fallback;
     }
 
     public String getPath() {
@@ -195,6 +201,7 @@ public enum Settings {
         if (value == null) {
             long generation = CACHE_GENERATION.get();
             value = configuration().get(path);
+            if (value == null) value = fallback;
             cachedValue = value;
             // An invalidation may have raced with the config read above. Invalidators
             // bump the generation before nulling caches, so a changed generation means

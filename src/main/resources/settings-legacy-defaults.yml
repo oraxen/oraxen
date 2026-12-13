@@ -4,8 +4,7 @@ general:
   auto-update:
     settings: true # Update settings.yml to remove deprecated settings and add new settings.
 updater:
-  items:
-    enabled: true # Update items in player inventories when players join.
+  items: true # Update items in player inventories when players join.
 inventory:
   rows: 6 # Number of GUI rows, not slots.
 custom-armor:
