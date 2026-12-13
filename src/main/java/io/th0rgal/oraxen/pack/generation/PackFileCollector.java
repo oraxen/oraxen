@@ -115,7 +115,7 @@ class PackFileCollector {
                 PackPipeline.AssetPath assetPath = PackPipeline.splitAssetPath(model.getPath());
                 String path = assetPath.path();
                 if (!path.matches("[a-z0-9/._-]+")) {
-                    Logs.logWarning("Found invalid model at <accent>" + model.getPath());
+                    Logs.logWarning("Found invalid model at <blue>" + model.getPath());
                     Logs.logError("Model-paths must only contain characters [a-z0-9/._-]");
                     addMalformed(malformedFiles, assetPath, path);
                 }
@@ -143,7 +143,7 @@ class PackFileCollector {
                     try {
                         jsonModel = JsonParser.parseString(content).getAsJsonObject();
                     } catch (JsonSyntaxException e) {
-                        Logs.logError("Found malformed json at <accent>" + model.getPath() + "</accent>");
+                        Logs.logError("Found malformed json at <red>" + model.getPath() + "</red>");
                         Logs.logWarning("Skipping a resource pack model that could not be processed.");
                         Logs.debug(e);
                         addMalformed(malformedFiles, assetPath, path);
@@ -155,8 +155,8 @@ class PackFileCollector {
                             // Overlay snapshots repeat base models, so report each texture problem once.
                             if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
                                 if (reportedTextures.add(path + " " + element))
-                                    Logs.logWarning("Found invalid texture-path inside model-file <accent>"
-                                            + model.getPath() + "</accent>: " + element);
+                                    Logs.logWarning("Found invalid texture-path inside model-file <blue>"
+                                            + model.getPath() + "</blue>: " + element);
                                 addMalformed(malformedFiles, assetPath, path);
                                 continue;
                             }
@@ -165,8 +165,8 @@ class PackFileCollector {
                             if (isMissingTexture(jsonTexture,
                                     texturePaths.getOrDefault(layer.getKey(), Collections.emptySet()))) {
                                 if (reportedTextures.add(path + " " + element)) {
-                                    Logs.logWarning("Found invalid texture-path inside model-file <accent>"
-                                            + model.getPath() + "</accent>: " + jsonTexture);
+                                    Logs.logWarning("Found invalid texture-path inside model-file <blue>"
+                                            + model.getPath() + "</blue>: " + jsonTexture);
                                     Logs.logWarning("Verify that you have a texture in said path.", true);
                                 }
                                 addMalformed(malformedFiles, assetPath, path);
@@ -182,7 +182,7 @@ class PackFileCollector {
                 PackPipeline.AssetPath assetPath = PackPipeline.splitAssetPath(texture.getPath());
                 String path = assetPath.path();
                 if (!path.matches("[a-z0-9/._-]+")) {
-                    Logs.logWarning("Found invalid texture at <accent>" + texture.getPath());
+                    Logs.logWarning("Found invalid texture at <blue>" + texture.getPath());
                     Logs.logError("Texture-paths must only contain characters [a-z0-9/._-]");
                     addMalformed(malformedFiles, assetPath, path);
                 }
@@ -192,7 +192,7 @@ class PackFileCollector {
                     try {
                         InputStream inputStream = texture.getInputStream();
                         if (inputStream == null) {
-                            Logs.logWarning("Found unreadable texture at <accent>" + texture.getPath() + "</accent>");
+                            Logs.logWarning("Found unreadable texture at <blue>" + texture.getPath() + "</blue>");
                             addMalformed(malformedFiles, assetPath, path);
                             continue;
                         }
@@ -207,7 +207,7 @@ class PackFileCollector {
                         // ImageIO.read returns null if there is no suitable reader
                         BufferedImage image = ImageIO.read(new ByteArrayInputStream(data));
                         if (image == null) {
-                            Logs.logWarning("Found unreadable texture at <accent>" + texture.getPath() + "</accent>");
+                            Logs.logWarning("Found unreadable texture at <blue>" + texture.getPath() + "</blue>");
                             Logs.logWarning("Image format may be corrupt or unsupported by ImageIO.", true);
                             addMalformed(malformedFiles, assetPath, path);
                             continue;
@@ -215,7 +215,7 @@ class PackFileCollector {
                     } catch (Exception e) {
                         // Be resilient when validating packs: bad files should not crash pack
                         // generation
-                        Logs.logWarning("Failed to validate texture <accent>" + texture.getPath() + "</accent>");
+                        Logs.logWarning("Failed to validate texture <blue>" + texture.getPath() + "</blue>");
                         if (Settings.DEBUG.toBool()) {
                             Logs.logWarning("Skipping a resource pack texture that could not be processed.");
                             Logs.debug(e);

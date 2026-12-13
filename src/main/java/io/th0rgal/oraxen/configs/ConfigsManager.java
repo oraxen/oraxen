@@ -105,12 +105,12 @@ public class ConfigsManager {
         }
     }
 
-    public boolean isDefaultSetting(String path, String value) {
-        return value.equals(defaultSettings.getString(path));
-    }
-
     public File getSettingsFile() {
         return new File(plugin.getDataFolder(), "settings.yml");
+    }
+
+    public boolean isDefaultSetting(String path, String value) {
+        return value.equals(defaultSettings.getString(path));
     }
 
     public YamlConfiguration getLanguage() {
@@ -124,6 +124,8 @@ public class ConfigsManager {
         if (!name.equals("english") && !name.contains("/") && !name.contains("\\")
                 && plugin.getClass().getClassLoader().getResource(resource) != null)
             bundled = extractDefault(resource);
+        // A bundled-only load may return the shared English migration baseline.
+        if (language == defaultLanguage) language = extractDefault("languages/english.yml");
         Message.styleDefaults(language, bundled, defaultLanguage);
     }
 

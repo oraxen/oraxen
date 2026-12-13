@@ -4,11 +4,18 @@ import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.Tag;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 
+import java.util.Set;
 import java.util.logging.Level;
 
 public class Logs {
+
+    // Older diagnostics use named colors to highlight file paths and identifiers.
+    private static final TagResolver HIGHLIGHTS = TagResolver.resolver(Set.of("blue", "gold", "red"),
+            (args, context) -> Tag.styling(MessageStyle.ACCENT.color));
 
     private Logs() {
     }
@@ -47,7 +54,7 @@ public class Logs {
     }
 
     private static void log(MessageStyle style, String message, boolean newline) {
-        Component line = style.prefixed(message);
+        Component line = style.prefixed(message, HIGHLIGHTS);
         AdventureUtils.sendMessage(Bukkit.getConsoleSender(), newline ? line.append(Component.newline()) : line);
     }
 

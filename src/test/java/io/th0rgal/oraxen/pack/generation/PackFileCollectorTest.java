@@ -115,10 +115,10 @@ class PackFileCollectorTest {
         assertEquals(Map.of("", Set.of(shared), "oraxen_import_0/", Set.of(shared, layerSpecific),
                 "oraxen_import_1/", Set.of(shared)), malformedFiles);
         logs.verify(() -> Logs.logWarning(contains("invalid texture-path")), times(2));
-        logs.verify(() -> Logs.logWarning("Found invalid texture-path inside model-file <accent>"
-                + shared + "</accent>: example:item/missing"), times(1));
-        logs.verify(() -> Logs.logWarning("Found invalid texture-path inside model-file <accent>oraxen_import_0/"
-                + layerSpecific + "</accent>: example:item/base_only"), times(1));
+        logs.verify(() -> Logs.logWarning("Found invalid texture-path inside model-file <blue>"
+                + shared + "</blue>: example:item/missing"), times(1));
+        logs.verify(() -> Logs.logWarning("Found invalid texture-path inside model-file <blue>oraxen_import_0/"
+                + layerSpecific + "</blue>: example:item/base_only"), times(1));
     }
 
     @Test

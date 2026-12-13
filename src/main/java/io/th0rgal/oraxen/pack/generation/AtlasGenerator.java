@@ -65,7 +65,7 @@ public class AtlasGenerator {
             for (VirtualFile vf : output) {
                 String p = vf.getPath();
                 if (p.endsWith(".png") && malformedTextures.stream().anyMatch(p::startsWith)) {
-                    Logs.logWarning("Excluding malformed texture from atlas-file: <accent>" + p);
+                    Logs.logWarning("Excluding malformed texture from atlas-file: <gold>" + p);
                 }
             }
         }
