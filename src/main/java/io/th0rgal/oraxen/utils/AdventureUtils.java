@@ -44,7 +44,8 @@ public class AdventureUtils {
 
     public static final TagResolver OraxenTagResolver = TagResolver.resolver(TagResolver.standard(),
             GlyphTag.RESOLVER, ShiftTag.RESOLVER,
-            TagResolver.resolver("prefix", Tag.selfClosingInserting(MINI_MESSAGE_EMPTY.deserialize(Message.PREFIX.toString())))
+            TagResolver.resolver("prefix", (args, context) ->
+                    Tag.selfClosingInserting(MINI_MESSAGE_EMPTY.deserialize(Message.PREFIX.toString())))
     );
 
     public static final LegacyComponentSerializer LEGACY_SERIALIZER =

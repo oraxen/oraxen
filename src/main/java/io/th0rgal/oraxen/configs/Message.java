@@ -6,7 +6,10 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
+
+import static io.th0rgal.oraxen.configs.MessageStyle.*;
 
 public enum Message {
 
@@ -113,6 +116,38 @@ public enum Message {
         return path;
     }
 
+    // Keep the shipped YAML as the baseline for detecting generated files on upgrade.
+    // Only style exact defaults in memory, after validation and before resolving placeholders.
+    static void styleDefaults(ConfigurationSection messages, ConfigurationSection bundled, ConfigurationSection english) {
+        for (Message message : values()) {
+            String key = message.path;
+            String template = messages.getString(key);
+            if (template != null && template.equals(bundled.getString(key, english.getString(key))))
+                messages.set(key, message.styled(template));
+        }
+    }
+
+    private String styled(String template) {
+        String text = switch (this) {
+            case INTRODUCTION_GUIDE -> template.replace("<gold>", ACCENT.tag).replace(SUCCESS.tag, INFO.tag);
+            case VERSION -> template.replace(SUCCESS.tag, INFO.tag);
+            case HUD_TOGGLE_OFF -> template.replace(ERROR.tag, SUCCESS.tag);
+            // Some translations omit the value colors or spell the count placeholder as a color.
+            case GIVE_PLAYER, GIVE_PLAYERS -> template.replace("<#count>", "<count>" + SUCCESS.tag)
+                    .replaceAll("(?:<#43c9fa>|<#43fa8c>)?<(player|count|amount)>", ACCENT.tag + "<$1>");
+            default -> template;
+        };
+        return text.replace("#e73f34", ERROR.hex)
+                .replace("#f9f178", WARNING.hex)
+                .replace("<#fa9343>", WARNING.tag)
+                .replace("<#D5D6D8>", INFO.tag)
+                .replace("<dark_purple>", INFO.tag)
+                .replace("<gradient:#FA7CBB:#F14658>", ERROR.tag)
+                .replace("<#6f737d>", "<gray>")
+                .replace("<#43fa8c>", ACCENT.tag)
+                .replace("<#fa4362>", ACCENT.tag);
+    }
+
     @Override
     public String toString() {
         return OraxenPlugin.get().getConfigsManager().getLanguage().getString(path);
@@ -121,7 +156,7 @@ public enum Message {
     public void send(final CommandSender sender, final TagResolver... placeholders) {
         if (sender == null)
             return;
-        String lang = OraxenPlugin.get().getConfigsManager().getLanguage().getString(path);
+        String lang = toString();
         if (lang == null || lang.isEmpty())
             return;
         AdventureUtils.sendMessage(sender,

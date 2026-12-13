@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.pack.dispatch;
 
 import io.th0rgal.oraxen.OraxenPlugin;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
@@ -164,7 +165,10 @@ public abstract class PackSender implements Listener {
     }
 
     private static Component prompt() {
-        return AdventureUtils.MINI_MESSAGE.deserialize(Settings.SEND_PACK_PROMPT.toString());
+        String prompt = Settings.SEND_PACK_PROMPT.toString();
+        if (OraxenPlugin.get().getConfigsManager().isDefaultSetting(Settings.SEND_PACK_PROMPT.getPath(), prompt))
+            return MessageStyle.parse(prompt.replace("<#fa4943>", "<info>"));
+        return AdventureUtils.MINI_MESSAGE.deserialize(prompt);
     }
 
     private static ResourcePackRequest createResourcePackRequest(SendablePack pack, @Nullable ResourcePackCallback callback) {

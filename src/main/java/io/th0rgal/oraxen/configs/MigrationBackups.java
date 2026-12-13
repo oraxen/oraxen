@@ -23,10 +23,10 @@ public final class MigrationBackups {
             Path destination = uniqueMigratedPath(dataFolder.toPath(), file.toPath());
             Files.createDirectories(destination.getParent());
             Files.move(file.toPath(), destination);
-            Logs.logSuccess("Moved migrated config <blue>"
+            Logs.logSuccess("Moved migrated config <accent>"
                     + dataFolder.toPath().relativize(file.toPath()).toString().replace('\\', '/')
-                    + "</blue> to <blue>" + dataFolder.toPath().relativize(destination).toString().replace('\\', '/')
-                    + "</blue>");
+                    + "</accent> to <accent>" + dataFolder.toPath().relativize(destination).toString().replace('\\', '/')
+                    + "</accent>");
             return true;
         } catch (IOException | IllegalArgumentException e) {
             Logs.logError("Failed to move migrated config: " + file.getName());

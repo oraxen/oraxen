@@ -1,5 +1,7 @@
 package io.th0rgal.oraxen.pack.receive;
 
+import io.th0rgal.oraxen.OraxenPlugin;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.commands.CommandsParser;
 import io.th0rgal.oraxen.utils.logs.Logs;
@@ -46,11 +48,23 @@ public class PackAction {
             assert messageSection != null;
             if (messageSection.getBoolean("enabled", false)) {
                 messageType = parseMessageType(messageSection);
-                messageContent = AdventureUtils.MINI_MESSAGE.deserialize(messageSection.getString("content", ""), tagResolver);
+                messageContent = parseMessage(messageSection, messageType, tagResolver);
             }
         }
 
         commandsParser = new CommandsParser(configurationSection.getConfigurationSection("commands"), tagResolver);
+    }
+
+    private static Component parseMessage(ConfigurationSection section, MessageType type, TagResolver resolver) {
+        String content = section.getString("content", "");
+        if (!OraxenPlugin.get().getConfigsManager().isDefaultSetting(section.getCurrentPath() + ".content", content))
+            return AdventureUtils.MINI_MESSAGE.deserialize(content, resolver);
+
+        // Keep the click and hover events on the retry link, including the hover text's own color.
+        String template = content.replace("<red><bold>", "<accent><bold>")
+                .replace("<red>", "<error>").replace("</red>", "</error>")
+                .replace("<green>", "<accent>");
+        return MessageStyle.parse(type == MessageType.CHAT ? "<prefix>" + template : template, resolver);
     }
 
     private static MessageType parseMessageType(ConfigurationSection messageSection) {

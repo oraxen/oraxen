@@ -329,8 +329,8 @@ public class DuplicationHandler {
     }
     private static boolean attemptToMigrateDuplicate(String name) {
         if (name.matches("assets/minecraft/models/item/.*.json")) {
-            Logs.logWarning("Found a duplicate <blue>" + FilenameUtils.getName(name)
-                    + "</blue>, attempting to migrate it into Oraxen item configs");
+            Logs.logWarning("Found a duplicate <accent>" + FilenameUtils.getName(name)
+                    + "</accent>, attempting to migrate it into Oraxen item configs");
             return migrateItemJson(name);
         } else if (name.matches("assets/[^/]+/sounds\\.json")) {
             Logs.logWarning("Found a sounds.json duplicate, trying to migrate it into Oraxen's sounds.yml config");
@@ -338,8 +338,8 @@ public class DuplicationHandler {
         } else if (name.startsWith("assets/minecraft/shaders/core/rendertype_text")
                 && Settings.HIDE_SCOREBOARD_NUMBERS.toBool()) {
             Logs.logWarning("You are importing another copy of a shader file used to hide scoreboard numbers");
-            Logs.logWarning("Either disable <#22b14c>" + Settings.HIDE_SCOREBOARD_NUMBERS.getPath()
-                    + "</#22b14c> in settings.yml or delete this file");
+            Logs.logWarning("Either disable <accent>" + Settings.HIDE_SCOREBOARD_NUMBERS.getPath()
+                    + "</accent> in settings.yml or delete this file");
             return false;
         } else if (name.startsWith("assets/minecraft/shaders/core/rendertype")) {
             Logs.logWarning("Failed to migrate duplicate file-entry, file is a shader file");
@@ -580,7 +580,7 @@ public class DuplicationHandler {
                 configuredSounds.add(migratedSound);
                 addSoundId(configuredIds, id);
                 changed = true;
-                Logs.logSuccess("Successfully migrated sound <blue>" + id + "</blue> into sounds.yml");
+                Logs.logSuccess("Successfully migrated sound <accent>" + id + "</accent> into sounds.yml");
             }
 
             if (changed)

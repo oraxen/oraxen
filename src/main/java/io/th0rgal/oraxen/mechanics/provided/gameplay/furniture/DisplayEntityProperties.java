@@ -66,9 +66,9 @@ public class DisplayEntityProperties {
         try {
             displayTransform = ItemDisplay.ItemDisplayTransform.valueOf(configSection.getString("display_transform", ItemDisplay.ItemDisplayTransform.NONE.name()));
         } catch (IllegalArgumentException e) {
-            Logs.logError("Use of illegal ItemDisplayTransform in furniture: <gold>" + itemID);
-            Logs.logWarning("Allowed ones are: <gold>" + Arrays.stream(ItemDisplay.ItemDisplayTransform.values()).map(Enum::name).toList());
-            Logs.logWarning("Setting transform to NONE for furniture: <gold>" + itemID);
+            Logs.logError("Use of illegal ItemDisplayTransform in furniture: <accent>" + itemID);
+            Logs.logWarning("Allowed ones are: <accent>" + Arrays.stream(ItemDisplay.ItemDisplayTransform.values()).map(Enum::name).toList());
+            Logs.logWarning("Setting transform to NONE for furniture: <accent>" + itemID);
             displayTransform = ItemDisplay.ItemDisplayTransform.NONE;
         }
 

@@ -3,10 +3,10 @@ package io.th0rgal.oraxen.utils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.th0rgal.oraxen.OraxenPlugin;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -108,9 +108,9 @@ public final class UpdateChecker implements Listener {
     }
 
     private static void sendUpdateMessage(Player player, String version) {
-        player.sendMessage(AdventureUtils.MINI_MESSAGE.deserialize("<prefix>").append(
-                Component.text("Version " + version
-                        + " is available, you are running an outdated version.")));
+        player.sendMessage(MessageStyle.WARNING.prefixed(
+                "Version <version> is available, you are running an outdated version.",
+                MessageStyle.value("version", version)));
     }
 
     static long intervalMillis(Object value) {

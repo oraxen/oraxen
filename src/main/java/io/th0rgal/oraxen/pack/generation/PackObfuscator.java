@@ -68,7 +68,7 @@ public final class PackObfuscator {
             try {
                 return Type.valueOf(normalized);
             } catch (IllegalArgumentException ignored) {
-                Logs.logWarning("Invalid pack obfuscation type <gold>" + raw + "</gold>; using NONE");
+                Logs.logWarning("Invalid pack obfuscation type <accent>" + raw + "</accent>; using NONE");
                 return NONE;
             }
         }

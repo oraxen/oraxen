@@ -225,15 +225,15 @@ public class FurnitureMechanic extends Mechanic {
             String defaultEntityType = Objects.requireNonNullElse(FurnitureFactory.defaultFurnitureType, FurnitureType.DISPLAY_ENTITY).name();
             furnitureType = FurnitureType.valueOf(section.getString("type", defaultEntityType));
         } catch (IllegalArgumentException e) {
-            Logs.logError("Use of illegal EntityType in furniture: <gold>" + getItemID());
-            Logs.logWarning("Allowed ones are: <gold>" + Arrays.stream(FurnitureType.values()).map(Enum::name).toList());
-            Logs.logWarning("Setting type to ITEM_FRAME for furniture: <gold>" + getItemID());
+            Logs.logError("Use of illegal EntityType in furniture: <accent>" + getItemID());
+            Logs.logWarning("Allowed ones are: <accent>" + Arrays.stream(FurnitureType.values()).map(Enum::name).toList());
+            Logs.logWarning("Setting type to ITEM_FRAME for furniture: <accent>" + getItemID());
             furnitureType = FurnitureType.ITEM_FRAME;
         }
 
         if (furnitureType == FurnitureType.ITEM_FRAME || furnitureType == FurnitureType.GLOW_ITEM_FRAME) {
             if (section.contains("rotation"))
-                Logs.logWarning("Ignoring rotation for furniture <gold>" + getItemID() + "</gold>: item frames do not support model rotation.");
+                Logs.logWarning("Ignoring rotation for furniture <accent>" + getItemID() + "</accent>: item frames do not support model rotation.");
             modelRotation = null;
         } else {
             Vector degrees = VectorUtils.readConfigVector(section, "rotation", false);
@@ -335,7 +335,7 @@ public class FurnitureMechanic extends Mechanic {
 
         if (section.getBoolean("rotatable", false)) {
             if (barriers.stream().anyMatch(b -> b.getX() != 0 || b.getZ() != 0)) {
-                Logs.logWarning("Furniture <gold>" + getItemID() + " </gold>has barriers with non-zero X or Z coordinates.");
+                Logs.logWarning("Furniture <accent>" + getItemID() + " </accent>has barriers with non-zero X or Z coordinates.");
                 Logs.logWarning("Furniture rotation will be disabled for this furniture.");
                 isRotatable = false;
             } else isRotatable = true;
@@ -352,7 +352,7 @@ public class FurnitureMechanic extends Mechanic {
         ConfigurationSection placements = section.getConfigurationSection("placements");
         if (placements == null) return Map.of();
         if (!VersionUtil.atOrAbove("1.21.2")) {
-            Logs.logWarning("Ignoring placements for furniture <gold>" + getItemID() + "</gold>: item_model requires Minecraft 1.21.2 or newer.");
+            Logs.logWarning("Ignoring placements for furniture <accent>" + getItemID() + "</accent>: item_model requires Minecraft 1.21.2 or newer.");
             return Map.of();
         }
 
@@ -360,14 +360,14 @@ public class FurnitureMechanic extends Mechanic {
         for (String key : placements.getKeys(false)) {
             PlacementSurface surface = PlacementSurface.fromConfig(key);
             if (surface == null) {
-                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: use floor, wall or roof.");
+                Logs.logWarning("Ignoring placement <accent>" + key + "</accent> for furniture <accent>" + getItemID() + "</accent>: use floor, wall or roof.");
                 continue;
             }
             ConfigurationSection placement = placements.getConfigurationSection(key);
             String itemModel = placement != null ? placement.getString("item_model") : null;
             NamespacedKey modelKey = itemModel != null ? NamespacedKey.fromString(itemModel) : null;
             if (modelKey == null) {
-                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: invalid item_model <gold>" + itemModel + "</gold>.");
+                Logs.logWarning("Ignoring placement <accent>" + key + "</accent> for furniture <accent>" + getItemID() + "</accent>: invalid item_model <accent>" + itemModel + "</accent>.");
                 continue;
             }
             models.put(surface, modelKey);

@@ -12,7 +12,6 @@ import com.sk89q.worldedit.function.operation.Operation;
 import com.sk89q.worldedit.function.operation.Operations;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.session.ClipboardHolder;
-import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Settings;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -55,7 +54,7 @@ public class WorldEditUtils {
                     Operations.complete(operation);
                 editSession.close();
             } catch (WorldEditException e) {
-                OraxenPlugin.get().getLogger().warning("Could not paste schematic for sapling-mechanic");
+                Logs.logWarning("Could not paste schematic for sapling-mechanic");
                 Logs.debug(e);
             }
 
