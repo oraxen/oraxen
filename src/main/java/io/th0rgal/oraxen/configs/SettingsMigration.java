@@ -91,6 +91,11 @@ public final class SettingsMigration {
         if (settings.get("pack.dispatch.delay") instanceof Number delay && delay.doubleValue() == -1)
             settings.set("pack.dispatch.delay", "0s");
 
+        // The old default filled five rows. Derive it from the row count on future edits.
+        ConfigurationSection inventory = settings.getConfigurationSection("inventory");
+        if (inventory != null && inventory.getInt("slots") == 45 && inventory.getInt("rows", 6) == 6)
+            inventory.set("slots", null);
+
         if (settings.contains("custom-armor.auto-select-type", true)) {
             if (settings.getBoolean("custom-armor.auto-select-type")) {
                 if ("COMPONENT".equalsIgnoreCase(settings.getString("custom-armor.type")))

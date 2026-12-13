@@ -187,8 +187,7 @@ public enum Settings {
     }
 
     private YamlConfiguration configuration() {
-        ConfigsManager manager = OraxenPlugin.get().getConfigsManager();
-        return path.startsWith("inventory.") ? manager.getInventory() : manager.getSettings();
+        return OraxenPlugin.get().getConfigsManager().getSettings();
     }
 
     public Object getValue() {

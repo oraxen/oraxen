@@ -323,6 +323,10 @@ recipes:
 scoreboard:
   numbers: false
   background: false
+inventory:
+  title: ""
+  rows: 6
+  layout: {}
 EOF
     log_verbose "Created Oraxen settings.yml with upload disabled"
 

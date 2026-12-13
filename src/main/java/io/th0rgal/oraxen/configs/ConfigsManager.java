@@ -64,7 +64,6 @@ public class ConfigsManager {
     private final YamlConfiguration defaultHud;
     private YamlConfiguration mechanics;
     private YamlConfiguration settings;
-    private YamlConfiguration inventory;
     private YamlConfiguration font;
     private YamlConfiguration sound;
     private YamlConfiguration paintings;
@@ -94,14 +93,8 @@ public class ConfigsManager {
         return settings != null ? settings : defaultSettings;
     }
 
-    public YamlConfiguration getInventory() {
-        return inventory;
-    }
-
     public void saveSetting(String path, Object value) throws IOException {
-        if (path.startsWith("inventory.")) {
-            SettingsFiles.save(inventory, new File(plugin.getDataFolder(), "inventory.yml"));
-        } else if (settings.getBoolean("general.auto-update.settings", true)) {
+        if (settings.getBoolean("general.auto-update.settings", true)) {
             SettingsFiles.save(settings, getSettingsFile());
         } else {
             // An explicit command may change one setting without persisting in-memory migrations.
@@ -300,7 +293,7 @@ public class ConfigsManager {
             YamlConfiguration config = SettingsFiles.read(file);
             String before = config.saveToString();
             SettingsUpdater.migrateBeforeDefaults(config);
-            inventory = SettingsFiles.splitInventory(config, plugin.getDataFolder(), extractDefault("inventory.yml"));
+            SettingsFiles.migrateIntroductionMarker(config, plugin.getDataFolder());
             SettingsMigration.refreshBundledComments(config, defaultSettings);
             updateDefaultKeys("settings.yml", config, defaultSettings);
             removeObsoleteKeys(config);
@@ -308,7 +301,7 @@ public class ConfigsManager {
                 SettingsFiles.save(config, file);
             return config;
         } catch (IOException exception) {
-            throw new IllegalStateException("Could not load Oraxen settings and inventory", exception);
+            throw new IllegalStateException("Could not load Oraxen settings", exception);
         }
     }
 
@@ -337,9 +330,11 @@ public class ConfigsManager {
     private boolean updateDefaultKeys(String configName, YamlConfiguration configuration,
             YamlConfiguration defaultConfiguration) {
         boolean updated = false;
-        boolean hasReceive = configName.equals("settings.yml") && configuration.contains("pack.receive");
+        boolean isSettings = configName.equals("settings.yml");
+        boolean hasReceive = isSettings && configuration.contains("pack.receive");
         for (String key : defaultConfiguration.getKeys(true)) {
-            if (hasReceive && key.startsWith("pack.receive.loaded")) continue;
+            if (isSettings && (key.startsWith("inventory.layout") || (hasReceive && key.startsWith("pack.receive.loaded"))))
+                continue;
             Object currentValue = configuration.get(key);
             if (currentValue == null) {
                 updated = true;

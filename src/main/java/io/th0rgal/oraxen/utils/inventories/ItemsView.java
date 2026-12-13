@@ -26,7 +26,7 @@ public class ItemsView {
     // Every player builds their own view, so each conflict is only reported once per reload.
     private static final Set<String> WARNED_SLOT_CONFLICTS = ConcurrentHashMap.newKeySet();
 
-    private final YamlConfiguration settings = OraxenPlugin.get().getConfigsManager().getInventory();
+    private final YamlConfiguration settings = OraxenPlugin.get().getConfigsManager().getSettings();
     private final int rows = Math.clamp(settings.getInt("inventory.rows", 6), 2, 6);
     private final int capacity = (rows - 1) * 9;
     private final int pageSize = Math.clamp(settings.getInt("inventory.slots", capacity), 1, capacity);

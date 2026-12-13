@@ -103,18 +103,16 @@ class SettingsMigrationTest {
 
         assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
 
-        YamlConfiguration menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
         mergeSettingsDefaults(settings, resource("/settings.yml"));
         YamlConfiguration reloaded = new YamlConfiguration();
         reloaded.loadFromString(settings.saveToString());
         assertFalse(reloaded.contains("inventory-menu", true));
-        assertFalse(reloaded.contains("inventory"));
-        ConfigurationSection layout = menu.getConfigurationSection("inventory.layout");
+        ConfigurationSection layout = reloaded.getConfigurationSection("inventory.layout");
         assertNotNull(layout);
         YamlConfiguration defaults = resource("/settings.yml");
         assertEquals("german", reloaded.getString("general.language"));
         assertFalse(reloaded.getBoolean("pack.generation.mcmeta"));
-        assertEquals(6, menu.getInt("inventory.rows"));
+        assertEquals(6, reloaded.getInt("inventory.rows"));
         assertEquals(defaults.get("pack.upload.s3.presigned-url-expiry"),
                 reloaded.get("pack.upload.s3.presigned-url-expiry"));
         assertEquals(emptyLayout ? Set.of() : Set.of("custom_ID"), layout.getKeys(false));
@@ -320,10 +318,8 @@ class SettingsMigrationTest {
                     denied: {actions: {commands: {player: [retry]}}}
                 inventory: {rows: 4, slots: 18, layout: {my_items: {slot: 2}}}
                 """);
-        var file = temporaryDirectory.resolve("inventory.yml");
-        Files.writeString(file, "inventory: {rows: 5}\n");
         SettingsUpdater.migrateBeforeDefaults(settings);
-        var menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
+        SettingsFiles.migrateIntroductionMarker(settings, temporaryDirectory.toFile());
         assertTrue(Files.exists(temporaryDirectory.resolve(".introduction-sent")));
         assertFalse(settings.contains("general.introduction.console-sent"));
         assertTrue(settings.getBoolean("formatting.chat"));
@@ -336,34 +332,30 @@ class SettingsMigrationTest {
         assertEquals("0s", settings.getString("pack.dispatch.delay"));
         assertFalse(settings.contains("pack.dispatch.layer"));
         assertEquals(List.of("retry"), settings.getStringList("pack.receive.denied.actions.commands.player"));
-        assertEquals(5, menu.getInt("inventory.rows"));
-        assertEquals(18, menu.getInt("inventory.slots"));
-        assertEquals(2, menu.getInt("inventory.layout.my_items.slot"));
-        String saved = Files.readString(file);
+        assertEquals(4, settings.getInt("inventory.rows"));
+        assertEquals(18, settings.getInt("inventory.slots"));
+        assertEquals(2, settings.getInt("inventory.layout.my_items.slot"));
         assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
-        SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
-        assertEquals(saved, Files.readString(file));
     }
 
     @Test
-    void readsLegacyMenuWithoutWritingWhenAutoUpdateIsOff() throws Exception {
+    void readsLegacySettingsWithoutWritingWhenAutoUpdateIsOff() throws Exception {
         YamlConfiguration settings = resource("/configs/settings-1.220.1.yml");
         settings.set("general.auto-update.settings", false);
         SettingsUpdater.migrateBeforeDefaults(settings);
-        var menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
-        assertEquals("<gold>Custom inventory", menu.getString("inventory.title"));
-        assertFalse(Files.exists(temporaryDirectory.resolve("inventory.yml")));
+        SettingsFiles.migrateIntroductionMarker(settings, temporaryDirectory.toFile());
+        assertEquals("<gold>Custom inventory", settings.getString("inventory.title"));
+        assertEquals(36, settings.getInt("inventory.slots"));
+        assertFalse(Files.exists(temporaryDirectory.resolve(".introduction-sent")));
     }
 
     @Test
-    void savedLayoutKeepsDeletedCategoriesOutWhenLegacySettingsRemain() throws Exception {
-        var settings = new YamlConfiguration();
-        settings.set("general.auto-update.settings", false);
-        settings.set("inventory.layout.blocks.slot", 2);
-        Files.writeString(temporaryDirectory.resolve("inventory.yml"), "inventory: {layout: {custom: {slot: 1}}}");
-
-        var menu = SettingsFiles.splitInventory(settings, temporaryDirectory.toFile(), resource("/inventory.yml"));
-        assertEquals(Set.of("custom"), menu.getConfigurationSection("inventory.layout").getKeys(false));
+    void dropsDefaultFiveRowSlotsLimitDuringMigration() {
+        YamlConfiguration settings = new YamlConfiguration();
+        settings.set("inventory.rows", 6);
+        settings.set("inventory.slots", 45);
+        assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
+        assertFalse(settings.contains("inventory.slots"));
     }
 
     @Test
