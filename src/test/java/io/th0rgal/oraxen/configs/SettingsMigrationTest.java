@@ -385,6 +385,54 @@ class SettingsMigrationTest {
     }
 
     @Test
+    void migratesScoreboardHideFlagsWithNewestPrecedence() {
+        YamlConfiguration settings = new YamlConfiguration();
+        settings.set("Misc.hide_scoreboard_numbers", false);
+        settings.set("utils.hide.scoreboard.numbers", false);
+        settings.set("scoreboard.numbers", true);
+        settings.set("Misc.hide_scoreboard_background", true);
+        settings.set("utils.hide.scoreboard.background", false);
+
+        assertTrue(SettingsMigration.migrate(settings));
+        assertTrue(settings.getBoolean("scoreboard.hide-numbers"));
+        assertFalse(settings.getBoolean("scoreboard.hide-background"));
+        assertFalse(settings.contains("scoreboard.numbers", true));
+        assertFalse(settings.contains("scoreboard.background", true));
+        assertFalse(settings.contains("utils", true));
+        assertFalse(settings.contains("Misc", true));
+
+        settings.set("scoreboard.numbers", false);
+        settings.set("utils.hide.scoreboard.background", true);
+        assertTrue(SettingsMigration.migrate(settings));
+        assertTrue(settings.getBoolean("scoreboard.hide-numbers"));
+        assertFalse(settings.getBoolean("scoreboard.hide-background"));
+        assertFalse(SettingsMigration.migrate(settings));
+    }
+
+    @Test
+    void refreshesStaleLegacyCommentsWhilePreservingCustomComments() throws Exception {
+        YamlConfiguration settings = resource("/configs/settings-1.220.1.yml");
+        settings.setInlineComments("Plugin.language", List.of("Custom language note"));
+        YamlConfiguration defaults = resource("/settings.yml");
+
+        SettingsMigration.migrate(settings);
+        SettingsMigration.refreshBundledComments(settings, defaults);
+
+        assertEquals("AUTO", settings.getString("custom-armor.type"));
+        assertEquals(defaults.getInlineComments("custom-armor.type"), settings.getInlineComments("custom-armor.type"));
+        assertEquals(defaults.getInlineComments("pack.output.compression"), settings.getInlineComments("pack.output.compression"));
+        assertEquals(defaults.getInlineComments("updater.furniture-options.update-on-reload"),
+                settings.getInlineComments("updater.furniture-options.update-on-reload"));
+        assertEquals(List.of(), settings.getComments("pack.generation.model-data.ids"));
+        assertEquals(List.of(), settings.getComments("pack.generation.model-data.float"));
+        assertEquals(defaults.getInlineComments("pack.generation.model-data.ids"),
+                settings.getInlineComments("pack.generation.model-data.ids"));
+        assertEquals(defaults.getInlineComments("pack.generation.model-data.float"),
+                settings.getInlineComments("pack.generation.model-data.float"));
+        assertEquals(List.of("Custom language note"), settings.getInlineComments("general.language"));
+    }
+
+    @Test
     void dropsBundledBypassOnlyAtLegacyPaths() throws Exception {
         String path = "custom-armor.equip-event-bypass";
         var bundled = resource("/settings-legacy-defaults.yml").getStringList(path);

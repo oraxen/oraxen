@@ -137,14 +137,14 @@ public final class AppearanceMode {
         boolean modelDataFloat = isModelDataFloatEnabled();
 
         if (modelDataIds && modelDataFloat) {
-            Logs.logInfo("Both model_data_ids and model_data_float are enabled. " +
+            Logs.logInfo("Both pack.generation.model-data.ids and pack.generation.model-data.float are enabled. " +
                     "Pack generation will include both dispatch modes for maximum compatibility with external plugins.");
         }
 
         if (!isItemPropertiesEnabled() && !modelDataIds && !modelDataFloat) {
             Logs.logWarning("No appearance system is enabled in settings.yml. " +
                     "Items will not have custom models on 1.21.4+. " +
-                    "Enable at least one of: item_properties, model_data_ids, or model_data_float");
+                    "Enable at least one of: pack.generation.model-definitions, pack.generation.model-data.ids, or pack.generation.model-data.float");
         }
     }
 

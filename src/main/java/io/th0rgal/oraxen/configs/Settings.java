@@ -71,8 +71,8 @@ public enum Settings {
     SHIELD_DISPLAY("pack.generation.display.shield"),
     BOW_DISPLAY("pack.generation.display.bow"),
     CROSSBOW_DISPLAY("pack.generation.display.crossbow"),
-    HIDE_SCOREBOARD_NUMBERS("scoreboard.numbers"),
-    HIDE_SCOREBOARD_BACKGROUND("scoreboard.background"),
+    HIDE_SCOREBOARD_NUMBERS("scoreboard.hide-numbers"),
+    HIDE_SCOREBOARD_BACKGROUND("scoreboard.hide-background"),
 
     //Pack
     GENERATE("pack.generation.generate"),

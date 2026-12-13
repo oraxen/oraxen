@@ -3,7 +3,10 @@ general.formatting	formatting
 configuration.defaults	general.defaults
 configuration.items	items
 utils.recipes	recipes
-utils.hide.scoreboard	scoreboard
+utils.hide.scoreboard.numbers	scoreboard.hide-numbers
+utils.hide.scoreboard.background	scoreboard.hide-background
+scoreboard.numbers	scoreboard.hide-numbers
+scoreboard.background	scoreboard.hide-background
 utils.armor-equip-event-bypass	custom-armor.equip-event-bypass
 utils.display	pack.generation.display
 pack.generation.unprotected-location	pack.output.unprotected-location
@@ -161,7 +164,7 @@ inventory-menu.layout.tools.name	inventory.layout.tools.name
 Plugin.auto_update_paper_config	general.auto-update.paper-config
 FurnitureUpdater.update_on_load	updater.furniture-options.update-on-load
 Pack.receive.downloaded.actions	pack.receive.downloaded.actions
-Misc.hide_scoreboard_background	scoreboard.background
+Misc.hide_scoreboard_background	scoreboard.hide-background
 inventory-menu.layout.furniture	inventory.layout.furniture
 inventory-menu.layout.hats.slot	inventory.layout.hats.slot
 inventory-menu.layout.hats.icon	inventory.layout.hats.icon
@@ -185,7 +188,7 @@ Pack.import.merge_duplicates	pack.import.merge.duplicates
 Pack.upload.self-host.domain	pack.upload.self-host.domain
 Pack.dispatch.disable.damage	pack.dispatch.disable.damage
 Pack.receive.failed_download	pack.receive.failed-download
-Misc.hide_scoreboard_numbers	scoreboard.numbers
+Misc.hide_scoreboard_numbers	scoreboard.hide-numbers
 Misc.hide_tablist_background	utils.hide.tablist.background
 inventory-menu.layout.armors	inventory.layout.armors
 inventory-menu.layout.blocks	inventory.layout.blocks

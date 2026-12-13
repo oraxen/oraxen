@@ -135,7 +135,7 @@ class SettingsUpdaterTest {
             }
             assertFalse(settings.contains("utils.hide.tablist", true), path);
             assertFalse(settings.contains("Misc", true), path);
-            assertTrue(settings.getBoolean("scoreboard.background"), path);
+            assertTrue(settings.getBoolean("scoreboard.hide-background"), path);
         }
     }
 

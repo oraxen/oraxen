@@ -63,9 +63,9 @@ public final class SettingsMigration {
         migrateCoreShaderExclusion(settings);
         flattenUpdater(settings, "updater.items", "update-items", "updater.item-options");
         flattenUpdater(settings, "updater.furniture", "update-furniture", "updater.furniture-options");
-        // The intermediate format wins over the original format when both are present.
+        // Newer legacy paths win over older ones when multiple shapes coexist.
         List<String> oldPaths = new java.util.ArrayList<>(settings.getKeys(true));
-        oldPaths.sort(java.util.Comparator.comparing(path -> !path.isEmpty() && Character.isUpperCase(path.charAt(0))));
+        oldPaths.sort(java.util.Comparator.comparingInt(SettingsMigration::migrationPrecedence));
         for (String oldPath : oldPaths) {
             Object value = settings.get(oldPath);
             if (value instanceof ConfigurationSection section && !section.getKeys(false).isEmpty()) continue;
@@ -121,12 +121,59 @@ public final class SettingsMigration {
         return !before.equals(settings.saveToString());
     }
 
+    private static final Map<String, List<String>> LEGACY_INLINE_COMMENTS = Map.of(
+            "custom-armor.type", List.of("Valid types are COMPONENT, TRIMS and NONE"),
+            "pack.output.compression", List.of("see Deflater.class"),
+            "updater.furniture-options.update-on-reload", List.of("If furniture should be updated on /oraxen reload items/all"),
+            "pack.generation.model-data", List.of("1.21.4+ only. Requires Pack.custom_model_data. With both enabled, IDs take priority and floats provide the fallback.")
+    );
+
+    private static final Map<String, List<String>> LEGACY_BLOCK_COMMENTS = Map.of(
+            "pack.generation.model-data.ids", List.of(
+                    "MODEL_DATA_IDS (default: false)",
+                    "Uses custom_model_data.strings[0] = \"oraxen:<item_id>\"",
+                    "Generates assets/minecraft/items/<material>.json using minecraft:select.",
+                    "Only applies to items that explicitly set Pack.custom_model_data.",
+                    "Good for plugins that read custom_model_data but want stable string identifiers.",
+                    "Cannot be combined with model_data_float (they write to the same file)."),
+            "pack.generation.model-data.float", List.of(
+                    "MODEL_DATA_FLOAT (default: false)",
+                    "Uses custom_model_data.floats[0] = <Pack.custom_model_data as float>",
+                    "Generates assets/minecraft/items/<material>.json using minecraft:range_dispatch.",
+                    "Only applies to items that explicitly set Pack.custom_model_data.",
+                    "Also sets integer CustomModelData on items for plugin compatibility.",
+                    "Cannot be combined with model_data_ids (they write to the same file).")
+    );
+
+    private static int migrationPrecedence(String path) {
+        if (path.equals("scoreboard.numbers") || path.equals("scoreboard.background")) return 0;
+        if (!path.isEmpty() && Character.isUpperCase(path.charAt(0))) return 2;
+        return 1;
+    }
+
     static void refreshBundledComments(YamlConfiguration config, YamlConfiguration defaults) {
         for (String path : LEGACY_DEFAULTS.getKeys(true)) {
             List<String> previous = LEGACY_DEFAULTS.getInlineComments(path);
             if (!previous.isEmpty() && previous.equals(config.getInlineComments(path)))
                 config.setInlineComments(path, defaults.getInlineComments(path));
         }
+        for (var entry : LEGACY_INLINE_COMMENTS.entrySet()) {
+            String path = entry.getKey();
+            if (entry.getValue().equals(config.getInlineComments(path)))
+                config.setInlineComments(path, defaults.getInlineComments(path));
+        }
+        for (var entry : LEGACY_BLOCK_COMMENTS.entrySet()) {
+            String path = entry.getKey();
+            if (nonBlankLines(config.getComments(path)).equals(entry.getValue())) {
+                config.setComments(path, defaults.getComments(path));
+                if (config.getInlineComments(path).isEmpty())
+                    config.setInlineComments(path, defaults.getInlineComments(path));
+            }
+        }
+    }
+
+    private static List<String> nonBlankLines(List<String> comments) {
+        return comments.stream().filter(line -> line != null && !line.isBlank()).toList();
     }
 
     private static void removeBundledExamples(YamlConfiguration settings) {

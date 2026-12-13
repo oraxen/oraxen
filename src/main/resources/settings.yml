@@ -33,7 +33,7 @@ formatting: # Uses MiniMessage formatting; legacy colors such as §c and &c are 
 items:
   model-data:
     skipped-numbers: [] # Numbers or ranges, such as 1-4, skipped by automatic assignment.
-    disable-automatic: false # Disable automatic model data assignment.
+    disable-automatic: false # Keep auto-generated model data in memory instead of writing custom_model_data to item configs.
 
   fallback:
     material: PODZOL
@@ -48,7 +48,7 @@ glyphs:
 custom-armor:
   type: AUTO # AUTO uses COMPONENT on 1.21.2+ and TRIMS below. Other choices are COMPONENT, TRIMS and NONE.
   disable-leather-repair: true # Legacy, before 1.21.2 only. Require matching armor for repairs.
-  # equip-event-bypass: [CHEST, BARREL] # Override built-in interactive blocks. Use [] for none.
+  # equip-event-bypass: [CHEST, BARREL] # Legacy, before 1.21.2 only. Override built-in interactive blocks; use [] for none.
 
   component:
     auto-assign-component: true # Assign the equippable-model component unless explicitly specified.
@@ -59,15 +59,21 @@ custom-armor:
 
 updater:
   items: true # Update items on join, pickup, inventory load and reload.
-  furniture: true # Enable automatic furniture updates.
+  # item-options: # Defaults: update-on-reload, update-tile-entity-contents, update-entity-contents (true); override-renamed-items, override-item-lore (false).
+  furniture: true # Master switch for automatic furniture updates. Enable at least one trigger below.
+  furniture-options:
+    update-on-load: false # Update furniture when its entity loads.
+    update-on-reload: false # Update loaded furniture on /oraxen reload items/all (skipped on Folia).
+    # experimental-type-update: false
+    # experimental-fix-broken: false
 
 recipes:
   reset: true # Reset recipes on reload. Useful for testing, but may conflict with other plugins.
   add-to-book: true # Add recipes to players' recipe books when they have permission.
 
 scoreboard:
-  numbers: false # Hide scoreboard numbers using native packets on supported Paper versions.
-  background: false # Hide the sidebar scoreboard background for 1.21.2+ clients (1.20.2+ servers).
+  hide-numbers: false # Hide scoreboard numbers using native packets on supported Paper versions.
+  hide-background: false # Hide the sidebar scoreboard background for 1.21.2+ clients (1.20.2+ servers).
 
 experimental:
   pack:
@@ -78,8 +84,8 @@ pack:
   output:
     unprotected-location: "" # Optional readable ZIP before obfuscation. Keep outside plugins/Oraxen/pack.
     location: "plugins/Oraxen/pack/pack.zip" # The path where the resource pack gets generated to.
-    excluded-file-extensions: [] # File extensions excluded from the final ZIP.
-    compression: BEST_COMPRESSION # See Deflater.class.
+    excluded-file-extensions: [] # File extensions excluded from the final ZIP (png and json are always kept).
+    compression: BEST_COMPRESSION # Valid options: NO_COMPRESSION, BEST_SPEED, DEFAULT_COMPRESSION, and BEST_COMPRESSION.
     comment: "The content of this texture pack
       \nbelongs to the owner of the Oraxen
       \nplugin and any complete or partial
@@ -93,15 +99,15 @@ pack:
     multi-version-packs: false # Separate packs for 1.20-1.21.3 and 1.21.4+. Requires upload other than self-host.
 
     model-definitions: true # Use minecraft:item_model on 1.21.4+. Earlier clients use legacy overrides.
-    model-data: # 1.21.4+ only. Requires Pack.custom_model_data. With both enabled, IDs take priority and floats provide the fallback.
-      float: false # Select models with custom_model_data.floats[0]. Also sets integer CustomModelData.
+    model-data: # 1.21.4+ only. With both enabled, IDs take priority and floats provide the fallback.
+      float: false # Select models with custom_model_data.floats[0] (uses Pack.custom_model_data or auto-assigned numbers). Also sets integer CustomModelData.
       ids: false # Select models with custom_model_data.strings[0] set to oraxen:<item_id>.
     predicates: false # Generate legacy item model overrides on 1.21.4+ for external-tool compatibility.
 
     fix-force-unicode-glyphs: true # Fix glyphs not displaying when Force Unicode is enabled.
     auto-generated-models-follow-texture-path: false
-    # display: # Optional JSON overrides for shield, bow and crossbow.
-    #   bow: '{"gui":{"scale":[1,1,1]}}'
+    # display: # Optional full display JSON replacement (replaces all transforms) for legacy shield, bow and crossbow models.
+    #   bow: '{...}' # Must include every display slot you want to keep.
 
     atlas:
       generate: true
@@ -192,7 +198,7 @@ pack:
 
     prompt: "<#fa4943>Accept the pack to enjoy a full <b><gradient:#9055FF:#13E2DA>Oraxen</b><#fa4943> experience"
 
-  receive: # Add actions only for statuses you use. See the settings documentation for examples.
+  receive: # Add actions only for statuses you use (accepted, denied, failed-download, loaded, downloaded, invalid-url, failed-reload, discarded).
     enabled: true
     loaded:
       actions:

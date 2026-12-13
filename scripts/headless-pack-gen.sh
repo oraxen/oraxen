@@ -316,8 +316,8 @@ recipes:
   reset: false
   add-to-book: false
 scoreboard:
-  numbers: false
-  background: false
+  hide-numbers: false
+  hide-background: false
 inventory:
   title: ""
   rows: 6
