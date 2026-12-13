@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.nms.handler.java21;
 
 import com.google.gson.JsonParser;
+import io.th0rgal.oraxen.utils.OraxenYaml;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -34,7 +35,7 @@ class ItemComponentCodecTest {
     void convertsNestedYamlWithoutCoercingMixedLists() throws Exception {
         assertEquals(JsonParser.parseString("""
                 {"data":{"entries":[true, 2, 3.5, "text", {"nested":[4]}],"empty":[]}}
-                """), NMSHandler.yamlToJson(yaml("""
+                """), OraxenYaml.toJson(yaml("""
                 data:
                   entries: [true, 2, 3.5, text, {nested: [4]}]
                   empty: []

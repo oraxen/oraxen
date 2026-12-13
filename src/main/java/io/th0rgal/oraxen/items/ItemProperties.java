@@ -278,7 +278,7 @@ public final class ItemProperties {
     }
 
     private void applyItemModelComponent(ItemBuilder item) {
-        if (!oraxenMeta.hasPackInfos() || oraxenMeta.isExcludedFromItemModel()
+        if (!oraxenMeta.hasPackInfos() || oraxenMeta.isExcludedFromItemModel() || ItemTemplate.isTemplate(section.getName())
                 || item.hasItemModel() || item.hasComponent("item_model")) return;
         item.setItemModel(new NamespacedKey(OraxenPlugin.get(), section.getName()));
     }
@@ -316,8 +316,8 @@ public final class ItemProperties {
         if (!oraxenMeta.hasPackInfos())
             return null;
 
-        final Integer customModelData = ModelData.generateId(oraxenMeta.getModelName(), type);
-        if (migrator != null)
+        final Integer customModelData = ModelData.generateId(oraxenMeta.modelDataKey(section.getName()), type);
+        if (migrator != null && section.isConfigurationSection("pack"))
             migrator.markConfigUpdated();
 
         if (!Settings.DISABLE_AUTOMATIC_MODEL_DATA.toBool()) {

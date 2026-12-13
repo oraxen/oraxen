@@ -525,6 +525,8 @@ public class SchemaGenerator {
 
         // template
         addProperty(properties, "template", "string", "Template item ID to inherit from", false, null, null);
+        addProperty(properties, "appearance", "object", "Vanilla item definition or direct model with a type",
+                false, null, "1.21.4+");
 
         // excludeFromInventory / excludeFromCommands
         addProperty(properties, "excludeFromInventory", "boolean", "Exclude from /oraxen inventory", false, null, null);

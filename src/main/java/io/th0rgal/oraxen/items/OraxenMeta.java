@@ -1,6 +1,8 @@
 package io.th0rgal.oraxen.items;
 
+import com.google.gson.JsonObject;
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.utils.OraxenYaml;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.commons.io.FilenameUtils;
@@ -33,7 +35,8 @@ public class OraxenMeta {
     private List<String> layers;
     private Map<String, String> layersMap;
     private String parentModel;
-    private String generatedModelPath;
+    private String generatedModelPath = "";
+    private JsonObject itemDefinition;
     private boolean generate_model;
     private boolean hasPackInfos = false;
     private boolean excludedFromInventory = false;
@@ -207,7 +210,42 @@ public class OraxenMeta {
     }
 
     public boolean hasPackInfos() {
-        return hasPackInfos;
+        return hasPackInfos || itemDefinition != null;
+    }
+
+    void setAppearance(ConfigurationSection appearance) {
+        boolean shorthand = appearance.contains("type");
+        Object type = appearance.get(shorthand ? "type" : "model.type");
+        if (!(type instanceof String name) || name.isBlank()) {
+            Logs.logWarning("Ignoring " + appearance.getCurrentPath() + ". Expected type or model.type.");
+            return;
+        }
+
+        JsonObject definition;
+        try {
+            definition = OraxenYaml.toJson(appearance).getAsJsonObject();
+        } catch (IllegalArgumentException e) {
+            Logs.logWarning("Ignoring " + appearance.getCurrentPath() + ". " + e.getMessage());
+            return;
+        }
+        if (shorthand) {
+            JsonObject model = definition;
+            definition = new JsonObject();
+            definition.add("model", model);
+            for (String key : List.of("oversized_in_gui", "hand_animation_on_swap", "swap_animation_scale"))
+                if (model.has(key)) definition.add(key, model.remove(key));
+        }
+        itemDefinition = definition;
+    }
+
+    @Nullable
+    public JsonObject getItemDefinition() {
+        return itemDefinition;
+    }
+
+    // Two appearances can use the same legacy model but need distinct dispatch entries.
+    String modelDataKey(String itemId) {
+        return itemDefinition == null ? modelName : "oraxen:" + itemId;
     }
 
     public OraxenMeta setCustomModelData(Integer customModelData) {

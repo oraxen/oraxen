@@ -143,9 +143,11 @@ public class PredicatesGenerator {
             if (customModelData == null)
                 continue;
 
-            // Skip duplicate
-            JsonObject baseOverride = getOverride("custom_model_data", customModelData,
-                    oraxenMeta.getGeneratedModelPath() + oraxenMeta.getModelName());
+            // Legacy overrides match thresholds. Reset to the base model for a modern-only appearance
+            // so a lower custom model data value cannot supply another item's model.
+            String model = oraxenMeta.getModelName() == null ? getVanillaModelName(material)
+                    : oraxenMeta.getGeneratedModelPath() + oraxenMeta.getModelName();
+            JsonObject baseOverride = getOverride("custom_model_data", customModelData, model);
             if (overrides.contains(baseOverride))
                 continue;
 

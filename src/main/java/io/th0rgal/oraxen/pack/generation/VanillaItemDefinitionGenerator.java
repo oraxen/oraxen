@@ -412,6 +412,9 @@ public class VanillaItemDefinitionGenerator {
      * handling.
      */
     private JsonObject createItemModel(OraxenMeta meta) {
+        JsonObject definition = meta.getItemDefinition();
+        if (definition != null) return definition.getAsJsonObject("model");
+
         JsonObject baseModel = createModelObject(meta.getModelName());
 
         // Add tints for dyeable/potion materials

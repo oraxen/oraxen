@@ -35,6 +35,12 @@ public class ModelDefinitionGenerator {
     }
     public JsonObject toJSON() {
         JsonObject root = new JsonObject();
+        JsonObject definition = oraxenMeta.getItemDefinition();
+        if (definition != null) {
+            addItemModelProperties(root);
+            definition.entrySet().forEach(entry -> root.add(entry.getKey(), entry.getValue()));
+            return root;
+        }
         
         JsonObject baseModel = createBaseModel();
         JsonObject itemModel = createItemSpecificModel(baseModel);

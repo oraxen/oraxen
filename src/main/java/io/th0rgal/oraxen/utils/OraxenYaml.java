@@ -1,5 +1,10 @@
 package io.th0rgal.oraxen.utils;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.configuration.ConfigurationSection;
@@ -13,6 +18,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -21,6 +27,27 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OraxenYaml extends YamlConfiguration {
 
     private static final Map<ConfigurationSection, Map<String, String>> KEY_CACHE = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static JsonElement toJson(Object value) {
+        if (value instanceof ConfigurationSection section) value = section.getValues(false);
+        return switch (value) {
+            case Map<?, ?> map -> {
+                JsonObject json = new JsonObject();
+                map.forEach((key, child) -> json.add(String.valueOf(key), toJson(child)));
+                yield json;
+            }
+            case List<?> list -> {
+                JsonArray json = new JsonArray(list.size());
+                list.forEach(child -> json.add(toJson(child)));
+                yield json;
+            }
+            case Number number -> new JsonPrimitive(number);
+            case Boolean bool -> new JsonPrimitive(bool);
+            case String text -> new JsonPrimitive(text);
+            case null -> JsonNull.INSTANCE;
+            default -> throw new IllegalArgumentException("Unsupported YAML value " + value.getClass().getSimpleName());
+        };
+    }
 
     @Nullable
     public static ConfigurationSection getConfigurationSection(@Nullable ConfigurationSection section,

@@ -3,7 +3,9 @@ package io.th0rgal.oraxen.items;
 import io.th0rgal.oraxen.compatibilities.provided.ecoitems.WrappedEcoItem;
 import io.th0rgal.oraxen.compatibilities.provided.mmoitems.WrappedMMOItem;
 import io.th0rgal.oraxen.compatibilities.provided.mythiccrucible.WrappedCrucibleItem;
+import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.OraxenYaml;
+import io.th0rgal.oraxen.utils.VersionUtil;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -63,6 +65,9 @@ public final class ItemLoader {
                 : null;
         if (mergedPackSection != null)
             oraxenMeta.setPackInfos(mergedPackSection);
+        ConfigurationSection appearance = OraxenYaml.getConfigurationSection(mergedSection, "appearance");
+        if (appearance != null && (VersionUtil.atOrAbove("1.21.4") || Settings.MULTI_VERSION_PACKS.toBool()))
+            oraxenMeta.setAppearance(appearance);
 
         // Only an explicitly configured custom_model_data on the item itself is registered.
         // Template children deliberately do not inherit the template's number, otherwise every
@@ -70,7 +75,7 @@ public final class ItemLoader {
         final ConfigurationSection packSection = section.getConfigurationSection("pack");
         if (packSection != null && packSection.isInt("custom_model_data"))
             MODEL_DATAS_BY_ID.put(section.getName(),
-                    new ModelData(type, oraxenMeta.getModelName(), packSection.getInt("custom_model_data")));
+                    new ModelData(type, oraxenMeta.modelDataKey(section.getName()), packSection.getInt("custom_model_data")));
     }
 
     public boolean usesMMOItems() {
