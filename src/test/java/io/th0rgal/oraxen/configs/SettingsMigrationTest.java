@@ -302,6 +302,8 @@ class SettingsMigrationTest {
         var defaults = resource("/settings.yml");
         assertEquals(true, defaults.get(Settings.UPDATE_ITEMS.getPath()));
         assertEquals(true, defaults.get(Settings.UPDATE_FURNITURE.getPath()));
+        assertEquals(true, defaults.get(Settings.UPDATE_FURNITURE_ON_LOAD.getPath()));
+        assertEquals(true, defaults.get(Settings.UPDATE_FURNITURE_ON_RELOAD.getPath()));
 
         var settings = new YamlConfiguration();
         settings.loadFromString("""
@@ -309,8 +311,9 @@ class SettingsMigrationTest {
                   items:
                     enabled: false # Keep disabled
                     override-item-lore: true
-                  furniture: {update-furniture: true, update-on-load: true}
+                  furniture: {update-furniture: true, update-on-load: false, update-on-reload: false}
                 ItemUpdater: {update_items: true, update_items_on_reload: false}
+                FurnitureUpdater: {update_on_load: true, update_on_reload: true}
                 """);
         assertTrue(SettingsUpdater.migrateBeforeDefaults(settings));
         assertEquals(false, settings.get("updater.items"));
@@ -318,8 +321,22 @@ class SettingsMigrationTest {
         assertEquals(true, settings.get("updater.furniture"));
         assertEquals(true, settings.get(Settings.OVERRIDE_ITEM_LORE.getPath()));
         assertEquals(false, settings.get(Settings.UPDATE_ITEMS_ON_RELOAD.getPath()));
-        assertEquals(true, settings.get(Settings.UPDATE_FURNITURE_ON_LOAD.getPath()));
+        assertEquals(false, settings.get(Settings.UPDATE_FURNITURE_ON_LOAD.getPath()));
+        assertEquals(false, settings.get(Settings.UPDATE_FURNITURE_ON_RELOAD.getPath()));
         assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
+
+        var historical = new YamlConfiguration();
+        historical.loadFromString("""
+                FurnitureUpdater:
+                  update_furniture: true
+                  update_on_load: false
+                  update_on_reload: false
+                """);
+        assertTrue(SettingsUpdater.migrateBeforeDefaults(historical));
+        assertEquals(true, historical.get(Settings.UPDATE_FURNITURE.getPath()));
+        assertEquals(false, historical.get(Settings.UPDATE_FURNITURE_ON_LOAD.getPath()));
+        assertEquals(false, historical.get(Settings.UPDATE_FURNITURE_ON_RELOAD.getPath()));
+        assertFalse(SettingsUpdater.migrateBeforeDefaults(historical));
     }
 
     @Test

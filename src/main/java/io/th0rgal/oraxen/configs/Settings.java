@@ -59,8 +59,8 @@ public enum Settings {
 
     // FurnitureUpdater
     UPDATE_FURNITURE("updater.furniture"),
-    UPDATE_FURNITURE_ON_RELOAD("updater.furniture-options.update-on-reload", false),
-    UPDATE_FURNITURE_ON_LOAD("updater.furniture-options.update-on-load", false),
+    UPDATE_FURNITURE_ON_RELOAD("updater.furniture-options.update-on-reload", true),
+    UPDATE_FURNITURE_ON_LOAD("updater.furniture-options.update-on-load", true),
     EXPERIMENTAL_FURNITURE_TYPE_UPDATE("updater.furniture-options.experimental-type-update", false),
     EXPERIMENTAL_FIX_BROKEN_FURNITURE("updater.furniture-options.experimental-fix-broken", false),
 

@@ -65,10 +65,10 @@ updater:
   #   update-entity-contents: true
   #   override-renamed-items: false
   #   override-item-lore: false
-  furniture: true # Master switch for automatic furniture updates. Enable at least one trigger below.
+  furniture: true # Update placed furniture automatically.
   furniture-options:
-    update-on-load: false # Update furniture when its entity loads.
-    update-on-reload: false # Update loaded furniture on /oraxen reload items/all (skipped on Folia).
+    update-on-load: true # Update furniture when its entity loads.
+    update-on-reload: true # Update loaded furniture on /oraxen reload items/all (skipped on Folia).
     # experimental-type-update: false
     # experimental-fix-broken: false
 
