@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Internal render variants for placed furniture, separate from its inventory item. */
@@ -109,6 +110,14 @@ public final class FurnitureAppearance {
         return result;
     }
 
+    boolean matches(Material material, ItemMeta placed) {
+        ItemMeta model = getRenderItems(material).get(id).build().getItemMeta();
+        if (model == null) return false;
+        ItemMeta copy = placed.clone();
+        copyModel(model, copy);
+        return placed.equals(copy);
+    }
+
     // Placement keeps the inventory schema hash, so drops must reverse the model swap explicitly.
     public static void copyModel(ItemMeta source, ItemMeta target) {
         if (VersionUtil.atOrAbove("1.21.2"))
@@ -116,7 +125,10 @@ public final class FurnitureAppearance {
         CustomModelDataHelper.ComponentData component = CustomModelDataHelper.getComponentData(source);
         if (component != null)
             CustomModelDataHelper.setComponentData(target, component.strings(), component.floats());
-        else
+        else {
+            // A legacy model must not keep the previous appearance model's string selector.
+            CustomModelDataHelper.setComponentData(target, List.of(), List.of());
             CustomModelDataHelper.setCustomModelData(target, CustomModelDataHelper.getCustomModelData(source));
+        }
     }
 }

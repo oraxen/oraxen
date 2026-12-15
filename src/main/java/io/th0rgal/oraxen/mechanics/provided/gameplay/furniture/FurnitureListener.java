@@ -240,7 +240,7 @@ public class FurnitureListener implements Listener {
             item.setAmount(item.getAmount() - 1);
         event.setUseInteractedBlock(Event.Result.DENY);
         baseEntity.getWorld().sendGameEvent(player, GameEvent.BLOCK_PLACE, baseEntity.getLocation().toVector());
-        mechanic.runPlaceEvents(player);
+        mechanic.runPlaceEvents(player, baseEntity);
     }
 
     private Block getTarget(Block placedAgainst, BlockFace blockFace) {
@@ -520,7 +520,7 @@ public class FurnitureListener implements Listener {
             return;
 
         if (action == Action.LEFT_CLICK_BLOCK)
-            mechanic.runEvents(player, action);
+            mechanic.runEvents(player, action, baseEntity);
         else
             new OraxenFurnitureInteractEvent(mechanic, baseEntity, player, event.getItem(), hand,
                     block, event.getBlockFace()).callEvent();
@@ -561,7 +561,7 @@ public class FurnitureListener implements Listener {
         Entity baseEntity = mechanic.getBaseEntity(entity);
         if (!BlockLockerCompatibility.canInteract(player,
                 blockLockerBlock(mechanic, baseEntity, entity.getLocation().getBlock()), mechanic)) return;
-        mechanic.runEvents(player, Action.LEFT_CLICK_BLOCK);
+        mechanic.runEvents(player, Action.LEFT_CLICK_BLOCK, baseEntity);
     }
 
     private void onSolidHitboxAttack(PrePlayerAttackEntityEvent event, Entity hitbox) {
@@ -577,7 +577,7 @@ public class FurnitureListener implements Listener {
         if (!BlockLockerCompatibility.canInteract(player,
                 blockLockerBlock(mechanic, baseEntity, hitbox.getLocation().getBlock()), mechanic)) return;
         if (AntiGriefLib.canInteract(player, hitbox.getLocation()))
-            mechanic.runEvents(player, Action.LEFT_CLICK_BLOCK);
+            mechanic.runEvents(player, Action.LEFT_CLICK_BLOCK, baseEntity);
         if (!mechanic.isBreakable() || !AntiGriefLib.canBreak(player, baseEntity.getLocation())) return;
         OraxenFurnitureBreakEvent breakEvent = new OraxenFurnitureBreakEvent(mechanic, baseEntity, player,
                 baseEntity.getLocation().getBlock());
@@ -606,7 +606,7 @@ public class FurnitureListener implements Listener {
                 : interactionEntity != null ? interactionEntity.getPersistentDataContainer() : baseEntity.getPersistentDataContainer();
 
         if (event.getHand() == EquipmentSlot.HAND)
-            mechanic.runEvents(player, Action.RIGHT_CLICK_BLOCK);
+            mechanic.runEvents(player, Action.RIGHT_CLICK_BLOCK, baseEntity);
 
         if (mechanic.isStorage()) {
             StorageMechanic storage = mechanic.getStorage();
@@ -623,11 +623,11 @@ public class FurnitureListener implements Listener {
                     block != null ? block.getLocation().toCenterLocation() : player.getLocation());
         else if (mechanic.hasSeat() && pdc != null && mechanic.isRotatable()) {
             if (!player.isSneaking())
-                FurnitureMechanic.sitOnSeat(pdc, player);
+                FurnitureMechanic.sitOnSeat(pdc, player, baseEntity);
             else
                 mechanic.rotateFurniture(baseEntity);
         } else if (mechanic.hasSeat() && pdc != null)
-            FurnitureMechanic.sitOnSeat(pdc, player);
+            FurnitureMechanic.sitOnSeat(pdc, player, baseEntity);
         else if (mechanic.isRotatable())
             mechanic.rotateFurniture(baseEntity);
     }
