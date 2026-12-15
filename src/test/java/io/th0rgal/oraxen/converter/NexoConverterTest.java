@@ -2,6 +2,7 @@ package io.th0rgal.oraxen.converter;
 
 import com.google.gson.JsonParser;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,7 +15,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @org.junit.jupiter.api.parallel.Isolated
 class NexoConverterTest {
-    @TempDir Path directory;
+    private Path directory;
+
+    @BeforeEach
+    void setUp(@TempDir Path tempDir) throws IOException {
+        // macOS may put the temporary directory under /var, a symlink to /private/var.
+        directory = tempDir.toRealPath();
+    }
 
     private Path input() { return directory.resolve("Nexo"); }
     private Path output() { return directory.resolve("output"); }
