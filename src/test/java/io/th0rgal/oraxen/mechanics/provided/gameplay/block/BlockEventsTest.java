@@ -47,14 +47,14 @@ class BlockEventsTest {
                     actions:
                       - appearance: 'custom:block/lamp_on'
                         condition: 'false'
-                      - appearance: 'custom:block/lamp_off'
+                      - appearance: ['custom:block/lamp_off', 'custom:block/lamp_on', 'custom:block/lamp_dim']
                 """);
         BlockEvents events = new BlockEvents(config, "lamp", "furniture.events");
-        assertEquals(List.of("custom:block/lamp_on", "custom:block/lamp_off"), events.appearanceModels());
-        var displayed = new java.util.ArrayList<String>();
+        assertEquals(List.of("custom:block/lamp_on", "custom:block/lamp_off", "custom:block/lamp_dim"), events.appearanceModels());
+        var displayed = new java.util.ArrayList<List<String>>();
         assertFalse(events.run(null, Action.LEFT_CLICK_BLOCK, displayed::add));
         assertTrue(events.runPlace(null, displayed::add));
-        assertEquals(List.of("custom:block/lamp_off"), displayed);
+        assertEquals(List.of(List.of("custom:block/lamp_off", "custom:block/lamp_on", "custom:block/lamp_dim")), displayed);
     }
 
     @Test

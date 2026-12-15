@@ -1666,21 +1666,32 @@ public class FurnitureMechanic extends Mechanic {
         return Rotation.values()[Math.round(yaw / 45f) & 0x7];
     }
 
-    private void showModel(Entity baseEntity, String model) {
+    private void showModel(Entity baseEntity, List<String> models) {
         SchedulerUtil.runOnOwningThread(baseEntity, () -> {
             if (!baseEntity.isValid()) return;
             ItemStack current = getFurnitureItem(baseEntity);
-            if (current != null && !current.getType().isAir())
-                setFurnitureItem(baseEntity, applyVariant(current.clone(), eventAppearances.get(model), null));
+            if (current == null || current.getType().isAir()) return;
+            int next = 0;
+            if (models.size() > 1) {
+                ItemMeta meta = current.getItemMeta();
+                for (int i = 0; i < models.size() - 1; i++) {
+                    if (meta != null && eventAppearances.get(models.get(i)).matches(current.getType(), meta)) {
+                        next = i + 1;
+                        break;
+                    }
+                }
+            }
+            FurnitureAppearance target = eventAppearances.get(models.get(next));
+            setFurnitureItem(baseEntity, applyVariant(current.clone(), target, null));
         });
     }
 
     void runPlaceEvents(Player player, Entity baseEntity) {
-        events.runPlace(player, model -> showModel(baseEntity, model));
+        events.runPlace(player, models -> showModel(baseEntity, models));
     }
 
     boolean runEvents(Player player, Action action, @Nullable Entity baseEntity) {
-        return events.run(player, action, baseEntity == null ? null : model -> showModel(baseEntity, model));
+        return events.run(player, action, baseEntity == null ? null : models -> showModel(baseEntity, models));
     }
 
     public void runBreakEvents(Player player) {
@@ -1919,7 +1930,7 @@ public class FurnitureMechanic extends Mechanic {
         SchedulerUtil.runForEntity(bestStand, () -> {
             if (finalBestStand.addPassenger(player) && mechanic != null)
                 SchedulerUtil.runForEntity(player, () -> mechanic.events.runSit(player,
-                        baseEntity == null ? null : model -> mechanic.showModel(baseEntity, model)), null);
+                        baseEntity == null ? null : models -> mechanic.showModel(baseEntity, models)), null);
         }, null);
     }
 

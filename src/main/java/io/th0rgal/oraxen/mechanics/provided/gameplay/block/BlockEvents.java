@@ -54,7 +54,7 @@ public class BlockEvents {
         return run(player, clickAction, null);
     }
 
-    public boolean run(Player player, Action clickAction, Consumer<String> appearance) {
+    public boolean run(Player player, Action clickAction, Consumer<List<String>> appearance) {
         return runTrigger(player, Trigger.CLICK, clickAction, appearance);
     }
 
@@ -66,7 +66,7 @@ public class BlockEvents {
         return runPlace(player, null);
     }
 
-    public boolean runPlace(Player player, Consumer<String> appearance) {
+    public boolean runPlace(Player player, Consumer<List<String>> appearance) {
         return runTrigger(player, Trigger.PLACE, null, appearance);
     }
 
@@ -74,11 +74,11 @@ public class BlockEvents {
         return runSit(player, null);
     }
 
-    public boolean runSit(Player player, Consumer<String> appearance) {
+    public boolean runSit(Player player, Consumer<List<String>> appearance) {
         return runTrigger(player, Trigger.SIT, null, appearance);
     }
 
-    private boolean runTrigger(Player player, Trigger trigger, Action clickAction, Consumer<String> appearance) {
+    private boolean runTrigger(Player player, Trigger trigger, Action clickAction, Consumer<List<String>> appearance) {
         if (events.isEmpty()) return false;
         List<BlockEvent> matching = events.stream()
                 .filter(event -> event.trigger() == trigger && (trigger != Trigger.CLICK || event.click().matches(clickAction)))
@@ -93,7 +93,7 @@ public class BlockEvents {
         return true;
     }
 
-    private static void runEvents(Player player, List<BlockEvent> matching, Consumer<String> appearance) {
+    private static void runEvents(Player player, List<BlockEvent> matching, Consumer<List<String>> appearance) {
         for (BlockEvent event : matching) event.run(player, appearance);
     }
 
@@ -149,13 +149,16 @@ public class BlockEvents {
                 }
             }
             if (eventPath.equals("furniture.events") && actionMap.containsKey("appearance")) {
-                if (!(actionMap.get("appearance") instanceof String model) || model.isBlank()
+                Object valueOrList = actionMap.get("appearance");
+                List<?> paths = valueOrList instanceof List<?> list ? list : java.util.Collections.singletonList(valueOrList);
+                if (paths.isEmpty() || paths.stream().anyMatch(path -> !(path instanceof String model) || model.isBlank())
                         || actionMap.containsKey("java") || actionMap.containsKey("command")
                         || actionMap.containsKey("message") || actionMap.containsKey("legacy")) {
-                    Logs.logWarning("Invalid appearance action in " + sourceID + "; use 'appearance: <model path>' as the only action.");
+                    Logs.logWarning("Invalid appearance action in " + sourceID + "; use a model path or a non-empty list of model paths as the only action.");
                     continue;
                 }
-                parsedActions.add(new ConditionalAction(new AppearanceAction(model.trim()), conditions, cooldown));
+                List<String> models = paths.stream().map(String.class::cast).map(String::trim).distinct().toList();
+                parsedActions.add(new ConditionalAction(new AppearanceAction(models), conditions, cooldown));
                 continue;
             }
             if (actionMap.containsKey("java")) {
@@ -249,7 +252,7 @@ public class BlockEvents {
             return actions.stream().anyMatch(action -> action.action() instanceof JavaAction);
         }
 
-        private void run(Player player, Consumer<String> appearance) {
+        private void run(Player player, Consumer<List<String>> appearance) {
             for (ConditionalAction action : actions) {
                 action.run(player, appearance);
             }
@@ -257,7 +260,7 @@ public class BlockEvents {
     }
 
     private record ConditionalAction(BlockEventAction action, List<String> conditions, TimersFactory cooldown) {
-        private void run(Player player, Consumer<String> appearance) {
+        private void run(Player player, Consumer<List<String>> appearance) {
             if (action instanceof AppearanceAction && appearance == null) return;
             if (!ActionConditions.matches(player, conditions)) return;
             if (cooldown != null) {
@@ -271,7 +274,7 @@ public class BlockEvents {
 
     @FunctionalInterface
     private interface BlockEventAction {
-        void run(Player player, Consumer<String> appearance);
+        void run(Player player, Consumer<List<String>> appearance);
     }
 
     @FunctionalInterface
@@ -282,19 +285,19 @@ public class BlockEvents {
     public List<String> appearanceModels() {
         return events.stream().flatMap(event -> event.actions().stream())
                 .map(ConditionalAction::action).filter(AppearanceAction.class::isInstance)
-                .map(AppearanceAction.class::cast).map(AppearanceAction::model).distinct().toList();
+                .map(AppearanceAction.class::cast).flatMap(action -> action.models().stream()).distinct().toList();
     }
 
-    private record AppearanceAction(String model) implements BlockEventAction {
+    private record AppearanceAction(List<String> models) implements BlockEventAction {
         @Override
-        public void run(Player player, Consumer<String> appearance) {
-            appearance.accept(model);
+        public void run(Player player, Consumer<List<String>> appearance) {
+            appearance.accept(models);
         }
     }
 
     private record JavaAction(JavaEventScript script, String sourceID, String eventPath) implements BlockEventAction {
         @Override
-        public void run(Player player, Consumer<String> appearance) {
+        public void run(Player player, Consumer<List<String>> appearance) {
             try {
                 script.run(player, Bukkit.getServer());
             } catch (Exception | LinkageError exception) {
@@ -307,7 +310,7 @@ public class BlockEvents {
 
     private record CommandAction(String command, CommandExecutor executor) implements BlockEventAction {
         @Override
-        public void run(Player player, Consumer<String> appearance) {
+        public void run(Player player, Consumer<List<String>> appearance) {
             String parsedCommand = commandWithoutSlash(applyPlaceholders(command, player));
             if (parsedCommand.isEmpty()) return;
             executor.run(player, parsedCommand);
@@ -316,7 +319,7 @@ public class BlockEvents {
 
     private record MessageAction(String message) implements BlockEventAction {
         @Override
-        public void run(Player player, Consumer<String> appearance) {
+        public void run(Player player, Consumer<List<String>> appearance) {
             AdventureUtils.sendMessage(player,
                     AdventureUtils.MINI_MESSAGE.deserialize(applyPlaceholders(message, player))
             );
