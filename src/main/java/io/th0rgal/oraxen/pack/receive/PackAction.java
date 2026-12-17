@@ -57,13 +57,18 @@ public class PackAction {
 
     private static Component parseMessage(ConfigurationSection section, MessageType type, TagResolver resolver) {
         String content = section.getString("content", "");
-        if (!OraxenPlugin.get().getConfigsManager().isDefaultSetting(section.getCurrentPath() + ".content", content))
+        String path = section.getCurrentPath() + ".content";
+        boolean currentDefault = OraxenPlugin.get().getConfigsManager().isDefaultSetting(path, content);
+        boolean legacyDefault = !currentDefault
+                && OraxenPlugin.get().getConfigsManager().isDefaultSetting(path, content + ".");
+        if (!currentDefault && !legacyDefault)
             return AdventureUtils.MINI_MESSAGE.deserialize(content, resolver);
 
         // Keep the click and hover events on the retry link, including the hover text's own color.
         String template = content.replace("<red><bold>", "<accent><bold>")
                 .replace("<red>", "<error>").replace("</red>", "</error>")
                 .replace("<green>", "<accent>");
+        if (legacyDefault && template.endsWith("</bold>")) template += ".";
         return MessageStyle.parse(type == MessageType.CHAT ? "<prefix>" + template : template, resolver);
     }
 

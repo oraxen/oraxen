@@ -122,9 +122,53 @@ public enum Message {
         for (Message message : values()) {
             String key = message.path;
             String template = messages.getString(key);
-            if (template != null && template.equals(bundled.getString(key, english.getString(key))))
+            String baseline = bundled.getString(key, english.getString(key));
+            if (template != null && baseline != null && message.matchesBundledDefault(template, baseline))
                 messages.set(key, message.styled(template));
         }
+    }
+
+    private boolean matchesBundledDefault(String template, String baseline) {
+        if (template.equals(baseline)) return true;
+        return switch (this) {
+            case INVALID_MATERIAL -> normalizeInvalidMaterial(template).equals(normalizeInvalidMaterial(baseline));
+            case LOGFILE_MCLOG_ERROR -> normalizeLogfileError(template).equals(normalizeLogfileError(baseline));
+            default -> false;
+        };
+    }
+
+    private static String invalidMaterialSentence(String text) {
+        return text.replace(" : <minecraft_type>", " <minecraft_type>")
+                .replace(": <minecraft_type>", " <minecraft_type>")
+                .replace("：<minecraft_type>", " <minecraft_type>");
+    }
+
+    private static String migrateInvalidMaterial(String text) {
+        text = invalidMaterialSentence(text);
+        return text.contains("<minecraft_type>.") ? text : text.replace("<minecraft_type>", "<minecraft_type>.");
+    }
+
+    private static String normalizeInvalidMaterial(String text) {
+        return invalidMaterialSentence(text).replace("<minecraft_type>.", "<minecraft_type>");
+    }
+
+    private static String fixLogfileGrammar(String text) {
+        return text.replace("attempting to using pastebin", "attempting to use pastebin");
+    }
+
+    private static String migrateLogfileError(String text) {
+        text = fixLogfileGrammar(text);
+        String end = "</#f9f178>";
+        if (!text.endsWith(end) || text.endsWith("." + end) || text.endsWith("。" + end)) return text;
+        return text.substring(0, text.length() - end.length()) + "." + end;
+    }
+
+    private static String normalizeLogfileError(String text) {
+        text = fixLogfileGrammar(text);
+        String end = "</#f9f178>";
+        if (text.endsWith("." + end) || text.endsWith("。" + end))
+            return text.substring(0, text.length() - end.length() - 1) + end;
+        return text;
     }
 
     private String styled(String template) {
@@ -132,6 +176,8 @@ public enum Message {
             case INTRODUCTION_GUIDE -> template.replace("<gold>", ACCENT.tag).replace(SUCCESS.tag, INFO.tag);
             case VERSION -> template.replace(SUCCESS.tag, INFO.tag);
             case HUD_TOGGLE_OFF -> template.replace(ERROR.tag, SUCCESS.tag);
+            case INVALID_MATERIAL -> migrateInvalidMaterial(template);
+            case LOGFILE_MCLOG_ERROR -> migrateLogfileError(template);
             // Some translations omit the value colors or spell the count placeholder as a color.
             case GIVE_PLAYER, GIVE_PLAYERS -> template.replace("<#count>", "<count>" + SUCCESS.tag)
                     .replaceAll("(?:<#43c9fa>|<#43fa8c>)?<(player|count|amount)>", ACCENT.tag + "<$1>");

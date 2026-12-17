@@ -54,7 +54,7 @@ public class WorldEditUtils {
                     Operations.complete(operation);
                 editSession.close();
             } catch (WorldEditException e) {
-                Logs.logWarning("Could not paste schematic for sapling-mechanic");
+                Logs.logWarning("Could not paste schematic for sapling-mechanic.");
                 Logs.debug(e);
             }
 

@@ -339,7 +339,7 @@ public class DuplicationHandler {
                 && Settings.HIDE_SCOREBOARD_NUMBERS.toBool()) {
             Logs.logWarning("You are importing another copy of a shader file used to hide scoreboard numbers");
             Logs.logWarning("Either disable <accent>" + Settings.HIDE_SCOREBOARD_NUMBERS.getPath()
-                    + "</accent> in settings.yml or delete this file");
+                    + "</accent> in settings.yml or delete this file.");
             return false;
         } else if (name.startsWith("assets/minecraft/shaders/core/rendertype")) {
             Logs.logWarning("Failed to migrate duplicate file-entry, file is a shader file");

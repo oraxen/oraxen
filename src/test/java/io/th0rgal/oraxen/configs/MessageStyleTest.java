@@ -29,6 +29,21 @@ class MessageStyleTest {
         assertEquals("", installed.getString("command.debug.toggle"));
     }
 
+    @Test
+    void migratesLegacyPunctuationInGeneratedTranslations() {
+        YamlConfiguration english = language("english");
+        YamlConfiguration installed = language("english");
+        installed.set("logs.invalid_material", "<prefix><#e73f34>Invalid material: <minecraft_type></#e73f34>");
+        installed.set("logs.logfile_mclog_error", "<prefix><#f9f178>Failed to upload logfile to mclo.gs, attempting to using pastebin</#f9f178>");
+
+        Message.styleDefaults(installed, english, english);
+
+        assertEquals("<prefix><#fa4943>Invalid material <minecraft_type>.</#fa4943>",
+                installed.getString("logs.invalid_material"));
+        assertEquals("<prefix><#facc43>Failed to upload logfile to mclo.gs, attempting to use pastebin.</#facc43>",
+                installed.getString("logs.logfile_mclog_error"));
+    }
+
     private static YamlConfiguration language(String name) {
         return YamlConfiguration.loadConfiguration(new InputStreamReader(
                 MessageStyleTest.class.getResourceAsStream("/languages/" + name + ".yml"), StandardCharsets.UTF_8));
