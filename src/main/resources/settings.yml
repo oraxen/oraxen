@@ -109,6 +109,7 @@ pack:
   compression: BEST_COMPRESSION # See Deflater.class.
 
   protection:
+    replacement: false # Write JSON keys and string values as Unicode escapes in the client pack.
     size-spoofing: false # Spoof ZIP entry sizes to discourage extraction.
     obfuscation:
       type: NONE # NONE keeps paths readable, SIMPLE renames paths, FULL also renames namespaces.

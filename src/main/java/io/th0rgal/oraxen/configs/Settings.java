@@ -92,6 +92,7 @@ public enum Settings {
     COMPRESSION("pack.compression"),
     PACK_OBFUSCATION_TYPE("pack.protection.obfuscation.type"),
     PACK_TEXTURE_SCRAMBLING("experimental.pack.protection.texture-scrambling"),
+    PACK_REPLACEMENT("pack.protection.replacement"),
     PACK_SIZE_SPOOFING("pack.protection.size-spoofing"),
     // 1.21.4+ appearance systems (can be combined)
     APPEARANCE_ITEM_PROPERTIES("pack.generation.model-definitions"),
