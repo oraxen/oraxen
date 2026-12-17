@@ -131,25 +131,34 @@ public enum Message {
     private boolean matchesBundledDefault(String template, String baseline) {
         if (template.equals(baseline)) return true;
         return switch (this) {
-            case INVALID_MATERIAL -> normalizeInvalidMaterial(template).equals(normalizeInvalidMaterial(baseline));
+            case INVALID_MATERIAL -> migrateInvalidMaterial(template).equals(migrateInvalidMaterial(baseline));
             case LOGFILE_MCLOG_ERROR -> normalizeLogfileError(template).equals(normalizeLogfileError(baseline));
             default -> false;
         };
     }
 
-    private static String invalidMaterialSentence(String text) {
-        return text.replace(" : <minecraft_type>", " <minecraft_type>")
-                .replace(": <minecraft_type>", " <minecraft_type>")
-                .replace("：<minecraft_type>", " <minecraft_type>");
+    private static String replaceInvalidMaterial(String text, String label, String sentence) {
+        String[] suffixes = {
+                " <minecraft_type>.", " : <minecraft_type>.", ": <minecraft_type>.", "：<minecraft_type>.",
+                " <minecraft_type>", " : <minecraft_type>", ": <minecraft_type>", "：<minecraft_type>"
+        };
+        for (String suffix : suffixes)
+            text = text.replace(label + suffix, sentence);
+        return text;
     }
 
     private static String migrateInvalidMaterial(String text) {
-        text = invalidMaterialSentence(text);
-        return text.contains("<minecraft_type>.") ? text : text.replace("<minecraft_type>", "<minecraft_type>.");
-    }
-
-    private static String normalizeInvalidMaterial(String text) {
-        return invalidMaterialSentence(text).replace("<minecraft_type>.", "<minecraft_type>");
+        String value = "\"" + ACCENT.tag + "<minecraft_type></#43c9fa>\"";
+        text = replaceInvalidMaterial(text, "Invalid material", value + " is an invalid material.");
+        text = replaceInvalidMaterial(text, "Neplatný materiál", value + " je neplatný materiál.");
+        text = replaceInvalidMaterial(text, "Matériau invalide", value + " est un matériau invalide.");
+        text = replaceInvalidMaterial(text, "Ungültiges Material", value + " ist ein ungültiges Material.");
+        text = replaceInvalidMaterial(text, "無効な材質", value + "は無効な材質です.");
+        text = replaceInvalidMaterial(text, "잘못된 재질", value + "는 잘못된 재질입니다.");
+        text = replaceInvalidMaterial(text, "Material inválido", value + " é um material inválido.");
+        text = replaceInvalidMaterial(text, "Недопустимый материал", value + " является недопустимым материалом.");
+        text = replaceInvalidMaterial(text, "无效的材质", value + "是无效的材质.");
+        return replaceInvalidMaterial(text, "無效的材質", value + "是無效的材質.");
     }
 
     private static String fixLogfileGrammar(String text) {

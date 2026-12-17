@@ -38,10 +38,17 @@ class MessageStyleTest {
 
         Message.styleDefaults(installed, english, english);
 
-        assertEquals("<prefix><#fa4943>Invalid material <minecraft_type>.</#fa4943>",
+        assertEquals("<prefix><#fa4943>\"<#43c9fa><minecraft_type></#43c9fa>\" is an invalid material.</#fa4943>",
                 installed.getString("logs.invalid_material"));
         assertEquals("<prefix><#facc43>Failed to upload logfile to mclo.gs, attempting to use pastebin.</#facc43>",
                 installed.getString("logs.logfile_mclog_error"));
+
+        YamlConfiguration german = language("german");
+        YamlConfiguration installedGerman = language("german");
+        installedGerman.set("logs.invalid_material", "<prefix><#e73f34>Ungültiges Material: <minecraft_type></#e73f34>");
+        Message.styleDefaults(installedGerman, german, english);
+        assertEquals("<prefix><#fa4943>\"<#43c9fa><minecraft_type></#43c9fa>\" ist ein ungültiges Material.</#fa4943>",
+                installedGerman.getString("logs.invalid_material"));
     }
 
     private static YamlConfiguration language(String name) {

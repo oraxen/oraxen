@@ -26,7 +26,7 @@ public final class MigrationBackups {
             Logs.logSuccess("Moved migrated config <blue>"
                     + dataFolder.toPath().relativize(file.toPath()).toString().replace('\\', '/')
                     + "</blue> to <blue>" + dataFolder.toPath().relativize(destination).toString().replace('\\', '/')
-                    + "</blue>");
+                    + "</blue>.");
             return true;
         } catch (IOException | IllegalArgumentException e) {
             Logs.logError("Failed to move migrated config: " + file.getName());

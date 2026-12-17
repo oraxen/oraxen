@@ -47,7 +47,7 @@ logs:
   no_armor_item: "<prefix><#fa4943>No item matching <name> found. Unable to use <armor_layer_file>"
   duplicate_armor_color: "<prefix><#fa4943><first_armor_prefix> armor set uses the same color as <second_armor_prefix> with a different texture"
   datapack_generated: "<prefix><#facc43>Generated <datapack_name> datapack. A server restart is required for this feature to work."
-  invalid_material: "<prefix><#e73f34>Invalid material <minecraft_type>.</#e73f34>"
+  invalid_material: "<prefix><#e73f34>\"<#43c9fa><minecraft_type></#43c9fa>\" is an invalid material.</#e73f34>"
   io_error_add_pack_file: "<prefix><#e73f34>Failed to add file <file> to the resource pack</#e73f34>"
   missing_logs: "<prefix><#e73f34>Failed to read latest.log, is it missing?</#e73f34>"
   logfile_dumped: "<prefix><#55ffa4>Logfile has been dumped to: <uri></#55ffa4>"

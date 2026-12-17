@@ -216,13 +216,13 @@ public class RecipesCommand {
                         final List<String> missing = recipe.getMissingIngredients();
                         if (!missing.isEmpty()) {
                             AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
-                                    "Cannot save recipe \"<name>\", missing: <missing>",
+                                    "Cannot save recipe \"<name>\", missing <missing>",
                                     MessageStyle.value("name", name), MessageStyle.value("missing", String.join(", ", missing))));
                             return;
                         }
                         if (!recipe.saveRecipe(name, permission)) {
                             AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
-                                    "Failed to save recipe \"<name>\". Check the server logs and try again.",
+                                    "Failed to save recipe \"<name>\".",
                                     MessageStyle.value("name", name)));
                             return;
                         }

@@ -361,7 +361,7 @@ public class StudioSyncService {
                 watchForPairingCompletion(api, pairing, sender, pairGen);
             } catch (Exception e) {
                 if (pairGen == pairingGeneration.get()) {
-                    sendMessage(sender, "<prefix><error>Failed to start Studio pairing: " + e.getMessage());
+                    sendExceptionMessage(sender, "Failed to start Studio pairing", e);
                 }
             }
         });
@@ -410,7 +410,7 @@ public class StudioSyncService {
         } catch (StudioApiException e) {
             if (e.status() == 404 && tryCompletePairing(pairGen, pairingGeneration, completed)) {
                 cancelPairingWatcher();
-                sendMessage(sender, "<prefix><error>Studio pairing failed: " + e.getMessage());
+                sendExceptionMessage(sender, "Studio pairing failed", e);
             }
         } catch (Exception e) {
             // Transient network error: keep polling until the code expires.
@@ -516,10 +516,10 @@ public class StudioSyncService {
                 if ("conflict".equals(e.code())) {
                     sendMessage(sender, conflictMessage(e.details()));
                 } else {
-                    sendMessage(sender, "<prefix><error>Studio push failed: " + e.getMessage());
+                    sendExceptionMessage(sender, "Studio push failed", e);
                 }
             } catch (Exception e) {
-                sendMessage(sender, "<prefix><error>Failed to push to Oraxen Studio: " + e.getMessage());
+                sendExceptionMessage(sender, "Failed to push to Oraxen Studio", e);
                 Logs.debug(e);
             } finally {
                 if (pushId != null) {
@@ -598,9 +598,9 @@ public class StudioSyncService {
                     scheduleReloadAfterPull(sender, changed.size(), remote.rev(), remote.files());
                 }
             } catch (StudioApiException e) {
-                sendMessage(sender, "<prefix><error>Studio pull failed: " + e.getMessage());
+                sendExceptionMessage(sender, "Studio pull failed", e);
             } catch (Exception e) {
-                sendMessage(sender, "<prefix><error>Failed to pull from Oraxen Studio: " + e.getMessage());
+                sendExceptionMessage(sender, "Failed to pull from Oraxen Studio", e);
                 Logs.debug(e);
             } finally {
                 if (!reloadScheduled) finishSync();
@@ -743,6 +743,13 @@ public class StudioSyncService {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    private void sendExceptionMessage(@Nullable CommandSender sender, String message, Exception exception) {
+        sendMessage(sender, "<prefix><error>" + message + ".");
+        String detail = exception.getMessage();
+        if (detail != null && !detail.isBlank())
+            sendMessage(sender, "<error>" + AdventureUtils.MINI_MESSAGE_EMPTY.escapeTags(detail));
     }
 
     private void sendMessage(@Nullable CommandSender sender, String miniMessage) {
