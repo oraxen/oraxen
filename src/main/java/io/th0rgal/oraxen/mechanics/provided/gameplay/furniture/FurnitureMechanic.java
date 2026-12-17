@@ -1671,19 +1671,30 @@ public class FurnitureMechanic extends Mechanic {
             if (!baseEntity.isValid()) return;
             ItemStack current = getFurnitureItem(baseEntity);
             if (current == null || current.getType().isAir()) return;
-            int next = 0;
-            if (models.size() > 1) {
-                ItemMeta meta = current.getItemMeta();
-                for (int i = 0; i < models.size() - 1; i++) {
-                    if (meta != null && eventAppearances.get(models.get(i)).matches(current.getType(), meta)) {
-                        next = i + 1;
-                        break;
-                    }
-                }
-            }
+            int next = models.size() == 1 ? 0 : nextModelIndex(current, models);
             FurnitureAppearance target = eventAppearances.get(models.get(next));
             setFurnitureItem(baseEntity, applyVariant(current.clone(), target, null));
         });
+    }
+
+    private int nextModelIndex(ItemStack current, List<String> models) {
+        ItemMeta meta = current.getItemMeta();
+        if (meta == null) return 0;
+        for (int i = 0; i < models.size(); i++) {
+            if (eventAppearances.get(models.get(i)).matches(current.getType(), meta))
+                return (i + 1) % models.size();
+        }
+
+        // Placement and event variants have different IDs even when they display the same model.
+        String displayed;
+        if (appearance != null) {
+            displayed = appearance.displayedModel(current.getType(), meta);
+        } else {
+            displayed = OraxenItems.getOptionalItemById(placedItemId).or(() -> OraxenItems.getOptionalItemById(getItemID()))
+                    .filter(item -> FurnitureAppearance.matches(item, meta))
+                    .map(ItemBuilder::getOraxenMeta).map(OraxenMeta::getModelName).orElse(null);
+        }
+        return displayed == null ? 0 : (models.indexOf(displayed) + 1) % models.size();
     }
 
     void runPlaceEvents(Player player, Entity baseEntity) {
