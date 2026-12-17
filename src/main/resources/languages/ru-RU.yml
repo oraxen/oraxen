@@ -17,7 +17,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>Вам нужно держать предмет в руке!"
   updated_items: "<prefix><#55ffa4><amount> предмет(ов) успешно обновлено для <player>!"
   zip_browse_error: "<prefix><#fa4943>Произошла ошибка при просмотре zip"
-  bad_recipe: '<prefix><#fa4943>Рецепт "<recipe>" недействителен, убедитесь, что все его ингредиенты существуют в вашей конфигурации'
+  bad_recipe: '<prefix><#fa4943>Рецепт <#43c9fa><recipe></#43c9fa> недействителен, убедитесь, что все его ингредиенты существуют в вашей конфигурации'
   item_not_found: '<prefix><#fa4943>Предмет "<item>" не найден'
   plugin_hooks: '<prefix><#55ffa4>Обнаружен плагин "<plugin>", включение интеграции'
   plugin_unhooks: '<prefix><#55ffa4>Отключение интеграции для плагина "<plugin>"'
@@ -55,7 +55,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>Не удалось использовать резервное решение с pastebin</#f9f178>"
   updating_user_items: "<prefix><#529ced>Обновление всех предметов в инвентарях игроков...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>Обновление всей размещенной мебели...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>Недопустимый тип защиты для механики BlockLocker в предмете <item></#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>Недопустимый тип защиты для механики BlockLocker в предмете <#43c9fa><item></#43c9fa>.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>MMOItems не установлен</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>Не удалось загрузить MMOItem <item></#e73f34>"
@@ -73,7 +73,7 @@ command:
     no_name: "<prefix><#fa4943>Пожалуйста, <gradient:#FA7CBB:#F14658>укажите имя для рецепта!"
     no_recipes: "<prefix><#fa4943>Нет рецептов для отображения!"
     no_item: "<prefix><#fa4943>Пожалуйста, укажите предмет!"
-    save: "<prefix><#55ffa4>Рецепт '<name>' успешно сохранен!"
+    save: "<prefix><#55ffa4>Рецепт <#43c9fa><name></#43c9fa> успешно сохранен!"
 
   give:
     player: "<prefix><#55ffa4>Вы выдали игроку <#43c9fa><player><#55ffa4> <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>!"

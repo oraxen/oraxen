@@ -19,7 +19,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>You need to hold a valid Item in your hand!"
   updated_items: "<prefix><#55ffa4><amount> item(s) were successfully updated for <player>!"
   zip_browse_error: "<prefix><#fa4943>An error occured browsing the zip"
-  bad_recipe: '<prefix><#fa4943>The recipe "<recipe>" is invalid, please ensure all its ingredients exist in your config'
+  bad_recipe: '<prefix><#fa4943>The recipe <#43c9fa><recipe></#43c9fa> is invalid, please ensure all its ingredients exist in your config'
   item_not_found: '<prefix><#fa4943>Item "<item>" not found'
   plugin_hooks: '<prefix><#55ffa4>Plugin "<plugin>" detected, enabling hooks'
   plugin_unhooks: '<prefix><#55ffa4>Unhooking plugin "<plugin>"'
@@ -55,7 +55,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>Failed to use backup solution with pastebin</#f9f178>"
   updating_user_items: "<prefix><#529ced>Updating all items in player-inventories...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>Updating all placed furniture...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>Invalid protection type for BlockLocker mechanic in item <item></#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>Invalid protection type for BlockLocker mechanic in item <#43c9fa><item></#43c9fa>.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>MMOItems is not installed</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>Failed to load MMOItem <item></#e73f34>"
@@ -73,7 +73,7 @@ command:
     no_name: "<prefix><#fa4943>Please <gradient:#FA7CBB:#F14658>specify a name for the recipe!"
     no_recipes: "<prefix><#fa4943>There are no recipes to show!"
     no_item: "<prefix><#fa4943>Please specify an item!"
-    save: "<prefix><#55ffa4>Recipe '<name>' saved successfully!"
+    save: "<prefix><#55ffa4>Recipe <#43c9fa><name></#43c9fa> saved successfully!"
 
   give:
     player: "<prefix><#55ffa4>You gave <#43c9fa><player><#55ffa4> <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>!"

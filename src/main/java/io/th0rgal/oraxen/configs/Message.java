@@ -132,6 +132,9 @@ public enum Message {
         if (template.equals(baseline)) return true;
         return switch (this) {
             case INVALID_MATERIAL -> migrateInvalidMaterial(template).equals(migrateInvalidMaterial(baseline));
+            case INVALID_BLOCKLOCKER_PROTECTION_TYPE -> migrateInvalidProtectionType(template).equals(migrateInvalidProtectionType(baseline));
+            case BAD_RECIPE -> migrateAccentValue(template, "<recipe>").equals(migrateAccentValue(baseline, "<recipe>"));
+            case RECIPE_SAVE -> migrateAccentValue(template, "<name>").equals(migrateAccentValue(baseline, "<name>"));
             case LOGFILE_MCLOG_ERROR -> normalizeLogfileError(template).equals(normalizeLogfileError(baseline));
             default -> false;
         };
@@ -161,6 +164,25 @@ public enum Message {
         return replaceInvalidMaterial(text, "無效的材質", value + "是無效的材質.");
     }
 
+    private static String migrateAccentValue(String text, String placeholder) {
+        String value = ACCENT.tag + placeholder + "</#43c9fa>";
+        if (text.contains(value)) return text;
+        text = text.replace("\"" + placeholder + "\"", placeholder)
+                .replace("'" + placeholder + "'", placeholder);
+        return text.replace(placeholder, value);
+    }
+
+    private static String migrateInvalidProtectionType(String text) {
+        String value = ACCENT.tag + "<item></#43c9fa>";
+        if (!text.contains(value))
+            text = text.replace("<item>", value);
+        for (String end : new String[]{"</#e73f34>", "</#fa4943>"}) {
+            if (!text.endsWith(end) || text.endsWith("." + end) || text.endsWith("。" + end)) continue;
+            return text.substring(0, text.length() - end.length()) + "." + end;
+        }
+        return text;
+    }
+
     private static String fixLogfileGrammar(String text) {
         return text.replace("attempting to using pastebin", "attempting to use pastebin");
     }
@@ -186,6 +208,9 @@ public enum Message {
             case VERSION -> template.replace(SUCCESS.tag, INFO.tag);
             case HUD_TOGGLE_OFF -> template.replace(ERROR.tag, SUCCESS.tag);
             case INVALID_MATERIAL -> migrateInvalidMaterial(template);
+            case INVALID_BLOCKLOCKER_PROTECTION_TYPE -> migrateInvalidProtectionType(template);
+            case BAD_RECIPE -> migrateAccentValue(template, "<recipe>");
+            case RECIPE_SAVE -> migrateAccentValue(template, "<name>");
             case LOGFILE_MCLOG_ERROR -> migrateLogfileError(template);
             // Some translations omit the value colors or spell the count placeholder as a color.
             case GIVE_PLAYER, GIVE_PLAYERS -> template.replace("<#count>", "<count>" + SUCCESS.tag)

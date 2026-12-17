@@ -58,18 +58,23 @@ public class PackAction {
     private static Component parseMessage(ConfigurationSection section, MessageType type, TagResolver resolver) {
         String content = section.getString("content", "");
         String path = section.getCurrentPath() + ".content";
+        String migratedContent = migrateDefaultContent(content);
         boolean currentDefault = OraxenPlugin.get().getConfigsManager().isDefaultSetting(path, content);
         boolean legacyDefault = !currentDefault
-                && OraxenPlugin.get().getConfigsManager().isDefaultSetting(path, content + ".");
+                && OraxenPlugin.get().getConfigsManager().isDefaultSetting(path, migratedContent);
         if (!currentDefault && !legacyDefault)
             return AdventureUtils.MINI_MESSAGE.deserialize(content, resolver);
 
         // Keep the click and hover events on the retry link, including the hover text's own color.
-        String template = content.replace("<red><bold>", "<accent><bold>")
+        String template = (legacyDefault ? migratedContent : content).replace("<red><bold>", "<accent><bold>")
                 .replace("<red>", "<error>").replace("</red>", "</error>")
                 .replace("<green>", "<accent>");
-        if (legacyDefault && template.endsWith("</bold>")) template += ".";
         return MessageStyle.parse(type == MessageType.CHAT ? "<prefix>" + template : template, resolver);
+    }
+
+    private static String migrateDefaultContent(String content) {
+        content = content.replace("ResourcePack", "resource pack");
+        return content.endsWith("</bold>") ? content + "." : content;
     }
 
     private static MessageType parseMessageType(ConfigurationSection messageSection) {

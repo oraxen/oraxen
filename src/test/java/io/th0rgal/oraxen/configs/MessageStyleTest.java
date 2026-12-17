@@ -30,16 +30,25 @@ class MessageStyleTest {
     }
 
     @Test
-    void migratesLegacyPunctuationInGeneratedTranslations() {
+    void migratesLegacyGeneratedTranslations() {
         YamlConfiguration english = language("english");
         YamlConfiguration installed = language("english");
         installed.set("logs.invalid_material", "<prefix><#e73f34>Invalid material: <minecraft_type></#e73f34>");
+        installed.set("logs.invalid_blocklocker_protection_type", "<prefix><#e73f34>Invalid protection type for BlockLocker mechanic in item <item></#e73f34>");
+        installed.set("general.bad_recipe", "<prefix><#fa4943>The recipe \"<recipe>\" is invalid, please ensure all its ingredients exist in your config");
+        installed.set("command.recipe.save", "<prefix><#55ffa4>Recipe '<name>' saved successfully!");
         installed.set("logs.logfile_mclog_error", "<prefix><#f9f178>Failed to upload logfile to mclo.gs, attempting to using pastebin</#f9f178>");
 
         Message.styleDefaults(installed, english, english);
 
         assertEquals("<prefix><#fa4943>\"<#43c9fa><minecraft_type></#43c9fa>\" is an invalid material.</#fa4943>",
                 installed.getString("logs.invalid_material"));
+        assertEquals("<prefix><#fa4943>Invalid protection type for BlockLocker mechanic in item <#43c9fa><item></#43c9fa>.</#fa4943>",
+                installed.getString("logs.invalid_blocklocker_protection_type"));
+        assertEquals("<prefix><#fa4943>The recipe <#43c9fa><recipe></#43c9fa> is invalid, please ensure all its ingredients exist in your config",
+                installed.getString("general.bad_recipe"));
+        assertEquals("<prefix><#55ffa4>Recipe <#43c9fa><name></#43c9fa> saved successfully!",
+                installed.getString("command.recipe.save"));
         assertEquals("<prefix><#facc43>Failed to upload logfile to mclo.gs, attempting to use pastebin.</#facc43>",
                 installed.getString("logs.logfile_mclog_error"));
 

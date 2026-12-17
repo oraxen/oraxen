@@ -17,7 +17,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>手に有効なアイテムを持っている必要があります！"
   updated_items: "<prefix><#55ffa4><amount>個のアイテムが<player>に対して正常に更新されました！"
   zip_browse_error: "<prefix><#fa4943>ZIPのブラウズ中にエラーが発生しました"
-  bad_recipe: "<prefix><#fa4943>レシピ\"<recipe>\"が無効です、すべての材料が構成ファイルに存在することを確認してください"
+  bad_recipe: "<prefix><#fa4943>レシピ<#43c9fa><recipe></#43c9fa>が無効です、すべての材料が構成ファイルに存在することを確認してください"
   item_not_found: "<prefix><#fa4943>アイテム\"<item>\"が見つかりません"
   plugin_hooks: "<prefix><#55ffa4>プラグイン\"<plugin>\"が検出されました、フックを有効にしています"
   plugin_unhooks: "<prefix><#55ffa4>プラグイン\"<plugin>\"のフックを解除しています"
@@ -55,7 +55,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>pastebinでのバックアップソリューションの使用に失敗しました</#f9f178>"
   updating_user_items: "<prefix><#529ced>プレイヤーのインベントリ内のすべてのアイテムを更新中...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>設置された家具をすべて更新中...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>アイテム<item>のBlockLockerメカニックの保護タイプが無効です</#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>アイテム<#43c9fa><item></#43c9fa>のBlockLockerメカニックの保護タイプが無効です.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>MMOItemsがインストールされていません</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>MMOItem <item>の読み込みに失敗しました</#e73f34>"
@@ -73,7 +73,7 @@ command:
     no_name: "<prefix><#fa4943>レシピに名前を指定してください！"
     no_recipes: "<prefix><#fa4943>表示するレシピがありません！"
     no_item: "<prefix><#fa4943>アイテムを指定してください！"
-    save: "<prefix><#55ffa4>レシピ '<name>' が正常に保存されました！"
+    save: "<prefix><#55ffa4>レシピ <#43c9fa><name></#43c9fa> が正常に保存されました！"
 
   give:
     player: "<prefix><#55ffa4><player><#55ffa4>に<amount><#6f737d> × <#fa4362><item><#55ffa4>を与えました！"

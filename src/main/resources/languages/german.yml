@@ -17,7 +17,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>Sie müssen ein gültiges Item in der Hand halten!"
   updated_items: "<prefix><#55ffa4><amount> Item(s) wurden für <player> erfolgreich aktualisiert!"
   zip_browse_error: "<prefix><#fa4943>Beim Durchsuchen der Zip-Datei ist ein Fehler aufgetreten"
-  bad_recipe: "<prefix><#fa4943>Das Rezept \"<recipe>\" ist ungültig, Bitte stellen Sie sicher, dass alle Zutaten in Ihrer Konfigurationen vorhanden sind"
+  bad_recipe: "<prefix><#fa4943>Das Rezept <#43c9fa><recipe></#43c9fa> ist ungültig, Bitte stellen Sie sicher, dass alle Zutaten in Ihrer Konfigurationen vorhanden sind"
   item_not_found: "<prefix><#fa4943>Item \"<item>\" nicht gefunden"
   plugin_hooks: "<prefix><#55ffa4>Plugin \"<plugin>\" erkannt, Hooks aktiviert"
   plugin_unhooks: "<prefix><#55ffa4>Unhooking plugin \"<plugin>\""
@@ -55,7 +55,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>Fehler bei der Verwendung der Backup-Lösung mit pastebin</#f9f178>"
   updating_user_items: "<prefix><#529ced>Aktualisiere alle Items in Spieler-Inventaren...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>Aktualisiere alle platzierten Möbel...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>Ungültiger Schutztyp für BlockLocker-Mechanik in Item <item></#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>Ungültiger Schutztyp für BlockLocker-Mechanik in Item <#43c9fa><item></#43c9fa>.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>MMOItems ist nicht installiert</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>Fehler beim Laden von MMOItem <item></#e73f34>"
@@ -73,7 +73,7 @@ command:
     no_name: "<prefix><#fa4943>Bitte <gradient:#FA7CBB:#F14658>geben Sie einen Namen für das Rezept an!"
     no_recipes: "<prefix><#fa4943>Es gibt keine Rezepte zu zeigen!"
     no_item: "<prefix><#fa4943>Bitte geben Sie einen Artikel an!"
-    save: "<prefix><#55ffa4>Rezept '<name>' erfolgreich gespeichert!"
+    save: "<prefix><#55ffa4>Rezept <#43c9fa><name></#43c9fa> erfolgreich gespeichert!"
 
   give:
     player: "<prefix><#55ffa4>Du gibst <#43c9fa><player><#55ffa4> <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>!"

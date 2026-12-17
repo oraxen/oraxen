@@ -17,7 +17,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>你需要在你的手中持有一个有效的物品！"
   updated_items: "<prefix><#55ffa4>已为 <player> 成功更新 <amount> 个物品！"
   zip_browse_error: "<prefix><#fa4943>浏览压缩文件时发生了一个错误"
-  bad_recipe: '<prefix><#fa4943>配方 "<recipe>" 无效，请确保配方配置文件无误'
+  bad_recipe: '<prefix><#fa4943>配方 <#43c9fa><recipe></#43c9fa> 无效，请确保配方配置文件无误'
   item_not_found: '<prefix><#fa4943>无法找到 "<item>"'
   plugin_hooks: '<prefix><#55ffa4>找到 "<plugin>" 插件, 贴贴中'
   plugin_unhooks: '<prefix><#55ffa4>让 "<plugin>" 爬'
@@ -55,7 +55,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>使用备用方案 pastebin 失败</#f9f178>"
   updating_user_items: "<prefix><#529ced>正在更新玩家背包中的所有物品...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>正在更新所有已放置的家具...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>物品 <item> 的 BlockLocker 机制保护类型无效</#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>物品 <#43c9fa><item></#43c9fa> 的 BlockLocker 机制保护类型无效.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>未安装 MMOItems</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>加载 MMOItem <item> 失败</#e73f34>"
@@ -73,7 +73,7 @@ command:
     no_name: "<prefix><#fa4943>Please <gradient:#FA7CBB:#F14658>为配方指定一个名称！"
     no_recipes: "<prefix><#fa4943>什么配方都没有怎么显示嘛！"
     no_item: "<prefix><#fa4943>请指定一个物品！"
-    save: "<prefix><#55ffa4>配方 '<name>' 保存成功！"
+    save: "<prefix><#55ffa4>配方 <#43c9fa><name></#43c9fa> 保存成功！"
 
   give:
     player: "<prefix><#55ffa4>你给了玩家 <#43c9fa><player><#55ffa4> <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>!"

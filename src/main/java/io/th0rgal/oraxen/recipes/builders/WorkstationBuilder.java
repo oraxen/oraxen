@@ -37,7 +37,7 @@ public abstract class WorkstationBuilder extends RecipeBuilder {
     public boolean saveRecipe(String name, String permission) {
         List<String> missing = getMissingIngredients();
         if (!missing.isEmpty())
-            throw new IllegalStateException("Cannot save recipe '" + name + "', missing: " + String.join(", ", missing));
+            throw new IllegalStateException("Cannot save recipe " + name + ", missing " + String.join(", ", missing) + ".");
         ItemStack[] content = getInventory().getContents();
         ConfigurationSection newCraftSection = getConfig().createSection(name);
 

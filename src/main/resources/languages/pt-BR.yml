@@ -17,7 +17,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>Você precisa segurar um item válido na mão!"
   updated_items: "<prefix><#55ffa4><amount> item(ns) foram atualizados com sucesso para <player>!"
   zip_browse_error: "<prefix><#fa4943>Ocorreu um erro ao navegar no arquivo zip."
-  bad_recipe: "<prefix><#fa4943>A receita \"<recipe>\" é inválida, certifique-se de que todos os ingredientes existem na sua configuração."
+  bad_recipe: "<prefix><#fa4943>A receita <#43c9fa><recipe></#43c9fa> é inválida, certifique-se de que todos os ingredientes existem na sua configuração."
   item_not_found: "<prefix><#fa4943>Item \"<item>\" não encontrado."
   plugin_hooks: "<prefix><#55ffa4>Plugin \"<plugin>\" detectado, ativando recursos."
   plugin_unhooks: "<prefix><#55ffa4>Desconectado do plugin \"<plugin>\"."
@@ -53,7 +53,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>Falha ao usar solução de backup com pastebin</#f9f178>"
   updating_user_items: "<prefix><#529ced>Atualizando todos os itens nos inventários dos jogadores...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>Atualizando todos os móveis colocados...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>Tipo de proteção inválido para mecânica BlockLocker no item <item></#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>Tipo de proteção inválido para mecânica BlockLocker no item <#43c9fa><item></#43c9fa>.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>MMOItems não está instalado</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>Falha ao carregar MMOItem <item></#e73f34>"
@@ -71,7 +71,7 @@ command:
     no_name: "<prefix><#fa4943>Por favor <gradient:#FA7CBB:#F14658>especifique um nome para a receita!"
     no_recipes: "<prefix><#fa4943>Não há receitas para mostrar!"
     no_item: "<prefix><#fa4943>Por favor, especifique um item!"
-    save: "<prefix><#55ffa4>Receita '<name>' salva com sucesso!"
+    save: "<prefix><#55ffa4>Receita <#43c9fa><name></#43c9fa> salva com sucesso!"
 
   give:
     player: "<prefix><#55ffa4>Você deu <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4> para <#43c9fa><player><#55ffa4>!"

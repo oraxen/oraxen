@@ -17,7 +17,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>Vous devez tenir un item valide dans votre main !"
   updated_items: "<prefix><#55ffa4><amount> item(s) ont été mis à jour pour <player>!"
   zip_browse_error: "<prefix><#fa4943>Une erreur s'est produite en parcourant le zip"
-  bad_recipe: '<prefix><#fa4943>La recette "<recipe>" n''est pas valide, veuillez vous assurer que tous ses ingrédients existent dans votre config'
+  bad_recipe: '<prefix><#fa4943>La recette <#43c9fa><recipe></#43c9fa> n''est pas valide, veuillez vous assurer que tous ses ingrédients existent dans votre config'
   item_not_found: '<prefix><#fa4943>Item "<item>" introuvable'
   plugin_hooks: '<prefix><#55ffa4>Plugin "<plugin>" détecté, activation des hooks'
   plugin_unhooks: '<prefix><#55ffa4>Unhooking plugin "<plugin>"'
@@ -55,7 +55,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>Échec de l'utilisation de la solution de secours avec pastebin</#f9f178>"
   updating_user_items: "<prefix><#529ced>Mise à jour de tous les items dans les inventaires des joueurs...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>Mise à jour de tous les meubles placés...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>Type de protection invalide pour la mécanique BlockLocker dans l'item <item></#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>Type de protection invalide pour la mécanique BlockLocker dans l'item <#43c9fa><item></#43c9fa>.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>MMOItems n'est pas installé</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>Échec du chargement de l'item MMOItem <item></#e73f34>"
@@ -73,7 +73,7 @@ command:
     no_name: "<prefix><#fa4943>Veuillez <gradient:#FA7CBB:#F14658>spécifier un nom pour la recette !"
     no_recipes: "<prefix><#fa4943>Il n'y a aucune recette à afficher !"
     no_item: "<prefix><#fa4943>Veuillez spécifier un item !"
-    save: "<prefix><#55ffa4>Recette '<name>' enregistrée avec succès !"
+    save: "<prefix><#55ffa4>Recette <#43c9fa><name></#43c9fa> enregistrée avec succès !"
 
   give:
     player: "<prefix><#55ffa4>Vous avez donné à <#43c9fa><player><#55ffa4> <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>!"

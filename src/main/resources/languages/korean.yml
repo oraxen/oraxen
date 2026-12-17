@@ -17,7 +17,7 @@ general:
   cannot_be_repaired_invalid: "<prefix><#fa4943>손에 유효한 아이템을 들고 있어야 합니다!"
   updated_items: "<prefix><#55ffa4><amount>개의 아이템이 <player>님을 위해 성공적으로 업데이트되었습니다!"
   zip_browse_error: "<prefix><#fa4943>ZIP을 브라우징 하는 중 오류가 발생했습니다"
-  bad_recipe: '<prefix><#fa4943>레시피 "<recipe>"가 유효하지 않습니다. 모든 재료가 구성에 존재하는지 확인하세요'
+  bad_recipe: '<prefix><#fa4943>레시피 <#43c9fa><recipe></#43c9fa>가 유효하지 않습니다. 모든 재료가 구성에 존재하는지 확인하세요'
   item_not_found: '<prefix><#fa4943>아이템 "<item>"을(를) 찾을 수 없습니다'
   plugin_hooks: '<prefix><#55ffa4>플러그인 "<plugin>"이 감지되었습니다. 후크를 활성화합니다'
   plugin_unhooks: '<prefix><#55ffa4>플러그인 "<plugin>"의 후크를 비활성화합니다'
@@ -55,7 +55,7 @@ logs:
   logfile_pastebin_error: "<prefix><#f9f178>pastebin을 사용한 백업 솔루션 사용에 실패했습니다</#f9f178>"
   updating_user_items: "<prefix><#529ced>플레이어 인벤토리의 모든 아이템을 업데이트하는 중...</#529ced>"
   updating_placed_furnitures: "<prefix><#529ced>설치된 모든 가구를 업데이트하는 중...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>아이템 <item>의 BlockLocker 메커닉에 대한 보호 유형이 잘못되었습니다</#e73f34>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>아이템 <#43c9fa><item></#43c9fa>의 BlockLocker 메커닉에 대한 보호 유형이 잘못되었습니다.</#e73f34>"
   mmoitems:
     not_installed: "<prefix><#e73f34>MMOItems가 설치되어 있지 않습니다</#e73f34>"
     loading_item_failed: "<prefix><#e73f34>MMOItem <item> 로드에 실패했습니다</#e73f34>"
@@ -73,7 +73,7 @@ command:
     no_name: "<prefix><#fa4943>레시피의 이름을 <gradient:#FA7CBB:#F14658>지정하세요!"
     no_recipes: "<prefix><#fa4943>표시할 레시피가 없습니다!"
     no_item: "<prefix><#fa4943>아이템을 지정하세요!"
-    save: "<prefix><#55ffa4>레시피 '<name>'이(가) 성공적으로 저장되었습니다!"
+    save: "<prefix><#55ffa4>레시피 <#43c9fa><name></#43c9fa>이(가) 성공적으로 저장되었습니다!"
 
   give:
     player: "<prefix><#55ffa4><#43c9fa><player><#55ffa4>님께 <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>을(를) 지급했습니다!"
