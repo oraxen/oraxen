@@ -46,6 +46,27 @@ class ZipReplacementTest {
     }
 
     @Test
+    void replacementPreservesGsonEscapesAndIgnoresQuotesInComments() throws Exception {
+        Path output = temporaryDirectory.resolve("pack.zip");
+        String model = """
+                {/* 6" */"parent":"item/generated", // 12"
+                 "credit":"Bob\\'s", # 8"
+                 "label":'A "quoted" value', "url":"https://example.org/#test"}
+                """;
+        String path = "assets/test/models/item/example.json";
+        var file = new VirtualFile("", path, new ByteArrayInputStream(model.getBytes(StandardCharsets.UTF_8)));
+        ZipUtils.writeZip(output, List.of(file), 9, "", false, true);
+
+        try (ZipFile zip = new ZipFile(output.toFile())) {
+            String encoded = new String(zip.getInputStream(zip.getEntry(path)).readAllBytes(), StandardCharsets.UTF_8);
+            assertEquals(JsonParser.parseString(model), JsonParser.parseString(encoded));
+            assertTrue(encoded.contains("/* 6\" */"));
+            assertTrue(encoded.contains("\\u0042\\u006f\\u0062\\u0027\\u0073"));
+            assertFalse(encoded.contains("item/generated"));
+        }
+    }
+
+    @Test
     void replacementPreservesBinaryAssetsAndDisabledModePreservesJson() throws Exception {
         Path output = temporaryDirectory.resolve("pack.zip");
         byte[] image = {0, '"', -1, '"'};

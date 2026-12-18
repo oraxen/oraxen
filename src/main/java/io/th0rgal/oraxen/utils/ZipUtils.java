@@ -55,7 +55,7 @@ public class ZipUtils {
             final List<VirtualFile> fileList) {
         try {
             writeZip(outputFile.toPath(), fileList, compressionLevel(), Settings.COMMENT.toString(),
-                    Settings.PACK_SIZE_SPOOFING.toBool(), Boolean.TRUE.equals(Settings.PACK_REPLACEMENT.toBool()));
+                    Settings.PACK_SIZE_SPOOFING.toBool(), Boolean.TRUE.equals(Settings.PACK_REPLACEMENT.getValue()));
             return true;
         } catch (final IOException | RuntimeException ex) {
             Logs.logError("Failed to write resource pack zip " + outputFile.getName() + ", keeping the previous one");

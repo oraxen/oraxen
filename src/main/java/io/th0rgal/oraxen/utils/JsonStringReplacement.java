@@ -21,31 +21,61 @@ final class JsonStringReplacement {
         var reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
         var writer = new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8));
         char[] escape = {'\\', 'u', '0', '0', '0', '0'};
-        boolean inString = false;
         int c;
         while ((c = reader.read()) != -1) {
-            if (c == '"') {
-                inString = !inString;
-                writer.write(c);
-            } else if (!inString) {
-                writer.write(c);
-            } else {
-                if (c == '\\') c = readEscape(reader);
-                // JSON uses one escape per UTF-16 code unit, including both halves of a surrogate pair.
-                escape[2] = HEX.toHighHexDigit(c >>> 8);
-                escape[3] = HEX.toLowHexDigit(c >>> 8);
-                escape[4] = HEX.toHighHexDigit(c);
-                escape[5] = HEX.toLowHexDigit(c);
-                writer.write(escape);
-            }
+            writer.write(c);
+            if (c == '"' || c == '\'') writeString(reader, writer, c, escape);
+            else if (c == '/' || c == '#') copyComment(reader, writer, c);
         }
         writer.flush();
+    }
+
+    private static void writeString(BufferedReader reader, BufferedWriter writer, int quote, char[] escape)
+            throws IOException {
+        int c;
+        while ((c = reader.read()) != -1) {
+            if (c == quote) {
+                writer.write(c);
+                return;
+            }
+            if (c == '\\') c = readEscape(reader);
+            // JSON uses one escape per UTF-16 code unit, including both halves of a surrogate pair.
+            escape[2] = HEX.toHighHexDigit(c >>> 8);
+            escape[3] = HEX.toLowHexDigit(c >>> 8);
+            escape[4] = HEX.toHighHexDigit(c);
+            escape[5] = HEX.toLowHexDigit(c);
+            writer.write(escape);
+        }
+    }
+
+    // Gson's lenient reader accepts //, # and /* ... */ comments containing arbitrary quotes.
+    private static void copyComment(BufferedReader reader, BufferedWriter writer, int first) throws IOException {
+        boolean block = false;
+        if (first == '/') {
+            reader.mark(1);
+            int next = reader.read();
+            if (next != '/' && next != '*') {
+                reader.reset();
+                return;
+            }
+            writer.write(next);
+            block = next == '*';
+        }
+
+        int previous = 0;
+        int c;
+        while ((c = reader.read()) != -1) {
+            writer.write(c);
+            if (block && previous == '*' && c == '/') return;
+            if (!block && (c == '\r' || c == '\n')) return;
+            previous = c;
+        }
     }
 
     private static int readEscape(BufferedReader reader) throws IOException {
         int escaped = reader.read();
         return switch (escaped) {
-            case '"', '\\', '/' -> escaped;
+            case '"', '\'', '\\', '/', '\n' -> escaped;
             case 'b' -> '\b';
             case 'f' -> '\f';
             case 'n' -> '\n';
