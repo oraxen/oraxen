@@ -1096,8 +1096,23 @@ public class ResourcePack {
 
             final VanillaItemDefinitionGenerator generator = new VanillaItemDefinitionGenerator(
                     material, items, useSelect, includeBothModes);
-            writeStringToVirtual("assets/minecraft/items", generator.getFileName(),
-                    generator.toJSON().toString());
+            final String itemDefinition = generator.toJSON().toString();
+            writeStringToVirtual("assets/minecraft/items", generator.getFileName(), itemDefinition);
+
+            // Minecraft 26.1 changed vanilla shield rendering: the shield model must
+            // be mirrored to display correctly. Keep the root definition untouched
+            // for 1.21.x clients, and ship the flipped copy only through the 26.x
+            // pack-format overlays so each client picks the right one automatically.
+            if (material == Material.SHIELD) {
+                final VanillaItemDefinitionGenerator flippedGenerator = new VanillaItemDefinitionGenerator(
+                        material, items, useSelect, includeBothModes, true);
+                final String flippedDefinition = flippedGenerator.toJSON().toString();
+                for (final ShaderOverlay overlay : ShaderOverlay.values()) {
+                    if (overlay.minFormat() < ShaderOverlay.V26.minFormat()) continue;
+                    writeStringToVirtual(overlay.directory() + "/assets/minecraft/items",
+                            flippedGenerator.getFileName(), flippedDefinition);
+                }
+            }
         }
     }
 
