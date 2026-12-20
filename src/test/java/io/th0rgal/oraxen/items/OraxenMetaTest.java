@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OraxenMetaTest {
@@ -55,6 +57,44 @@ class OraxenMetaTest {
                 {"oversized_in_gui":false,"hand_animation_on_swap":false,
                  "model":{"type":"minecraft:special","base":"minecraft:item/shield","model":{"type":"minecraft:shield"}}}
                 """), new ModelDefinitionGenerator(meta).toJSON());
+    }
+
+    @Test
+    void childReplacesShorthandModelAndInheritsDisplaySettings() throws Exception {
+        var items = new YamlConfiguration();
+        items.loadFromString("""
+                base:
+                  appearance: {type: model, model: minecraft:item/paper, hand_animation_on_swap: false}
+                child:
+                  appearance:
+                    model: {type: model, model: minecraft:item/emerald}
+                """);
+        var merged = ItemLoader.mergeTemplate(items.getConfigurationSection("base"), items.getConfigurationSection("child"));
+        var meta = new OraxenMeta();
+        meta.setAppearance(merged.getConfigurationSection("appearance"));
+        assertEquals(JsonParser.parseString("""
+                {"model":{"type":"model","model":"minecraft:item/emerald"},"hand_animation_on_swap":false}
+                """), new ModelDefinitionGenerator(meta).toJSON());
+    }
+
+    @Test
+    void savedModelDataDoesNotTurnAnAppearanceIntoALegacyModel() throws Exception {
+        var items = new YamlConfiguration();
+        items.loadFromString("""
+                apple:
+                  appearance: {type: model, model: minecraft:item/apple}
+                  pack: {custom_model_data: 1000}
+                legacy:
+                  pack: {model: oraxen:apple}
+                """);
+        var apple = new OraxenMeta();
+        apple.setPackInfos(items.getConfigurationSection("apple.pack"));
+        apple.setAppearance(items.getConfigurationSection("apple.appearance"));
+        var legacy = new OraxenMeta();
+        legacy.setPackInfos(items.getConfigurationSection("legacy.pack"));
+        assertFalse(apple.hasLegacyModel());
+        assertTrue(legacy.hasLegacyModel());
+        assertNotEquals(apple.modelDataKey("apple"), legacy.modelDataKey("legacy"));
     }
 
     @Test

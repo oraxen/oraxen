@@ -66,7 +66,7 @@ public final class ItemLoader {
         if (mergedPackSection != null)
             oraxenMeta.setPackInfos(mergedPackSection);
         ConfigurationSection appearance = OraxenYaml.getConfigurationSection(mergedSection, "appearance");
-        if (appearance != null && (VersionUtil.atOrAbove("1.21.4") || Settings.MULTI_VERSION_PACKS.toBool()))
+        if (appearance != null && supportsItemDefinitions())
             oraxenMeta.setAppearance(appearance);
 
         // Only an explicitly configured custom_model_data on the item itself is registered.
@@ -76,6 +76,10 @@ public final class ItemLoader {
         if (packSection != null && packSection.isInt("custom_model_data"))
             MODEL_DATAS_BY_ID.put(section.getName(),
                     new ModelData(type, oraxenMeta.modelDataKey(section.getName()), packSection.getInt("custom_model_data")));
+    }
+
+    public static boolean supportsItemDefinitions() {
+        return VersionUtil.atOrAbove("1.21.4") || Settings.MULTI_VERSION_PACKS.toBool();
     }
 
     public boolean usesMMOItems() {
@@ -131,10 +135,20 @@ public final class ItemLoader {
         if (section == null || templateItem == null || templateItem.section == null)
             return section;
 
+        return mergeTemplate(templateItem.mergeWithTemplateSection(), section);
+    }
+
+    public static ConfigurationSection mergeTemplate(ConfigurationSection template, ConfigurationSection section) {
         final ConfigurationSection merged = new YamlConfiguration().createSection(section.getName());
-        final ConfigurationSection templateMerged = templateItem.mergeWithTemplateSection();
-        if (templateMerged != null)
-            OraxenYaml.copyConfigurationSection(templateMerged, merged);
+        OraxenYaml.copyConfigurationSection(template, merged);
+        ConfigurationSection inherited = OraxenYaml.getConfigurationSection(merged, "appearance");
+        ConfigurationSection child = OraxenYaml.getConfigurationSection(section, "appearance");
+        // A complete model replaces the entire tree, even when the two sides use different syntax.
+        if (inherited != null && child != null && (child.contains("type") || child.contains("model.type"))) {
+            for (String key : inherited.getKeys(false))
+                if (!OraxenMeta.ITEM_PROPERTIES.contains(key)) inherited.set(key, null);
+            OraxenYaml.invalidateKeyCache(inherited);
+        }
         OraxenYaml.copyConfigurationSection(section, merged);
         merged.set("injectId", true);
         OraxenYaml.invalidateKeyCache(merged);

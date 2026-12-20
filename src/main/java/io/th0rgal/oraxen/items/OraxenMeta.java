@@ -17,6 +17,8 @@ import java.util.Map;
 
 public class OraxenMeta {
 
+    static final List<String> ITEM_PROPERTIES = List.of("oversized_in_gui", "hand_animation_on_swap", "swap_animation_scale");
+
     private Integer customModelData;
     private String modelName;
     private String guiModel;
@@ -39,6 +41,7 @@ public class OraxenMeta {
     private JsonObject itemDefinition;
     private boolean generate_model;
     private boolean hasPackInfos = false;
+    private boolean hasLegacyModel;
     private boolean excludedFromInventory = false;
     private boolean excludedFromCommands = false;
     private boolean noUpdate = false;
@@ -149,6 +152,9 @@ public class OraxenMeta {
 
         // If not specified, check if a model or texture is set
         this.generate_model = section.getBoolean("generate_model", modelName == null || modelName.isEmpty());
+        // A pack section may exist only to persist an appearance's numeric ID.
+        hasLegacyModel = generate_model || section.isString("model") || section.contains("textures")
+                || !OraxenYaml.isConfigurationSection(section.getParent(), "appearance");
         this.generatedModelPath = section.getString("generated_model_path", "");
         this.parentModel = section.getString("parent_model", "item/generated");
 
@@ -214,11 +220,16 @@ public class OraxenMeta {
     }
 
     void setAppearance(ConfigurationSection appearance) {
+        itemDefinition = parseAppearance(appearance);
+    }
+
+    @Nullable
+    public static JsonObject parseAppearance(ConfigurationSection appearance) {
         boolean shorthand = appearance.contains("type");
         Object type = appearance.get(shorthand ? "type" : "model.type");
         if (!(type instanceof String name) || name.isBlank()) {
             Logs.logWarning("Ignoring " + appearance.getCurrentPath() + ". Expected type or model.type.");
-            return;
+            return null;
         }
 
         JsonObject definition;
@@ -226,16 +237,16 @@ public class OraxenMeta {
             definition = OraxenYaml.toJson(appearance).getAsJsonObject();
         } catch (IllegalArgumentException e) {
             Logs.logWarning("Ignoring " + appearance.getCurrentPath() + ". " + e.getMessage());
-            return;
+            return null;
         }
         if (shorthand) {
             JsonObject model = definition;
             definition = new JsonObject();
             definition.add("model", model);
-            for (String key : List.of("oversized_in_gui", "hand_animation_on_swap", "swap_animation_scale"))
+            for (String key : ITEM_PROPERTIES)
                 if (model.has(key)) definition.add(key, model.remove(key));
         }
-        itemDefinition = definition;
+        return definition;
     }
 
     @Nullable
@@ -243,9 +254,9 @@ public class OraxenMeta {
         return itemDefinition;
     }
 
-    // Two appearances can use the same legacy model but need distinct dispatch entries.
+    // '@' is illegal in resource locations, so a pack.model can never alias an appearance.
     String modelDataKey(String itemId) {
-        return itemDefinition == null ? modelName : "oraxen:" + itemId;
+        return itemDefinition == null ? modelName : "@appearance/" + itemId;
     }
 
     public OraxenMeta setCustomModelData(Integer customModelData) {
@@ -260,6 +271,7 @@ public class OraxenMeta {
 
     public OraxenMeta setModelName(String modelName) {
         this.modelName = modelName;
+        this.hasLegacyModel = modelName != null;
         return this;
     }
 
@@ -274,6 +286,10 @@ public class OraxenMeta {
 
     public String getModelName() {
         return modelName;
+    }
+
+    public boolean hasLegacyModel() {
+        return hasLegacyModel && modelName != null;
     }
 
     public boolean hasGuiModel() {

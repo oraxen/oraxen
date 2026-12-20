@@ -267,18 +267,23 @@ public final class ItemProperties {
     }
 
     public void applyAppearance(final ItemBuilder item) {
-        if (VersionUtil.atOrAbove("1.21.4")) {
+        if (ItemTemplate.isTemplate(section.getName())) return;
+        boolean modern = VersionUtil.atOrAbove("1.21.4");
+        if (modern) {
             if (AppearanceMode.isItemPropertiesEnabled()) applyItemModelComponent(item);
             if (AppearanceMode.isModelDataIdsEnabled()) applyModelDataIds(item);
-            if (AppearanceMode.isModelDataFloatEnabled()) {
-                applyModelDataFloat(item);
-                applyLegacyCustomModelData(item);
-            }
-        } else applyLegacyCustomModelData(item);
+            if (!AppearanceMode.isModelDataFloatEnabled()) return;
+        }
+        if (oraxenMeta.isExcludedFromPredicates()) return;
+        Integer customModelData = resolveCustomModelData();
+        if (customModelData == null) return;
+        if (modern) item.setCustomModelDataFloats(List.of(customModelData.floatValue()));
+        item.setCustomModelData(customModelData);
+        oraxenMeta.setCustomModelData(customModelData);
     }
 
     private void applyItemModelComponent(ItemBuilder item) {
-        if (!oraxenMeta.hasPackInfos() || oraxenMeta.isExcludedFromItemModel() || ItemTemplate.isTemplate(section.getName())
+        if (!oraxenMeta.hasPackInfos() || oraxenMeta.isExcludedFromItemModel()
                 || item.hasItemModel() || item.hasComponent("item_model")) return;
         item.setItemModel(new NamespacedKey(OraxenPlugin.get(), section.getName()));
     }
@@ -290,24 +295,6 @@ public final class ItemProperties {
         item.setCustomModelDataStrings(List.of(new NamespacedKey(OraxenPlugin.get(), itemId).toString()));
     }
 
-    private void applyModelDataFloat(ItemBuilder item) {
-        if (oraxenMeta.isExcludedFromPredicates()) return;
-        final Integer customModelData = resolveCustomModelData();
-        if (customModelData != null) {
-            item.setCustomModelDataFloats(List.of((float) customModelData));
-            oraxenMeta.setCustomModelData(customModelData);
-        }
-    }
-
-    private void applyLegacyCustomModelData(ItemBuilder item) {
-        if (oraxenMeta.isExcludedFromPredicates()) return;
-        final Integer customModelData = resolveCustomModelData();
-        if (customModelData != null) {
-            item.setCustomModelData(customModelData);
-            oraxenMeta.setCustomModelData(customModelData);
-        }
-    }
-
     private Integer resolveCustomModelData() {
         final ModelData modelData = modelDatasById.get(section.getName());
         if (modelData != null)
@@ -317,15 +304,17 @@ public final class ItemProperties {
             return null;
 
         final Integer customModelData = ModelData.generateId(oraxenMeta.modelDataKey(section.getName()), type);
-        if (migrator != null && section.isConfigurationSection("pack"))
-            migrator.markConfigUpdated();
-
         if (!Settings.DISABLE_AUTOMATIC_MODEL_DATA.toBool()) {
-            Optional.ofNullable(section.getConfigurationSection("pack"))
-                    .ifPresent(packSection -> {
-                        packSection.set("custom_model_data", customModelData);
-                        OraxenYaml.invalidateKeyCache(packSection);
-                    });
+            ConfigurationSection pack = section.getConfigurationSection("pack");
+            if (pack == null && oraxenMeta.getItemDefinition() != null) {
+                pack = section.createSection("pack");
+                OraxenYaml.invalidateKeyCache(section);
+            }
+            if (pack != null) {
+                pack.set("custom_model_data", customModelData);
+                OraxenYaml.invalidateKeyCache(pack);
+                if (migrator != null) migrator.markConfigUpdated();
+            }
         }
         return customModelData;
     }

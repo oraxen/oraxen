@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.configs;
 
+import com.google.gson.JsonObject;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.glyphs.AnimatedGlyph;
 import io.th0rgal.oraxen.glyphs.Glyph;
@@ -11,6 +12,7 @@ import io.th0rgal.oraxen.items.ItemMigrator;
 import io.th0rgal.oraxen.items.ItemTemplate;
 import io.th0rgal.oraxen.items.ItemValidator;
 import io.th0rgal.oraxen.items.ModelData;
+import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.block.VariationRegistry;
 import io.th0rgal.oraxen.pack.generation.DuplicationHandler;
 import io.th0rgal.oraxen.sounds.SoundConfigMigration;
@@ -955,33 +957,32 @@ public class ConfigsManager {
     }
 
     public void assignAllUsedModelDatas() {
-        migrateFurnitureConfigs();
-        Map<Material, Map<Integer, String>> assignedModelDatas = new HashMap<>();
-        for (File file : getItemFiles())
-            assignUsedModelData(file, assignedModelDatas);
-    }
-
-    private void migrateFurnitureConfigs() {
         Map<File, YamlConfiguration> configurations = new LinkedHashMap<>();
         List<ConfigurationSection> items = new ArrayList<>();
+        Map<String, ConfigurationSection> templates = new HashMap<>();
         for (File file : getItemFiles()) {
             if (file == null || !file.exists()) continue;
             YamlConfiguration configuration = OraxenYaml.loadConfiguration(file);
             configurations.put(file, configuration);
             for (String key : configuration.getKeys(false)) {
                 ConfigurationSection item = configuration.getConfigurationSection(key);
-                if (item != null) items.add(item);
+                if (item == null) continue;
+                items.add(item);
+                if (item.isBoolean("template")) templates.put(key, item);
             }
         }
         Set<ConfigurationSection> updated = FurnitureConfigMigration.migrateBarriers(items);
         for (Map.Entry<File, YamlConfiguration> entry : configurations.entrySet())
             if (updated.stream().anyMatch(item -> item.getRoot() == entry.getValue()))
                 saveUpdatedItemConfig(entry.getKey(), entry.getValue(), true);
+
+        // Reserve IDs before building items, including children whose material comes from another file.
+        Map<Material, Map<Integer, ModelSignature>> assignedModelDatas = new HashMap<>();
+        configurations.forEach((file, config) -> assignUsedModelData(file, config, templates, assignedModelDatas));
     }
 
-    private void assignUsedModelData(File file, Map<Material, Map<Integer, String>> assignedModelDatas) {
-        if (!file.exists()) return;
-        YamlConfiguration configuration = OraxenYaml.loadConfiguration(file);
+    private void assignUsedModelData(File file, YamlConfiguration configuration,
+            Map<String, ConfigurationSection> templates, Map<Material, Map<Integer, ModelSignature>> assignedModelDatas) {
         boolean fileChanged = false;
         boolean migrationBackupRequired = false;
         for (String key : configuration.getKeys(false)) {
@@ -991,7 +992,11 @@ public class ConfigsManager {
             fileChanged |= migrator.configUpdated();
             migrationBackupRequired |= migrator.blockConfigMigrated();
             VariationRegistry.preReserveFromItemSection(itemSection);
-            fileChanged |= assignItemModelData(file, key, itemSection, assignedModelDatas);
+            ConfigurationSection pack = itemSection.getConfigurationSection("pack");
+            if (pack == null || !pack.isInt("custom_model_data")) continue;
+            ConfigurationSection template = itemSection.isString("template") ? templates.get(itemSection.getString("template")) : null;
+            ConfigurationSection effective = template == null ? itemSection : ItemLoader.mergeTemplate(template, itemSection);
+            fileChanged |= assignItemModelData(file, key, pack, effective, assignedModelDatas);
         }
         if (!fileChanged) return;
         try {
@@ -1004,21 +1009,32 @@ public class ConfigsManager {
         }
     }
 
-    private boolean assignItemModelData(File file, String key, ConfigurationSection itemSection,
-            Map<Material, Map<Integer, String>> assignedModelDatas) {
-        ConfigurationSection packSection = itemSection.getConfigurationSection("pack");
-        Material material = OraxenYaml.getMaterial(itemSection.getString("material", ""));
-        if (packSection == null || material == null) return false;
-        int modelData = packSection.getInt("custom_model_data", -1);
-        String model = getItemModelFromConfigurationSection(packSection);
-        if (modelData == -1) return false;
-        Map<Integer, String> materialModels = assignedModelDatas.get(material);
-        if (materialModels != null && materialModels.containsKey(modelData)) {
-            if (materialModels.get(modelData).equals(model)) return false;
-            return handleConflictingModelData(file, key, packSection, material, modelData);
+    private record ModelSignature(String legacyModel, JsonObject model) {
+        static ModelSignature from(ConfigurationSection item) {
+            ConfigurationSection pack = OraxenYaml.getConfigurationSection(item, "pack");
+            String legacyModel = pack.getString("model", "");
+            if (legacyModel.isEmpty() && pack.getBoolean("generate_model", false))
+                legacyModel = item.getName();
+
+            ConfigurationSection appearance = OraxenYaml.getConfigurationSection(item, "appearance");
+            JsonObject definition = appearance != null && ItemLoader.supportsItemDefinitions() && AppearanceMode.isModelDataFloatEnabled()
+                    ? OraxenMeta.parseAppearance(appearance) : null;
+            return new ModelSignature(legacyModel, definition == null ? null : definition.getAsJsonObject("model"));
         }
-        assignedModelDatas.computeIfAbsent(material, k -> new HashMap<>()).put(modelData, model);
-        ModelData.DATAS.computeIfAbsent(material, k -> new HashMap<>()).put(key, modelData);
+    }
+
+    private boolean assignItemModelData(File file, String key, ConfigurationSection packSection,
+            ConfigurationSection effective, Map<Material, Map<Integer, ModelSignature>> assignedModelDatas) {
+        Material material = OraxenYaml.getMaterial(effective.getString("material", ""));
+        if (material == null) material = Material.PAPER;
+        int modelData = packSection.getInt("custom_model_data", -1);
+        if (modelData == -1) return false;
+        ModelSignature signature = ModelSignature.from(effective);
+        ModelSignature previous = assignedModelDatas.computeIfAbsent(material, k -> new HashMap<>())
+                .putIfAbsent(modelData, signature);
+        if (previous != null && !previous.equals(signature))
+            return handleConflictingModelData(file, key, packSection, material, modelData);
+        ModelData.DATAS.computeIfAbsent(material, k -> new HashMap<>()).put("@reserved/" + key, modelData);
         return false;
     }
 
@@ -1064,14 +1080,6 @@ public class ConfigsManager {
             if (configUpdated) saveUpdatedItemConfig(file, configuration, blockConfigMigrated);
         }
         ItemTemplate.replaceAll(templates);
-    }
-
-    private String getItemModelFromConfigurationSection(ConfigurationSection packSection) {
-        String model = packSection.getString("model", "");
-        if (model.isEmpty() && packSection.getBoolean("generate_model", false)) {
-            model = packSection.getParent().getName();
-        }
-        return model;
     }
 
     public Map<String, ItemBuilder> parseItemConfig(File itemFile, ItemBuilder errorItem) {
