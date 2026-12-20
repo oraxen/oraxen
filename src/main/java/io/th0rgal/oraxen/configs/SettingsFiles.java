@@ -8,8 +8,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.Set;
 
-final class SettingsFiles {
+public final class SettingsFiles {
 
     private SettingsFiles() {
     }
@@ -36,6 +38,26 @@ final class SettingsFiles {
         } finally {
             Files.deleteIfExists(temp);
         }
+    }
+
+    public static void removeInventoryCategories(YamlConfiguration settings, File file, Set<String> categories)
+            throws IOException {
+        if (categories.isEmpty()) return;
+
+        // Edit the original layout on disk without persisting unrelated migrations or defaults.
+        YamlConfiguration disk = read(file);
+        boolean changed = false;
+        for (String layout : List.of("inventory.layout", "inventory-menu.layout", "oraxen_inventory.menu_layout", "gui_inventory")) {
+            for (String category : categories) {
+                String path = layout + "." + category;
+                if (!disk.contains(path)) continue;
+                disk.set(path, null);
+                changed = true;
+            }
+        }
+        if (changed) save(disk, file);
+        for (String category : categories) settings.set("inventory.layout." + category, null);
+        Settings.invalidateCache();
     }
 
     static void migrateIntroductionMarker(YamlConfiguration settings, File folder) throws IOException {

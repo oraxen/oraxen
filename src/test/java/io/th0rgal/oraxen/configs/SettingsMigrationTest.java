@@ -26,6 +26,28 @@ class SettingsMigrationTest {
     Path temporaryDirectory;
 
     @Test
+    void removesLegacyCategoriesWithoutWritingInMemoryMigrations() throws Exception {
+        Path file = Files.writeString(temporaryDirectory.resolve("settings.yml"), """
+                general: {auto-update: {settings: false}}
+                inventory-menu:
+                  layout:
+                    weapons: {slot: 1}
+                    custom: {slot: 2}
+                """);
+        YamlConfiguration settings = SettingsFiles.read(file.toFile());
+        SettingsUpdater.migrateBeforeDefaults(settings);
+        assertTrue(settings.contains("inventory.layout.weapons"));
+
+        SettingsFiles.removeInventoryCategories(settings, file.toFile(), Set.of("weapons"));
+
+        assertFalse(settings.contains("inventory.layout.weapons"));
+        YamlConfiguration saved = SettingsFiles.read(file.toFile());
+        assertFalse(saved.contains("inventory"));
+        assertFalse(saved.contains("inventory-menu.layout.weapons"));
+        assertEquals(2, saved.getInt("inventory-menu.layout.custom.slot"));
+    }
+
+    @Test
     void invertsMcmetaDisableFlagInBothDirections() {
         for (boolean disabled : List.of(false, true)) {
             YamlConfiguration settings = new YamlConfiguration();

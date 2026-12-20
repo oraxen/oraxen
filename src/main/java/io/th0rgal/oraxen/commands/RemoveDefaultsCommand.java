@@ -9,6 +9,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Message;
 import io.th0rgal.oraxen.configs.ResourcesManager;
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.configs.SettingsFiles;
 import io.th0rgal.oraxen.sounds.CustomSound;
 import io.th0rgal.oraxen.sounds.SoundManager;
 import io.th0rgal.oraxen.utils.AdventureUtils;
@@ -364,21 +365,13 @@ public class RemoveDefaultsCommand {
 
     void removeDefaultInventoryEntries(YamlConfiguration settings, Path settingsFile, Set<Path> defaultItemFiles,
             AtomicInteger failedOperations) {
-        boolean updated = false;
+        Set<String> categories = new HashSet<>();
         for (Path defaultItemFile : defaultItemFiles) {
             String fileName = defaultItemFile.getFileName().toString();
-            if (!fileName.endsWith(".yml")) continue;
-
-            String path = "inventory.layout." + fileName.substring(0, fileName.length() - 4);
-            if (!settings.contains(path)) continue;
-            settings.set(path, null);
-            updated = true;
+            if (fileName.endsWith(".yml")) categories.add(fileName.substring(0, fileName.length() - 4));
         }
-        if (!updated) return;
-
-        Settings.invalidateCache();
         try {
-            settings.save(settingsFile.toFile());
+            SettingsFiles.removeInventoryCategories(settings, settingsFile.toFile(), categories);
         } catch (IOException exception) {
             failedOperations.incrementAndGet();
             Logs.logWarning("Failed to remove default inventory entries from settings.yml");
