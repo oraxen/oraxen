@@ -98,7 +98,7 @@ public class RecipesManager {
                         if (section == null) throw new IllegalArgumentException("Entry must be a recipe section");
                         recipe.registerRecipe();
                     } catch (RuntimeException exception) {
-                        Logs.logError("Could not load recipe <blue>" + file.getName() + "</blue>.<blue>" + name + "</blue> because <blue>" + exception.getMessage() + "</blue>");
+                        Logs.logError("Could not load recipe <blue>" + file.getName() + "." + name + "</blue> because <blue>" + exception.getMessage() + "</blue>");
                         Logs.debug(exception);
                         if (recipe != null) recipe.retainPreviousVersion();
                     }

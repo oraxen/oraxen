@@ -112,7 +112,7 @@ class BlockEventsTest {
             events.run(player, Action.RIGHT_CLICK_BLOCK);
 
             verify(player, never()).performCommand("say blocked");
-            logs.verify(() -> Logs.logWarning("Invalid furniture.events cooldown 'soon' in test; blocking action."));
+            logs.verify(() -> Logs.logWarning("Invalid <blue>furniture.events</blue> cooldown '<blue>soon</blue>' in <blue>test</blue>; blocking action."));
         }
     }
 
@@ -339,13 +339,13 @@ class BlockEventsTest {
             bukkit.when(() -> Bukkit.isOwnedByCurrentRegion(player)).thenReturn(true);
             BlockEvents events = new BlockEvents(config, "test", "furniture.events");
 
-            logs.verify(() -> Logs.logWarning("Failed to compile Java action in furniture.events of test; skipping action."));
+            logs.verify(() -> Logs.logWarning("Failed to compile Java action in <blue>furniture.events</blue> of <blue>test</blue>; skipping action."));
             verify(logger).warning(argThat((String message) -> message.contains("Line 2")));
-            logs.verify(() -> Logs.logWarning("Java action in furniture.events of test cannot be combined with another action type; skipping action."));
-            logs.verify(() -> Logs.logWarning("Invalid Java action in furniture.events of test; expected a non-blank string."), times(2));
+            logs.verify(() -> Logs.logWarning("Java action in <blue>furniture.events</blue> of <blue>test</blue> cannot be combined with another action type; skipping action."));
+            logs.verify(() -> Logs.logWarning("Invalid Java action in <blue>furniture.events</blue> of <blue>test</blue>; expected a non-blank string."), times(2));
 
             assertTrue(events.run(player, Action.RIGHT_CLICK_BLOCK));
-            logs.verify(() -> Logs.logWarning("Failed to run Java action in furniture.events of test."));
+            logs.verify(() -> Logs.logWarning("Failed to run Java action in <blue>furniture.events</blue> of <blue>test</blue>."));
             verify(logger).warning("java.lang.IllegalStateException: script failed");
             verify(player, never()).giveExp(10);
             verify(player, never()).performCommand("say mixed");

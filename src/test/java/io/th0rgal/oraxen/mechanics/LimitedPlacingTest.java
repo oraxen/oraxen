@@ -54,7 +54,7 @@ class LimitedPlacingTest extends MechanicTestSupport {
             LimitedPlacing limitedPlacing = new LimitedPlacing(standaloneSection("type", "sideways"));
 
             assertEquals(LimitedPlacing.LimitedPlacingType.DENY, limitedPlacing.getType());
-            logs.verify(() -> Logs.logWarning("Valid types are: ALLOW, DENY"));
+            logs.verify(() -> Logs.logWarning("The valid types are <blue>ALLOW, DENY</blue>"));
         }
     }
 

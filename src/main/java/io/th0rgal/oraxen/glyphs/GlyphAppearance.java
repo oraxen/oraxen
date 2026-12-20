@@ -57,7 +57,7 @@ public record GlyphAppearance(@NotNull Key font, @Nullable Integer shadowColor) 
         boolean reservedAnimationFont = font.namespace().equals("oraxen")
                 && font.value().startsWith("animations/");
         if (reservedShiftFont || reservedAnimationFont) {
-            Logs.logWarning("Glyph '<blue>" + glyphName + "</blue>' targets reserved font '<blue>" + font.namespace() + "</blue>:<blue>" + font.value() + "</blue>'. Using the default glyph font instead.");
+            Logs.logWarning("Glyph '<blue>" + glyphName + "</blue>' targets reserved font '<blue>" + font.namespace() + ":" + font.value() + "</blue>'. Using the default glyph font instead.");
             return null;
         }
         return font;
