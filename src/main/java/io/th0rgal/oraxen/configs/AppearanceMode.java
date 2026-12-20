@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.configs;
 
+import io.th0rgal.oraxen.utils.VersionUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
 
 import java.util.Locale;
@@ -157,13 +158,13 @@ public final class AppearanceMode {
         return isModelDataIdsEnabled();
     }
 
-    /**
-     * Returns true if both MODEL_DATA_IDS (strings/select) and MODEL_DATA_FLOAT (floats/range_dispatch)
-     * are enabled. In this case, pack generation should include both dispatch modes for maximum
-     * compatibility with external plugins that may use either approach.
-     */
+    // Older servers only put numeric model data on stacks, even when the modern pack uses string IDs.
+    static boolean shouldUseNumericDispatch() {
+        return VersionUtil.atOrAbove("1.21.4") ? isModelDataFloatEnabled() : Settings.MULTI_VERSION_PACKS.toBool();
+    }
+
     public static boolean shouldUseBothDispatchModes() {
-        return isModelDataIdsEnabled() && isModelDataFloatEnabled();
+        return isModelDataIdsEnabled() && shouldUseNumericDispatch();
     }
 
     /**

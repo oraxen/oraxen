@@ -1017,7 +1017,7 @@ public class ConfigsManager {
                 legacyModel = item.getName();
 
             ConfigurationSection appearance = OraxenYaml.getConfigurationSection(item, "appearance");
-            JsonObject definition = appearance != null && ItemLoader.supportsItemDefinitions() && AppearanceMode.isModelDataFloatEnabled()
+            JsonObject definition = appearance != null && AppearanceMode.shouldUseNumericDispatch()
                     ? OraxenMeta.parseAppearance(appearance) : null;
             return new ModelSignature(legacyModel, definition == null ? null : definition.getAsJsonObject("model"));
         }
