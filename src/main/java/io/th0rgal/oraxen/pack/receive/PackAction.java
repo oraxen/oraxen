@@ -68,7 +68,7 @@ public class PackAction {
         return MessageStyle.parse(type == MessageType.CHAT ? "<prefix>" + template : template, resolver);
     }
 
-    private static String defaultContent(String path) {
+    static String defaultContent(String path) {
         if (path.contains(".loaded.")) return "<#55ffa4><bold>The resource pack was loaded.";
         if (path.contains(".accepted.")) return "<#55ffa4><bold>The resource pack was accepted.";
         if (path.contains(".denied."))
@@ -78,7 +78,7 @@ public class PackAction {
         return null;
     }
 
-    private static String migrateDefaultContent(String content) {
+    static String migrateDefaultContent(String content) {
         content = content.replace("ResourcePack", "resource pack")
                 .replace("resource pack loaded", "The resource pack was loaded.")
                 .replace("resource pack accepted", "The resource pack was accepted.")

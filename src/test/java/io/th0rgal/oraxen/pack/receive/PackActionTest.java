@@ -7,12 +7,14 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -54,6 +56,20 @@ class PackActionTest {
         PackAction action = new PackAction(settings.getConfigurationSection(ACTIONS_PATH), TagResolver.empty());
 
         assertEquals("CHAT", String.valueOf(action.getMessageType()));
-        logs.verify(() -> Logs.logWarning(contains(ACTIONS_PATH + ".message.type")));
+        logs.verify(() -> Logs.logWarning(contains(ACTIONS_PATH + ".message</blue>.type")));
+    }
+
+
+    @Test
+    void migratesLegacyDefaultActionMessagesWithoutBundledDefaults() {
+        String loadedPath = "pack.receive.loaded.actions.message.content";
+        String deniedPath = "pack.receive.denied.actions.message.content";
+
+        assertEquals(PackAction.defaultContent(loadedPath),
+                PackAction.migrateDefaultContent("<#55ffa4><bold>ResourcePack loaded"));
+        assertEquals(PackAction.defaultContent(deniedPath),
+                PackAction.migrateDefaultContent("<red>You refused the ResourcePack, but you need it in order to see the new items. Please </red><click:run_command:'/oraxen pack send'><hover:show_text:'<green>Display more information'><green><bold>CLICK HERE</bold></hover></click> <red>or type <bold>/oraxen pack send</bold>"));
+        assertNotEquals(PackAction.defaultContent(loadedPath),
+                PackAction.migrateDefaultContent("<#55ffa4><bold>Custom pack message"));
     }
 }
