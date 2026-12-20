@@ -31,6 +31,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -152,11 +153,11 @@ public class ConfigsManager {
 
     public void validatesConfig() {
         ResourcesManager tempManager = new ResourcesManager(OraxenPlugin.get());
+        settings = loadSettings(tempManager.extractConfiguration("settings.yml"));
+        Settings.invalidateCache();
         migrateRemovedTextEffectsConfig();
         mechanics = validate(tempManager, "mechanics.yml", defaultMechanics);
         migrateLegacyBlockMechanics();
-        settings = loadSettings(tempManager.extractConfiguration("settings.yml"));
-        Settings.invalidateCache();
         font = validate(tempManager, "font.yml", defaultFont);
         hud = validate(tempManager, "hud.yml", defaultHud);
         migrateLegacySoundFile();
@@ -174,11 +175,12 @@ public class ConfigsManager {
         }
         language = validate(tempManager, languageFile, defaultLanguage);
 
+        boolean generateDefaults = settings.getBoolean(Settings.GENERATE_DEFAULT_CONFIGS.getPath());
         // check itemsFolder
         itemsFolder = new File(plugin.getDataFolder(), "items");
         if (!itemsFolder.exists()) {
             itemsFolder.mkdirs();
-            if (Settings.GENERATE_DEFAULT_CONFIGS.toBool())
+            if (generateDefaults)
                 tempManager.extractConfigsInFolder("items", "yml");
         }
 
@@ -186,7 +188,7 @@ public class ConfigsManager {
         glyphsFolder = new File(plugin.getDataFolder(), "glyphs");
         if (!glyphsFolder.exists()) {
             glyphsFolder.mkdirs();
-            if (Settings.GENERATE_DEFAULT_CONFIGS.toBool())
+            if (generateDefaults)
                 tempManager.extractConfigsInFolder("glyphs", "yml");
             else
                 tempManager.extractConfiguration("glyphs/interface.yml");
@@ -196,7 +198,7 @@ public class ConfigsManager {
         schematicsFolder = new File(plugin.getDataFolder(), "schematics");
         if (!schematicsFolder.exists()) {
             schematicsFolder.mkdirs();
-            if (Settings.GENERATE_DEFAULT_CONFIGS.toBool())
+            if (generateDefaults)
                 tempManager.extractConfigsInFolder("schematics", "schem");
         }
 
@@ -289,20 +291,28 @@ public class ConfigsManager {
     }
 
     private YamlConfiguration loadSettings(File file) {
+        YamlConfiguration config;
         try {
-            YamlConfiguration config = SettingsFiles.read(file);
-            String before = config.saveToString();
-            SettingsUpdater.migrateBeforeDefaults(config);
-            SettingsFiles.migrateIntroductionMarker(config, plugin.getDataFolder());
-            SettingsMigration.refreshBundledComments(config, defaultSettings);
-            updateDefaultKeys("settings.yml", config, defaultSettings);
-            removeObsoleteKeys(config);
-            if (config.getBoolean("general.auto-update.settings", true) && !before.equals(config.saveToString()))
-                SettingsFiles.save(config, file);
-            return config;
+            config = SettingsFiles.read(file);
         } catch (IOException exception) {
-            throw new IllegalStateException("Could not load Oraxen settings", exception);
+            throw new UncheckedIOException("Could not load Oraxen settings", exception);
         }
+
+        String before = config.saveToString();
+        SettingsUpdater.migrateBeforeDefaults(config);
+        SettingsMigration.refreshBundledComments(config, defaultSettings);
+        updateDefaultKeys("settings.yml", config, defaultSettings);
+        removeObsoleteKeys(config);
+        if (!config.getBoolean("general.auto-update.settings", true)) return config;
+
+        try {
+            SettingsFiles.migrateIntroductionMarker(config, plugin.getDataFolder());
+            if (!before.equals(config.saveToString())) SettingsFiles.save(config, file);
+        } catch (IOException exception) {
+            Logs.logError("Could not save the settings migration. Using the updated settings in memory.");
+            Logs.debug(exception);
+        }
+        return config;
     }
 
     private YamlConfiguration validate(ResourcesManager resourcesManager, String configName,

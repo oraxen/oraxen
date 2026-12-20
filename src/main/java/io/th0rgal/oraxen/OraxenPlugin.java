@@ -286,8 +286,11 @@ public class OraxenPlugin extends JavaPlugin {
     }
 
     public void reloadConfigs() {
-        configsManager = new ConfigsManager(this);
-        configsManager.validatesConfig();
+        ConfigsManager next = new ConfigsManager(this);
+        // On first enable, validation messages need the bundled language defaults.
+        if (configsManager == null) configsManager = next;
+        next.validatesConfig();
+        configsManager = next;
         resourceManager = new ResourcesManager(this);
         Settings.invalidateCache();
         if (updateChecker != null) updateChecker.start();
