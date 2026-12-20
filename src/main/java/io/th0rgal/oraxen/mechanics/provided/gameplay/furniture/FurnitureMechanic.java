@@ -170,8 +170,8 @@ public class FurnitureMechanic extends Mechanic {
             try {
                 return RestrictedRotation.valueOf(string);
             } catch (IllegalArgumentException e) {
-                Logs.logError("Invalid restricted rotation: " + string);
-                Logs.logError("Allowed ones are: " + Arrays.toString(RestrictedRotation.values()));
+                Logs.logError("The restricted rotation <blue>" + string + "</blue> is invalid.");
+                Logs.logError("The allowed values are <blue>" + Arrays.toString(RestrictedRotation.values()) + "</blue>");
                 Logs.logWarning("Setting to STRICT");
                 return STRICT;
             }
@@ -201,7 +201,7 @@ public class FurnitureMechanic extends Mechanic {
             try {
                 return FurnitureType.valueOf(type);
             } catch (IllegalArgumentException e) {
-                Logs.logError("Invalid furniture type: " + type + ", set in mechanics.yml.");
+                Logs.logError("The furniture type <blue>" + type + "</blue> in mechanics.yml is invalid.");
                 Logs.logWarning("Using default DISPLAY_ENTITY", true);
                 return DISPLAY_ENTITY;
             }
@@ -225,15 +225,15 @@ public class FurnitureMechanic extends Mechanic {
             String defaultEntityType = Objects.requireNonNullElse(FurnitureFactory.defaultFurnitureType, FurnitureType.DISPLAY_ENTITY).name();
             furnitureType = FurnitureType.valueOf(section.getString("type", defaultEntityType));
         } catch (IllegalArgumentException e) {
-            Logs.logError("Use of illegal EntityType in furniture: <gold>" + getItemID());
-            Logs.logWarning("Allowed ones are: <gold>" + Arrays.stream(FurnitureType.values()).map(Enum::name).toList());
-            Logs.logWarning("Setting type to ITEM_FRAME for furniture: <gold>" + getItemID());
+            Logs.logError("The EntityType for the furniture item <blue>" + getItemID() + "</blue> is illegal.");
+            Logs.logWarning("The allowed values are <gold>" + Arrays.stream(FurnitureType.values()).map(Enum::name).toList());
+            Logs.logWarning("The type for the furniture item <blue>" + getItemID() + "</blue> was set to ITEM_FRAME.");
             furnitureType = FurnitureType.ITEM_FRAME;
         }
 
         if (furnitureType == FurnitureType.ITEM_FRAME || furnitureType == FurnitureType.GLOW_ITEM_FRAME) {
             if (section.contains("rotation"))
-                Logs.logWarning("Ignoring rotation for furniture <gold>" + getItemID() + "</gold>: item frames do not support model rotation.");
+                Logs.logWarning("Ignoring rotation for the furniture item <blue>" + getItemID() + "</blue> because item frames do not support model rotation.");
             modelRotation = null;
         } else {
             Vector degrees = VectorUtils.readConfigVector(section, "rotation", false);
@@ -302,9 +302,9 @@ public class FurnitureMechanic extends Mechanic {
                 ((FurnitureFactory) getFactory()).registerEvolution();
                 // Deprecation warning for legacy pattern
                 if (evolvingFurniture.getNextStage() != null) {
-                    Logs.logWarning("Furniture '" + getItemID() + "' uses legacy 'next_stage' evolution.");
+                    Logs.logWarning("Furniture '<blue>" + getItemID() + "</blue>' uses legacy 'next_stage' evolution.");
                     Logs.logWarning("Consider migrating to inline 'stages' for better performance (no entity recreation).");
-                    Logs.logWarning("See: https://docs.oraxen.com/mechanics/furniture/evolution#inline-stages", true);
+                    Logs.logWarning("See https://docs.oraxen.com/mechanics/furniture/evolution#inline-stages.", true);
                 }
             }
         }
@@ -352,7 +352,7 @@ public class FurnitureMechanic extends Mechanic {
         ConfigurationSection placements = section.getConfigurationSection("placements");
         if (placements == null) return Map.of();
         if (!VersionUtil.atOrAbove("1.21.2")) {
-            Logs.logWarning("Ignoring placements for furniture <gold>" + getItemID() + "</gold>: item_model requires Minecraft 1.21.2 or newer.");
+            Logs.logWarning("Ignoring placements for the furniture item <blue>" + getItemID() + "</blue> because item_model requires Minecraft 1.21.2 or newer.");
             return Map.of();
         }
 
@@ -360,14 +360,14 @@ public class FurnitureMechanic extends Mechanic {
         for (String key : placements.getKeys(false)) {
             PlacementSurface surface = PlacementSurface.fromConfig(key);
             if (surface == null) {
-                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: use floor, wall or roof.");
+                Logs.logWarning("The placement <blue>" + key + "</blue> for the furniture item <blue>" + getItemID() + "</blue> was ignored. Use floor, wall, or roof.");
                 continue;
             }
             ConfigurationSection placement = placements.getConfigurationSection(key);
             String itemModel = placement != null ? placement.getString("item_model") : null;
             NamespacedKey modelKey = itemModel != null ? NamespacedKey.fromString(itemModel) : null;
             if (modelKey == null) {
-                Logs.logWarning("Ignoring placement <gold>" + key + "</gold> for furniture <gold>" + getItemID() + "</gold>: invalid item_model <gold>" + itemModel + "</gold>.");
+                Logs.logWarning("The placement <blue>" + key + "</blue> for the furniture item <blue>" + getItemID() + "</blue> was ignored because the item model <blue>" + itemModel + "</blue> is invalid.");
                 continue;
             }
             models.put(surface, modelKey);
@@ -415,8 +415,7 @@ public class FurnitureMechanic extends Mechanic {
                     }
                 }
             }
-            Logs.logError("Invalid barrier entry '" + barrierObject + "' for furniture: " + getItemID()
-                    + ". Expected '<x>,<y>,<z>' with integer coordinates.");
+            Logs.logError("The barrier entry <blue>" + barrierObject + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z>' with integer coordinates.");
         }
         return List.copyOf(parsedBarriers);
     }
@@ -439,14 +438,13 @@ public class FurnitureMechanic extends Mechanic {
                                      String singular, String plural, Function<Object, T> parser, String expected) {
         if (!section.contains(key)) return List.of();
         if (!VersionUtil.atOrAbove(minVersion)) {
-            Logs.logWarning(Character.toUpperCase(plural.charAt(0)) + plural.substring(1) + " for furniture '"
-                    + getItemID() + "' require Minecraft " + minVersion + " or newer.");
+            Logs.logWarning("The <blue>" + plural + "</blue> for the furniture item <blue>" + getItemID() + "</blue> require Minecraft <blue>" + minVersion + "</blue> or newer.");
             return List.of();
         }
 
         List<?> entries = section.getList(key);
         if (entries == null) {
-            Logs.logError("Expected a list of " + plural + " for furniture '" + getItemID() + "'.");
+            Logs.logError("The furniture item <blue>" + getItemID() + "</blue> must define a list of <blue>" + plural + "</blue>.");
             return List.of();
         }
 
@@ -454,8 +452,7 @@ public class FurnitureMechanic extends Mechanic {
         for (Object entry : entries) {
             T value = parser.apply(entry);
             if (value != null) parsed.add(value);
-            else Logs.logError("Invalid " + singular + " '" + entry + "' for furniture '" + getItemID()
-                    + "'. Expected " + expected);
+            else Logs.logError("The <blue>" + singular + "</blue> <blue>" + entry + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected <blue>" + expected + "</blue>.");
         }
         return List.copyOf(parsed);
     }
@@ -487,19 +484,19 @@ public class FurnitureMechanic extends Mechanic {
     @Nullable
     private FurnitureSeat parseSeat(Object seatObject) {
         if (!(seatObject instanceof String string)) {
-            Logs.logError("Invalid seat entry for furniture: " + getItemID() + ". Expected '<x>,<y>,<z>' or '<x>,<y>,<z> <yaw>'.");
+            Logs.logError("The seat entry for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z>' or '<x>,<y>,<z> <yaw>'.");
             return null;
         }
 
         String[] parts = string.trim().replaceAll("\\s*,\\s*", ",").split("\\s+");
         if (parts.length < 1 || parts.length > 2) {
-            Logs.logError("Invalid seat entry '" + string + "' for furniture: " + getItemID() + ". Expected '<x>,<y>,<z>' or '<x>,<y>,<z> <yaw>'.");
+            Logs.logError("The seat entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z>' or '<x>,<y>,<z> <yaw>'.");
             return null;
         }
 
         String[] offsetParts = parts[0].split(",");
         if (offsetParts.length != 3) {
-            Logs.logError("Invalid seat entry '" + string + "' for furniture: " + getItemID() + ". Expected '<x>,<y>,<z>' or '<x>,<y>,<z> <yaw>'.");
+            Logs.logError("The seat entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z>' or '<x>,<y>,<z> <yaw>'.");
             return null;
         }
 
@@ -510,7 +507,7 @@ public class FurnitureMechanic extends Mechanic {
             Float yaw = parts.length == 2 ? Float.parseFloat(parts[1]) : null;
             return new FurnitureSeat(offsetX, offsetY, offsetZ, yaw);
         } catch (NumberFormatException exception) {
-            Logs.logError("Invalid seat entry '" + string + "' for furniture: " + getItemID() + ". Seat offsets and yaw must be numbers.");
+            Logs.logError("The seat entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Seat offsets and yaw must be numbers.");
             return null;
         }
     }
@@ -518,20 +515,20 @@ public class FurnitureMechanic extends Mechanic {
     @Nullable
     private FurnitureLight parseFurnitureLight(Object lightObject) {
         if (!(lightObject instanceof String string)) {
-            Logs.logError("Invalid light entry for furniture: " + getItemID() + ". Expected '<x>,<y>,<z> <level>'.");
+            Logs.logError("The light entry for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z> <level>'.");
             return null;
         }
 
         // Collapse whitespace around commas first so the outer space-split still produces 2 parts.
         String[] parts = string.trim().replaceAll("\\s*,\\s*", ",").split("\\s+");
         if (parts.length != 2) {
-            Logs.logError("Invalid light entry '" + string + "' for furniture: " + getItemID() + ". Expected '<x>,<y>,<z> <level>'.");
+            Logs.logError("The light entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z> <level>'.");
             return null;
         }
 
         String[] offsetParts = parts[0].split(",");
         if (offsetParts.length != 3) {
-            Logs.logError("Invalid light entry '" + string + "' for furniture: " + getItemID() + ". Expected '<x>,<y>,<z> <level>'.");
+            Logs.logError("The light entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z> <level>'.");
             return null;
         }
 
@@ -542,7 +539,7 @@ public class FurnitureMechanic extends Mechanic {
             int lightLevel = Math.min(15, Math.max(0, Integer.parseInt(parts[1])));
             return new FurnitureLight(new BlockLocation(offsetX, offsetY, offsetZ), lightLevel);
         } catch (NumberFormatException exception) {
-            Logs.logError("Invalid light entry '" + string + "' for furniture: " + getItemID() + ". Light offsets and level must be integers.");
+            Logs.logError("The light entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Light offsets and level must be integers.");
             return null;
         }
     }
@@ -550,21 +547,21 @@ public class FurnitureMechanic extends Mechanic {
     @Nullable
     private FurnitureHitbox parseHitbox(Object hitboxObject) {
         if (!(hitboxObject instanceof String string)) {
-            Logs.logError("Invalid hitbox entry for furniture: " + getItemID() + ". Expected '<x>,<y>,<z> <width>,<height>'.");
+            Logs.logError("The hitbox entry for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z> <width>,<height>'.");
             return null;
         }
 
         // Collapse whitespace around commas first so the outer space-split still produces 2 parts.
         String[] parts = string.trim().replaceAll("\\s*,\\s*", ",").split("\\s+");
         if (parts.length != 2) {
-            Logs.logError("Invalid hitbox entry '" + string + "' for furniture: " + getItemID() + ". Expected '<x>,<y>,<z> <width>,<height>'.");
+            Logs.logError("The hitbox entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z> <width>,<height>'.");
             return null;
         }
 
         String[] offsetParts = parts[0].split(",");
         String[] sizeParts = parts[1].split(",");
         if (offsetParts.length != 3 || sizeParts.length != 2) {
-            Logs.logError("Invalid hitbox entry '" + string + "' for furniture: " + getItemID() + ". Expected '<x>,<y>,<z> <width>,<height>'.");
+            Logs.logError("The hitbox entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Expected '<x>,<y>,<z> <width>,<height>'.");
             return null;
         }
 
@@ -575,12 +572,12 @@ public class FurnitureMechanic extends Mechanic {
             float width = Float.parseFloat(sizeParts[0]);
             float height = Float.parseFloat(sizeParts[1]);
             if (width <= 0 || height <= 0) {
-                Logs.logError("Invalid hitbox entry '" + string + "' for furniture: " + getItemID() + ". Width and height must be positive.");
+                Logs.logError("The hitbox entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Width and height must be positive.");
                 return null;
             }
             return new FurnitureHitbox(offsetX, offsetY, offsetZ, width, height);
         } catch (NumberFormatException exception) {
-            Logs.logError("Invalid hitbox entry '" + string + "' for furniture: " + getItemID() + ". Hitbox values must be numbers.");
+            Logs.logError("The hitbox entry <blue>" + string + "</blue> for the furniture item <blue>" + getItemID() + "</blue> is invalid. Hitbox values must be numbers.");
             return null;
         }
     }
@@ -1458,8 +1455,8 @@ public class FurnitureMechanic extends Mechanic {
             String warningKey = itemId + "/" + modelKey;
             if (!loggedLegacyWarnings.contains(warningKey)) {
                 loggedLegacyWarnings.add(warningKey);
-                Logs.logWarning("Inline stages for '" + itemId + "' require MC 1.21.2+ for model swapping.");
-                Logs.logWarning("On older versions, create legacy items (e.g., '" + itemId + "_" + modelKey + "') or upgrade.", true);
+                Logs.logWarning("Inline stages for '<blue>" + itemId + "</blue>' require MC 1.21.2+ for model swapping.");
+                Logs.logWarning("On older versions, create legacy items (e.g., '<blue>" + itemId + "</blue>_<blue>" + modelKey + "</blue>') or upgrade.", true);
             }
         }
     }

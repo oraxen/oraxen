@@ -50,8 +50,7 @@ public final class PackDispatchFilter {
 
         boolean canSend = canSendPack(protocolVersion, fallbackVersion, limits);
         if (!canSend && Settings.DEBUG.toBool()) {
-            Logs.logInfo("Skipping resource pack for " + player.getName()
-                    + " (client: " + describe(protocolVersion, fallbackVersion) + ") due to pack.dispatch.exclude");
+            Logs.logInfo("Skipping the resource pack for <blue>" + player.getName() + "</blue> because the client version <blue>" + describe(protocolVersion, fallbackVersion) + "</blue> is excluded by pack.dispatch.exclude.");
         }
         return canSend;
     }
@@ -142,7 +141,7 @@ public final class PackDispatchFilter {
 
     private static void logInvalidRule(String rule, boolean logWarnings) {
         if (!logWarnings) return;
-        Logs.logWarning("Ignoring invalid pack.dispatch.exclude rule '" + rule + "'. Use '< 1.12', '= 1.21.11' or '> 1.21.11'.");
+        Logs.logWarning("Ignoring invalid pack.dispatch.exclude rule '<blue>" + rule + "</blue>'. Use '< 1.12', '= 1.21.11' or '> 1.21.11'.");
     }
 
     @Nullable

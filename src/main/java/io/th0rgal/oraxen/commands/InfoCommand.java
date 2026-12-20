@@ -108,7 +108,7 @@ public class InfoCommand {
 
     private void sendNotFound(CommandSender sender, InfoType type, String argument) {
         AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
-                "No " + type.commandName() + " found with " + type.lookupName() + " <argument>.",
+                "No " + type.commandName() + " with the " + type.lookupName() + " <argument> was found.",
                 MessageStyle.value("argument", argument)));
     }
 

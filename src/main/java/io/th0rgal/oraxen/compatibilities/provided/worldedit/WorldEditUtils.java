@@ -81,7 +81,7 @@ public class WorldEditUtils {
              ClipboardReader reader = clipboardFormat.getReader(inputStream)) {
             return toRegion(reader.read());
         } catch (IOException e) {
-            Logs.logWarning("Could not read the schematic " + schematic.getName());
+            Logs.logWarning("Could not read the schematic <blue>" + schematic.getName() + "</blue>");
             Logs.debug(e);
             return null;
         }

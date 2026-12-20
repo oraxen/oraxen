@@ -51,7 +51,7 @@ final class TextureScrambler {
     static void applyIfEnabled(List<VirtualFile> files, SemanticServerVersion target) {
         if (!Boolean.TRUE.equals(Settings.PACK_TEXTURE_SCRAMBLING.getValue())) return;
         int count = scramble(files, target);
-        if (count > 0) Logs.logInfo("Scrambled " + count + " resource pack textures");
+        if (count > 0) Logs.logInfo("Scrambled <blue>" + count + "</blue> resource pack textures");
     }
 
     static int scramble(List<VirtualFile> files, SemanticServerVersion target) {

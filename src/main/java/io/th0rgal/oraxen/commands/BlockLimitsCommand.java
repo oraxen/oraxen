@@ -38,7 +38,7 @@ public class BlockLimitsCommand {
                     List<Usage> usages = usages();
                     if (!type.isEmpty() && usages.stream().noneMatch(usage -> usage.type().equals(type))) {
                         AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
-                                "Unknown block type. Choose from <types>.",
+                                "The block type is unknown. Choose from <types>.",
                                 MessageStyle.value("types", String.join(", ", usages.stream().map(Usage::type).toList()))));
                         return;
                     }

@@ -31,7 +31,7 @@ final class UnprotectedPackWriter {
         try {
             write(Path.of(location.toString()), output, packFolder);
         } catch (IOException | RuntimeException exception) {
-            Logs.logWarning("Failed to write unprotected resource pack: " + exception.getMessage());
+            Logs.logWarning("Failed to write unprotected resource pack because <blue>" + exception.getMessage() + "</blue>");
         }
     }
 

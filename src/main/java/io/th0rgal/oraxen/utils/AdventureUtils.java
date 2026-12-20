@@ -179,7 +179,7 @@ public class AdventureUtils {
         try {
             return Sound.sound(Key.key(sound.trim().toLowerCase(Locale.ROOT)), source, volume, pitch);
         } catch (InvalidKeyException e) {
-            Logs.logWarning("Invalid sound key: " + sound);
+            Logs.logWarning("The sound key <blue>" + sound + "</blue> is invalid.");
             return null;
         }
     }

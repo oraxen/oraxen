@@ -190,14 +190,14 @@ public class KnockbackStrikeMechanic extends Mechanic {
         try {
             return ParticleWrapper.resolve(particleName);
         } catch (IllegalArgumentException e) {
-            Logs.logWarning("Invalid particle type: " + particleName + ", using CRIT as fallback");
+            Logs.logWarning("The particle type <blue>" + particleName + "</blue> is invalid. Using CRIT as the fallback.");
             return Particle.CRIT;
         } catch (IncompatibleClassChangeError e) {
             // Handle version compatibility issues with particle resolution
-            Logs.logWarning("Particle compatibility issue with " + particleName + ", using CRIT as fallback");
+            Logs.logWarning("Particle compatibility issue with <blue>" + particleName + "</blue>, using CRIT as fallback");
             return Particle.CRIT;
         } catch (Exception e) {
-            Logs.logError("Unexpected error parsing particle " + particleName + ": " + e.getMessage());
+            Logs.logError("Unexpected error parsing particle <blue>" + particleName + "</blue> because <blue>" + e.getMessage() + "</blue>");
             Logs.debug(e);
             return Particle.CRIT;
         }
@@ -212,9 +212,9 @@ public class KnockbackStrikeMechanic extends Mechanic {
 
         Sound fallback = getSafeFallbackSound();
         if (fallback != null) {
-            Logs.logWarning("Invalid sound type: " + soundName + ", using fallback sound");
+            Logs.logWarning("The sound type <blue>" + soundName + "</blue> is invalid. Using the fallback sound.");
         } else {
-            Logs.logWarning("Invalid sound type: " + soundName + ", disabling KnockbackStrike sound");
+            Logs.logWarning("The sound type <blue>" + soundName + "</blue> is invalid. Disabling the KnockbackStrike sound.");
         }
         return fallback;
     }

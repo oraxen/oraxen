@@ -33,12 +33,12 @@ final class GlyphTemplates {
         visited.add(name);
         while (template != null) {
             if (!visited.add(template)) {
-                Logs.logWarning("Circular template reference at '" + template + "' for glyph '" + name + "'.");
+                Logs.logWarning("Circular template reference at '<blue>" + template + "</blue>' for glyph '<blue>" + name + "</blue>'.");
                 return;
             }
             ConfigurationSection parent = definitions.get(template);
             if (parent == null) {
-                Logs.logWarning("Unknown template '" + template + "' for glyph '" + name + "'.");
+                Logs.logWarning("Unknown template '<blue>" + template + "</blue>' for glyph '<blue>" + name + "</blue>'.");
                 return;
             }
             for (String property : properties) {

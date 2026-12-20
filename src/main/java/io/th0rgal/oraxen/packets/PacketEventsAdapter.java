@@ -49,7 +49,7 @@ public class PacketEventsAdapter implements PacketAdapter {
     @Override
     public void registerInventoryListener() {
         if(inventoryPacketListener!= null) {
-            Logs.logError("[PacketEventsAdapter]: Inventory Listener is already registered!");
+            Logs.logError("The PacketEvents inventory listener is already registered.");
             return;
         }
         inventoryPacketListener = register(new InventoryPacketListener(), PacketListenerPriority.NORMAL);
@@ -65,7 +65,7 @@ public class PacketEventsAdapter implements PacketAdapter {
     @Override
     public void registerTitleListener() {
         if(titlePacketListener != null) {
-            Logs.logError("[PacketEventsAdapter]: Title Listener is already registered!");
+            Logs.logError("The PacketEvents title listener is already registered.");
             return;
         }
         titlePacketListener = register(new TitlePacketListener(), PacketListenerPriority.NORMAL);

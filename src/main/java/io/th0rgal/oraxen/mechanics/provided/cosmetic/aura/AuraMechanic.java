@@ -31,15 +31,14 @@ public class AuraMechanic extends Mechanic {
         String type = section.getString("type");
         particle = particleName == null || particleName.isBlank() ? null : ParticleWrapper.resolve(particleName);
         if (particle == null) {
-            Logs.logError("Aura mechanic of item " + getItemID() + " has no particle set, the aura is disabled");
+            Logs.logError("Aura mechanic of item <blue>" + getItemID() + "</blue> has no particle set, the aura is disabled");
             aura = null;
         } else switch (type == null ? "" : type) {
             case "simple" -> aura = new SimpleAura(this);
             case "ring" -> aura = new RingAura(this);
             case "helix" -> aura = new HelixAura(this);
             default -> {
-                Logs.logError("Aura mechanic of item " + getItemID() + " has unknown type '" + type
-                        + "', expected simple, ring or helix. The aura is disabled");
+                Logs.logError("Aura mechanic of item <blue>" + getItemID() + "</blue> has unknown type '<blue>" + type + "</blue>', expected simple, ring or helix. The aura is disabled");
                 aura = null;
             }
         }

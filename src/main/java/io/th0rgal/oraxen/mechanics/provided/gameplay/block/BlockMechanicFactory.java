@@ -73,9 +73,8 @@ public class BlockMechanicFactory extends MechanicFactory {
 
         BlockType type = BlockType.fromConfig(itemMechanicConfiguration.getString("type"));
         if (type == null) {
-            Logs.logError("The block mechanic of " + itemId(itemMechanicConfiguration)
-                    + " requires a valid type.");
-            Logs.logWarning("Valid block types are: FULL, STAIR, SLAB, DOOR, TRAPDOOR, GRATE, BULB, STRING, CHORUS");
+            Logs.logError("The block mechanic of <blue>" + itemId(itemMechanicConfiguration) + "</blue> requires a valid type.");
+            Logs.logWarning("The valid block types are FULL, STAIR, SLAB, DOOR, TRAPDOOR, GRATE, BULB, STRING, CHORUS");
             return null;
         }
 
@@ -89,7 +88,7 @@ public class BlockMechanicFactory extends MechanicFactory {
         // Delegate factories keep their own registries for legacy subsystem lookups;
         // the unified block factory also registers the same mechanic for block API lookups.
         if (mechanic != null) addToImplemented(mechanic);
-        else Logs.logWarning("Failed to parse block mechanic for " + itemId(itemMechanicConfiguration));
+        else Logs.logWarning("Failed to parse block mechanic for <blue>" + itemId(itemMechanicConfiguration) + "</blue>");
         return mechanic;
     }
 
@@ -132,10 +131,8 @@ public class BlockMechanicFactory extends MechanicFactory {
      */
     public static void logDuplicateVariation(@Nullable Mechanic previous, Mechanic mechanic, int variation) {
         if (previous == null || previous.getItemID().equals(mechanic.getItemID())) return;
-        Logs.logError("The custom_variation " + variation + " of " + mechanic.getItemID()
-                + " is already used by " + previous.getItemID() + "!");
-        Logs.logWarning("Placed " + previous.getItemID() + " blocks will turn into " + mechanic.getItemID()
-                + ". Give each block a unique custom_variation.");
+        Logs.logError("The custom_variation <blue>" + variation + "</blue> of <blue>" + mechanic.getItemID() + "</blue> is already used by <blue>" + previous.getItemID() + "</blue>.");
+        Logs.logWarning("Placed <blue>" + previous.getItemID() + "</blue> blocks will turn into <blue>" + mechanic.getItemID() + "</blue>. Give each block a unique custom_variation.");
     }
 
     private String itemId(ConfigurationSection section) {

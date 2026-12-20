@@ -56,8 +56,7 @@ public class FoodMechanic extends Mechanic {
         String type = section.getName().toLowerCase(Locale.ROOT);
         PotionEffectType effectType = PotionUtils.getEffectType(type);
         if (effectType == null) {
-            Logs.logError("Invalid potion effect: " + section.getName() + ", in "
-                    + StringUtils.substringBefore(section.getCurrentPath(), ".") + "!");
+            Logs.logError("The potion effect <blue>" + section.getName() + "</blue> in <blue>" + StringUtils.substringBefore(section.getCurrentPath(), ".") + "</blue> is invalid.");
             return;
         }
 

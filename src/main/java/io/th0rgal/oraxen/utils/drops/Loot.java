@@ -84,7 +84,7 @@ public class Loot {
             itemStack = resolveConfiguredItem();
             if (itemStack == null) itemStack = resolveSourceItem();
             if (itemStack == null)
-                Logs.logWarning("Failed to resolve loot item for source " + sourceID + " with config " + config);
+                Logs.logWarning("Failed to resolve loot item for source <blue>" + sourceID + "</blue> with config <blue>" + config + "</blue>");
         }
 
         return itemStack != null ? ItemUpdater.updateItem(itemStack) : null;
@@ -136,14 +136,14 @@ public class Loot {
         Material material = getMaterial(itemId);
         if (builder != null) {
             if (!itemId.contains(":") && material != null) {
-                Logs.logWarning("Loot item '" + itemId + "' for source " + sourceID + " matches both an Oraxen item and a vanilla material; using the Oraxen item. Prefix with 'minecraft:' to use the vanilla material.");
+                Logs.logWarning("Loot item '<blue>" + itemId + "</blue>' for source <blue>" + sourceID + "</blue> matches both an Oraxen item and a vanilla material; using the Oraxen item. Prefix with 'minecraft:' to use the vanilla material.");
             }
             return builder.build();
         }
 
         if (material != null) return new ItemStack(material);
 
-        Logs.logWarning("Failed to resolve loot item '" + itemId + "' for source " + sourceID + " (tried as " + getAttemptedLookupTypes(itemId) + ")");
+        Logs.logWarning("Failed to resolve loot item '<blue>" + itemId + "</blue>' for source <blue>" + sourceID + "</blue> (tried as <blue>" + getAttemptedLookupTypes(itemId) + "</blue>)");
         return null;
     }
 

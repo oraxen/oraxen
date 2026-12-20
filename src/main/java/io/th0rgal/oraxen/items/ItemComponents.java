@@ -54,7 +54,7 @@ public final class ItemComponents {
     private void applyItemName(final ItemBuilder item, final ConfigurationSection configSection, final String key) {
         final String name = configSection.getString(key);
         if (name == null) {
-            Logs.logWarning("Invalid non-text \"" + key + "\" value for item \"" + this.section.getName() + "\"; skipping it.");
+            Logs.logWarning("Invalid non-text \"<blue>" + key + "</blue>\" value for item \"<blue>" + this.section.getName() + "</blue>\"; skipping it.");
             return;
         }
         if (key.equals("name") && VersionUtil.atOrAbove("1.20.5"))
@@ -82,7 +82,7 @@ public final class ItemComponents {
                             && size.intValue() >= 1 && size.intValue() <= 99)
                         item.setMaxStackSize(size.intValue());
                     else
-                        Logs.logWarning("Invalid max_stack_size for item '" + section.getName() + "'. Expected an integer from 1 to 99.");
+                        Logs.logWarning("Invalid max_stack_size for item '<blue>" + section.getName() + "</blue>'. Expected an integer from 1 to 99.");
                 }
                 case "use_remainder" -> {
                     Map<String, Object> map = componentMap(value);
@@ -90,7 +90,7 @@ public final class ItemComponents {
                         try {
                             item.deferUseRemainder(ItemReference.parse(map));
                         } catch (IllegalArgumentException exception) {
-                            Logs.logWarning("Invalid use_remainder for item '" + section.getName() + "': " + exception.getMessage());
+                            Logs.logWarning("The use_remainder for the item <blue>" + section.getName() + "</blue> is invalid because <blue>" + exception.getMessage() + "</blue>.");
                         }
                     }
                     else
@@ -407,7 +407,7 @@ public final class ItemComponents {
                     jukeboxPlayable.setShowInTooltip(jukeboxSection.getBoolean("show_in_tooltip"));
                 } catch (final NoSuchMethodError e) {
                     Logs.logWarning(
-                            "Error setting jukebox show_in_tooltip: This method is not available in your server version");
+                            "The jukebox show_in_tooltip option cannot be set because this method is not available in your server version");
                     Logs.debug(e);
                 }
 
@@ -415,13 +415,13 @@ public final class ItemComponents {
                     jukeboxPlayable.setSongKey(NamespacedKey.fromString(jukeboxSection.getString("song_key", "")));
                 } catch (final NoSuchMethodError e) {
                     Logs.logWarning(
-                            "Error setting jukebox song_key: This method is not available in your server version");
+                            "The jukebox song_key option cannot be set because this method is not available in your server version");
                     Logs.debug(e);
                 }
 
                 item.setJukeboxPlayable(jukeboxPlayable);
             } catch (final Exception e) {
-                Logs.logWarning("Failed to create JukeboxPlayableComponent for item: " + section.getName());
+                Logs.logWarning("Failed to create the JukeboxPlayableComponent for the item <blue>" + section.getName() + "</blue>.");
                 Logs.debug(e);
             }
         }
@@ -432,7 +432,7 @@ public final class ItemComponents {
     private void parseFoodComponent(final ItemBuilder item, final ConfigurationSection foodSection) {
         final FoodComponent foodComponent = new ItemStack(item.getType()).getItemMeta().getFood();
         if (!(foodSection.get("nutrition") instanceof Number))
-            Logs.logWarning("Food component of item \"" + section.getName() + "\" has no valid nutrition value, using 0.");
+            Logs.logWarning("Food component of item \"<blue>" + section.getName() + "</blue>\" has no valid nutrition value, using 0.");
         foodComponent.setNutrition(Math.max(foodSection.getInt("nutrition"), 0));
         foodComponent.setSaturation(Math.max((float) foodSection.getDouble("saturation", 0.0), 0f));
         foodComponent.setCanAlwaysEat(foodSection.getBoolean("can_always_eat", false));
@@ -459,7 +459,7 @@ public final class ItemComponents {
                     if (material.isBlock())
                         materials.add(material);
                 } catch (final Exception e) {
-                    Logs.logWarning("Error parsing rule-entry in " + section.getName());
+                    Logs.logWarning("Error parsing rule-entry in <blue>" + section.getName() + "</blue>");
                     Logs.logWarning("Malformed \"material\"-section");
                     Logs.debug(e);
                 }
@@ -476,7 +476,7 @@ public final class ItemComponents {
                             materials.add(material);
                     }
                 } catch (final Exception e) {
-                    Logs.logWarning("Error parsing rule-entry in " + section.getName());
+                    Logs.logWarning("Error parsing rule-entry in <blue>" + section.getName() + "</blue>");
                     Logs.logWarning("Malformed \"materials\"-section");
                     Logs.debug(e);
                 }
@@ -488,7 +488,7 @@ public final class ItemComponents {
                     if (tagKey != null)
                         tags.add(Bukkit.getTag(Tag.REGISTRY_BLOCKS, tagKey, Material.class));
                 } catch (final Exception e) {
-                    Logs.logWarning("Error parsing rule-entry in " + section.getName());
+                    Logs.logWarning("Error parsing rule-entry in <blue>" + section.getName() + "</blue>");
                     Logs.logWarning("Malformed \"tag\"-section");
                     Logs.debug(e);
                 }
@@ -502,7 +502,7 @@ public final class ItemComponents {
                             tags.add(Bukkit.getTag(Tag.REGISTRY_BLOCKS, tagKey, Material.class));
                     }
                 } catch (final Exception e) {
-                    Logs.logWarning("Error parsing rule-entry in " + section.getName());
+                    Logs.logWarning("Error parsing rule-entry in <blue>" + section.getName() + "</blue>");
                     Logs.logWarning("Malformed \"tags\"-section");
                     Logs.debug(e);
                 }

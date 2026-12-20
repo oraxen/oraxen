@@ -32,7 +32,7 @@ public class RecipesView {
         if (result != null) {
             gui.setItem(1, 5, new GuiItem(result));
         } else {
-            Logs.logWarning("Recipe " + currentRecipe.getName() + " has no result and cannot be displayed in the recipe viewer.");
+            Logs.logWarning("Recipe <blue>" + currentRecipe.getName() + "</blue> has no result and cannot be displayed in the recipe viewer.");
         }
 
         for (int i = 0; i < currentRecipe.getIngredients().size(); i++) {

@@ -55,7 +55,7 @@ public final class CustomPaintingRegistry {
     private static void reloadNow(Collection<CustomPainting> paintings) {
         if (!supportsCustomPaintings()) {
             if (!paintings.isEmpty()) {
-                Logs.logWarning("Custom paintings require Paper 1.21.2 or newer. Skipping " + paintings.size() + " custom painting(s).");
+                Logs.logWarning("Custom paintings require Paper 1.21.2 or newer. Skipping <blue>" + paintings.size() + "</blue> custom painting(s).");
             }
             return;
         }
@@ -65,7 +65,7 @@ public final class CustomPaintingRegistry {
             Ref ref = Ref.get();
             Object registry = ref.paintingRegistry();
             if (!ref.mappedRegistryClass().isInstance(registry)) {
-                Logs.logWarning("Could not hot reload custom paintings: painting registry is not mutable.");
+                Logs.logWarning("The custom painting registry is not mutable, so custom paintings could not be hot reloaded.");
                 return;
             }
 
@@ -114,14 +114,12 @@ public final class CustomPaintingRegistry {
             );
 
             if (injected > 0 || updated > 0 || removed > 0 || tagChanges > 0) {
-                Logs.logInfo("Hot reloaded " + injected + " new custom painting(s), " + updated
-                        + " updated, " + removed + " removed, " + unchanged + " unchanged, "
-                        + tagChanges + " random-placement change(s).");
+                Logs.logInfo("Hot reload added <blue>" + injected + "</blue> new custom painting(s), updated <blue>" + updated + "</blue>, removed <blue>" + removed + "</blue>, left <blue>" + unchanged + "</blue> unchanged, and changed random placement for <blue>" + tagChanges + "</blue>.");
             } else {
-                Logs.logInfo("Custom paintings already hot reloaded (" + unchanged + " unchanged).");
+                Logs.logInfo("All <blue>" + unchanged + "</blue> custom paintings were already up to date.");
             }
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            Logs.logWarning("Failed to hot reload custom paintings: " + exception.getMessage());
+            Logs.logWarning("Failed to hot reload custom paintings because <blue>" + exception.getMessage() + "</blue>.");
             Logs.debug(exception);
         }
     }
@@ -174,7 +172,7 @@ public final class CustomPaintingRegistry {
             rememberManagedVariantIds(managedVariantIds);
             return changedCount(before, after);
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            Logs.logWarning("Failed to update placeable custom painting tag: " + exception.getMessage());
+            Logs.logWarning("Failed to update the placeable custom painting tag because <blue>" + exception.getMessage() + "</blue>.");
             Logs.debug(exception);
             return 0;
         }

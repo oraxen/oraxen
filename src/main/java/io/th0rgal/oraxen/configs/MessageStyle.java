@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.configs;
 
 import io.th0rgal.oraxen.utils.AdventureUtils;
+import io.th0rgal.oraxen.utils.MessageCopy;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.tag.Tag;
@@ -37,6 +38,10 @@ public enum MessageStyle {
 
     // Keep these tags local to plugin feedback. Items, chat and user templates have their own resolvers.
     public static Component parse(String template, TagResolver... placeholders) {
+        return AdventureUtils.MINI_MESSAGE.deserialize(MessageCopy.enforce(template), PALETTE, TagResolver.resolver(placeholders));
+    }
+
+    public static Component parseRaw(String template, TagResolver... placeholders) {
         return AdventureUtils.MINI_MESSAGE.deserialize(template, PALETTE, TagResolver.resolver(placeholders));
     }
 

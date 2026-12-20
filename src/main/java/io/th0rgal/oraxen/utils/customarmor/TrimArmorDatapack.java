@@ -235,7 +235,7 @@ public class TrimArmorDatapack extends OraxenDatapack {
         if (itemBuilder.getItemFlags().contains(ItemFlag.HIDE_ARMOR_TRIM))
             return false;
 
-        Logs.logWarning("Item " + itemID + " does not have the HIDE_ARMOR_TRIM flag set.");
+        Logs.logWarning("Item <blue>" + itemID + "</blue> does not have the HIDE_ARMOR_TRIM flag set.");
         if (!Settings.CUSTOM_ARMOR_TRIMS_ASSIGN.toBool()) {
             Logs.logWarning("Custom Armors are recommended to have the HIDE_ARMOR_TRIM flag set.", true);
             return false;
@@ -243,7 +243,7 @@ public class TrimArmorDatapack extends OraxenDatapack {
 
         itemBuilder.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
         if (Settings.DEBUG.toBool())
-            Logs.logInfo("Assigned HIDE_ARMOR_TRIM flag to " + itemID, true);
+            Logs.logInfo("Assigned HIDE_ARMOR_TRIM flag to <blue>" + itemID + "</blue>", true);
         return true;
     }
 
@@ -255,8 +255,8 @@ public class TrimArmorDatapack extends OraxenDatapack {
         if (skippedArmorType.contains(armorPrefix))
             return false;
         if (trimPattern == null) {
-            Logs.logError("Could not get trim-pattern for " + itemID + ": oraxen:" + armorPrefix);
-            Logs.logWarning("Ensure that the DataPack is enabled `/datapack list` and restart your server");
+            Logs.logError("Could not get the trim pattern oraxen:<blue>" + armorPrefix + "</blue> for <blue>" + itemID + "</blue>.");
+            Logs.logWarning("Ensure that the datapack is enabled with `/datapack list` and restart your server.");
             skippedArmorType.add(armorPrefix);
             return false;
         }
@@ -267,8 +267,8 @@ public class TrimArmorDatapack extends OraxenDatapack {
         }
 
         itemBuilder.setTrimPattern(trimPattern.key());
-        Logs.logWarning("Item " + itemID + " does not have a trim pattern set.");
-        Logs.logInfo("Assigned trim pattern " + trimPattern.key().asString() + " to " + itemID, true);
+        Logs.logWarning("Item <blue>" + itemID + "</blue> does not have a trim pattern set.");
+        Logs.logInfo("Assigned trim pattern <blue>" + trimPattern.key().asString() + "</blue> to <blue>" + itemID + "</blue>", true);
         return true;
     }
 
@@ -284,9 +284,8 @@ public class TrimArmorDatapack extends OraxenDatapack {
     }
 
     private void warnMissingTrimPattern(String itemID, String armorPrefix, List<String> skippedArmorType) {
-        Logs.logWarning("Item " + itemID + " does not have a trim pattern set.");
-        Logs.logWarning("Oraxen has been configured to use Trims for custom-armor due to "
-                + Settings.CUSTOM_ARMOR_TYPE.getPath() + " setting");
+        Logs.logWarning("Item <blue>" + itemID + "</blue> does not have a trim pattern set.");
+        Logs.logWarning("Oraxen has been configured to use Trims for custom-armor due to <blue>" + Settings.CUSTOM_ARMOR_TYPE.getPath() + "</blue> setting");
         Logs.logWarning("Custom Armor will not work unless a trim pattern is set.", true);
         skippedArmorType.add(armorPrefix);
     }

@@ -9,7 +9,7 @@ public class SchemaCommand {
         return new OraxenCommand("schema")
                 .withPermission("oraxen.command.schema")
                 .executes((sender, args) -> {
-                    Logs.logInfo("Generating Oraxen schema...");
+                    Logs.logInfo("The Oraxen schema is being generated.");
                     if (SchemaGenerator.generateAndSave()) {
                         sender.sendPlainMessage("Schema generated; Check plugins/Oraxen/oraxen-schema.json.");
                     } else {

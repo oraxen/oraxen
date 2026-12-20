@@ -88,7 +88,7 @@ public class Lobfile implements HostingProvider {
             int statusCode = response.statusCode();
             String responseString = response.body();
             if (statusCode < 200 || statusCode >= 300) {
-                Logs.logError("Lobfile returned HTTP " + statusCode + " for the resource pack upload.");
+                Logs.logError("Lobfile returned HTTP <blue>" + statusCode + "</blue> for the resource pack upload.");
                 JsonObject errorOutput = parseResponse(responseString);
                 if (errorOutput != null) logUploadError(errorOutput);
                 return false;
@@ -145,7 +145,7 @@ public class Lobfile implements HostingProvider {
             return JsonParser.parseString(responseString).getAsJsonObject();
         } catch (JsonSyntaxException | IllegalStateException e) {
             Logs.logError("The resource pack could not be uploaded to Lobfile due to a malformed response.");
-            Logs.logWarning("Response: " + responseString);
+            Logs.logWarning("The server response was <blue>" + responseString + "</blue>.");
             return null;
         }
     }
@@ -153,11 +153,11 @@ public class Lobfile implements HostingProvider {
     private void logUploadError(JsonObject jsonOutput) {
         if (jsonOutput.has("error")) {
             JsonElement error = jsonOutput.get("error");
-            Logs.logError("Lobfile error: " + (error.isJsonPrimitive() ? error.getAsString() : error));
+            Logs.logError("Lobfile reported the error <blue>" + (error.isJsonPrimitive() ? error.getAsString() : error) + "</blue>.");
         } else {
             Logs.logError("Lobfile did not return an upload URL.");
         }
-        Logs.logError("Response: " + jsonOutput);
+        Logs.logError("The server response was <blue>" + jsonOutput + "</blue>.");
     }
 
     @NotNull

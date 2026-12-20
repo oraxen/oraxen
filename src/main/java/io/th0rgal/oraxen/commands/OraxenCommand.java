@@ -416,7 +416,7 @@ public class OraxenCommand {
                 String usage = result.syntaxCommand().fullUsage();
                 String commandUsage = "/" + commandLabel + (usage.isBlank() ? "" : " " + usage);
                 AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
-                        "Wrong usage. Use <usage>.", MessageStyle.value("usage", commandUsage)));
+                        "This usage is invalid. Use <usage>.", MessageStyle.value("usage", commandUsage)));
             }
             return true;
         }

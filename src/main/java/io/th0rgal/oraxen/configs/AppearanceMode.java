@@ -144,7 +144,7 @@ public final class AppearanceMode {
         if (!isItemPropertiesEnabled() && !modelDataIds && !modelDataFloat) {
             Logs.logWarning("No appearance system is enabled in settings.yml. " +
                     "Items will not have custom models on 1.21.4+. " +
-                    "Enable at least one of: pack.generation.model-definitions, pack.generation.model-data.ids, or pack.generation.model-data.float");
+                    "Enable at least one of pack.generation.model-definitions, pack.generation.model-data.ids, or pack.generation.model-data.float.");
         }
     }
 

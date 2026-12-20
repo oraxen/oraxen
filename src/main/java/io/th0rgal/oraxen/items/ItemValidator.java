@@ -37,7 +37,7 @@ public final class ItemValidator {
             item.setOraxenMeta(oraxenMeta);
         } catch (final Exception e) {
             final String itemId = section != null ? section.getName() : "unknown";
-            Logs.logError("Error building item \"" + itemId + "\"");
+            Logs.logError("Error building item \"<blue>" + itemId + "</blue>\"");
             Logs.logError(e.getMessage());
             Logs.debug(e);
             throw new IllegalStateException("Failed to build item \"" + itemId + "\"", e);

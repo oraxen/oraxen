@@ -27,7 +27,7 @@ record SendablePack(UUID id, URI uri, byte[] sha1) {
     static SendablePack of(@Nullable UUID id, @Nullable String url, @Nullable byte[] sha1, String target) {
         String problem = findProblem(url, sha1);
         if (problem != null) {
-            Logs.logError("Cannot send resource pack to " + target + ": " + problem);
+            Logs.logError("The resource pack cannot be sent to <blue>" + target + "</blue> because <blue>" + problem + "</blue>.");
             return null;
         }
         return new SendablePack(id != null ? id : UUID.nameUUIDFromBytes(sha1), parseUri(url), sha1);

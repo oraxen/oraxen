@@ -23,7 +23,7 @@ public class SkriptCompatibility extends CompatibilityProvider<Skript> {
             loadSyntaxClasses();
             Logs.logSuccess("Skript compatibility enabled - Oraxen syntax registered");
         } catch (Exception e) {
-            Logs.logError("Failed to register Skript addon: " + e.getMessage());
+            Logs.logError("Failed to register Skript addon because <blue>" + e.getMessage() + "</blue>");
             if (OraxenPlugin.get().getConfigsManager().getSettings().getBoolean("debug", false)) {
                 Logs.debug(e);
             }

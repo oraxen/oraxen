@@ -173,9 +173,8 @@ public class OraxenMeta {
         }
 
         if (generate_model && modelName != null && !modelName.matches("^[a-z0-9-_/]+$")) {
-            Logs.logWarning("Item " + section.getParent().getName()
-                    + " is set to generate a model, but ItemID does not adhere to [a-z0-9-_]!");
-            Logs.logWarning("This will generate a malformed model!");
+            Logs.logWarning("Item <blue>" + section.getParent().getName() + "</blue> is set to generate a model, but ItemID does not adhere to [a-z0-9-_].");
+            Logs.logWarning("This will generate a malformed model.");
         }
 
     }

@@ -187,7 +187,7 @@ final class CountedCrafting {
         try {
             remainder = custom != null ? custom.build() : vanilla == null ? null : new ItemStack(vanilla);
         } catch (IllegalArgumentException exception) {
-            Logs.logWarning("Could not create craft_remainder: " + exception.getMessage());
+            Logs.logWarning("Could not create craft_remainder because <blue>" + exception.getMessage() + "</blue>");
             return null;
         }
         if (remainder != null) remainder.setAmount(remainder.getAmount() * uses);

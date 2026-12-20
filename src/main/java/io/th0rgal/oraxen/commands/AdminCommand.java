@@ -42,7 +42,7 @@ public class AdminCommand {
                     String id = (String) args.get("block");
                     if (!OraxenBlocks.isOraxenBlock(id)) {
                         AdventureUtils.sendMessage(player, MessageStyle.ERROR.prefixed(
-                                "Unknown block <id>.", MessageStyle.value("id", id)));
+                                "The block <id> is unknown.", MessageStyle.value("id", id)));
                     } else {
                         Location loc = (Location) args.getOptional("location").orElse(player.getLocation());
                         String type = (String) args.get("type");
@@ -76,7 +76,7 @@ public class AdminCommand {
                     String id = (String) args.getOrDefault("furniture", "");
                     if (!isValidFurnitureTarget(type, id))
                         AdventureUtils.sendMessage(player, MessageStyle.ERROR.prefixed(
-                                "Unknown furniture <id>.", MessageStyle.value("id", id)));
+                                "The furniture <id> is unknown.", MessageStyle.value("id", id)));
                     else {
                         Location loc = (Location) args.getOptional("location").orElse(player.getLocation());
                         int radius = clampRadius(player, (int) args.getOptional("radius").orElse(0));
@@ -140,7 +140,7 @@ public class AdminCommand {
     private int clampRadius(org.bukkit.entity.Player player, int radius) {
         if (radius > MAX_RADIUS) {
             AdventureUtils.sendMessage(player, MessageStyle.WARNING.prefixed(
-                    "Radius capped to <limit>.", MessageStyle.value("limit", MAX_RADIUS)));
+                    "The radius was capped to <limit>.", MessageStyle.value("limit", MAX_RADIUS)));
             return MAX_RADIUS;
         }
         return radius;

@@ -25,7 +25,7 @@ public class ParticleWrapper {
             ITEM_VALUE = resolveParticle("item", "ITEM", "ITEM_CRACK");
             DUST_COLOR_TRANSITION_VALUE = resolveParticle("dust_color_transition", "DUST_COLOR_TRANSITION");
         } catch (IllegalArgumentException | IncompatibleClassChangeError e) {
-            Logs.logError("Failed to initialize particle types, using fallback particles: " + e.getMessage());
+            Logs.logError("Failed to initialize particle types, using fallback particles because <blue>" + e.getMessage() + "</blue>");
             Logs.debug(e);
             // Last resort fallback to any available particle
             Particle[] particles = Particle.values();

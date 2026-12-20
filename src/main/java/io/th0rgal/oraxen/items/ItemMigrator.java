@@ -60,15 +60,13 @@ public final class ItemMigrator {
             configUpdated = true;
             blockConfigMigrated = true; // Reuse the migration backup path before rewriting the item file.
             if (OraxenPlugin.get() != null)
-                Logs.logWarning("Item " + section.getName()
-                        + " uses deprecated mechanics.bigmining; migrated to face-relative mechanics.mining radius and depth.");
+                Logs.logWarning("Item <blue>" + section.getName() + "</blue> uses deprecated mechanics.bigmining; migrated to face-relative mechanics.mining radius and depth.");
         }
         if (section != null && SoulboundConfigMigration.migrateItem(section)) {
             configUpdated = true;
             blockConfigMigrated = true;
             if (OraxenPlugin.get() != null)
-                Logs.logWarning("Item " + section.getName()
-                        + " uses a fraction for mechanics.soulbound.lose_chance; migrated it to a percentage from 0 to 100.");
+                Logs.logWarning("Item <blue>" + section.getName() + "</blue> uses a fraction for mechanics.soulbound.lose_chance; migrated it to a percentage from 0 to 100.");
         }
     }
 
@@ -131,8 +129,7 @@ public final class ItemMigrator {
                 } else {
                     // Only the lowercase key is read now, so a scalar there would hide the whole section.
                     if (existingValue != null && OraxenPlugin.get() != null)
-                        Logs.logWarning("Item " + section.getName() + " replaces the non-section " + lowercaseKey
-                                + " value with its " + key + " section.");
+                        Logs.logWarning("Item <blue>" + section.getName() + "</blue> replaces the non-section <blue>" + lowercaseKey + "</blue> value with its <blue>" + key + "</blue> section.");
                     targetSection = section.createSection(lowercaseKey);
                 }
                 OraxenYaml.copyConfigurationSection(sourceSection, targetSection);
@@ -220,8 +217,7 @@ public final class ItemMigrator {
             configUpdated = true;
             blockConfigMigrated = true;
             if (OraxenPlugin.get() != null)
-                Logs.logWarning("Item " + section.getName() + " uses legacy mechanics." + legacyMechanicID
-                        + "; it has been migrated to mechanics.block.");
+                Logs.logWarning("Item <blue>" + section.getName() + "</blue> uses legacy mechanics.<blue>" + legacyMechanicID + "</blue>; it has been migrated to mechanics.block.");
             return;
         }
     }

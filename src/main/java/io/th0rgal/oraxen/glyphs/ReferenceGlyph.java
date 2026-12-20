@@ -62,8 +62,7 @@ public class ReferenceGlyph extends Glyph {
         String indexString = refSection.getString("index", "");
         IntRange parsedRange = indexString.isBlank() ? IntRange.all() : IntRange.parse(indexString);
         if (parsedRange == null) {
-            Logs.logWarning(
-                    "Reference glyph '" + glyphName + "' has invalid index: " + indexString + ", using all characters");
+            Logs.logWarning("The reference glyph <blue>" + glyphName + "</blue> has the invalid index <blue>" + indexString + "</blue>. Using all characters.");
             parsedRange = IntRange.all();
         }
         this.indexRange = parsedRange;
@@ -89,7 +88,7 @@ public class ReferenceGlyph extends Glyph {
     public boolean resolve(FontManager fontManager) {
         Glyph source = fontManager.getGlyphFromID(sourceGlyphId);
         if (source == null) {
-            Logs.logError("Reference glyph '" + getName() + "' references non-existent glyph: " + sourceGlyphId);
+            Logs.logError("The reference glyph <blue>" + getName() + "</blue> references the missing glyph <blue>" + sourceGlyphId + "</blue>.");
             return false;
         }
 
@@ -97,7 +96,7 @@ public class ReferenceGlyph extends Glyph {
         this.resolvedCharacters = extractCharacters(source);
 
         if (resolvedCharacters.isEmpty()) {
-            Logs.logWarning("Reference glyph '" + getName() + "' resolved to empty characters from " + sourceGlyphId);
+            Logs.logWarning("The reference glyph <blue>" + getName() + "</blue> resolved to empty characters from <blue>" + sourceGlyphId + "</blue>.");
         }
 
         return true;

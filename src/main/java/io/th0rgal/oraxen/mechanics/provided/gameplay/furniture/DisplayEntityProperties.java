@@ -66,18 +66,18 @@ public class DisplayEntityProperties {
         try {
             displayTransform = ItemDisplay.ItemDisplayTransform.valueOf(configSection.getString("display_transform", ItemDisplay.ItemDisplayTransform.NONE.name()));
         } catch (IllegalArgumentException e) {
-            Logs.logError("Use of illegal ItemDisplayTransform in furniture: <gold>" + itemID);
-            Logs.logWarning("Allowed ones are: <gold>" + Arrays.stream(ItemDisplay.ItemDisplayTransform.values()).map(Enum::name).toList());
-            Logs.logWarning("Setting transform to NONE for furniture: <gold>" + itemID);
+            Logs.logError("The ItemDisplayTransform for the furniture item <blue>" + itemID + "</blue> is illegal.");
+            Logs.logWarning("The allowed values are <gold>" + Arrays.stream(ItemDisplay.ItemDisplayTransform.values()).map(Enum::name).toList());
+            Logs.logWarning("The transform for the furniture item <blue>" + itemID + "</blue> was set to NONE.");
             displayTransform = ItemDisplay.ItemDisplayTransform.NONE;
         }
 
         try {
             trackingRotation = Display.Billboard.valueOf(configSection.getString("tracking_rotation", Display.Billboard.FIXED.name()));
         } catch (IllegalArgumentException e) {
-            Logs.logError("Use of illegal tracking-rotation in " + itemID + " furniture.");
-            Logs.logError("Allowed ones are: " + Arrays.stream(Display.Billboard.values()).map(Enum::name).toList());
-            Logs.logWarning("Set tracking-rotation to FIXED for " + itemID);
+            Logs.logError("Use of illegal tracking-rotation in <blue>" + itemID + "</blue> furniture.");
+            Logs.logError("The allowed values are <blue>" + Arrays.stream(Display.Billboard.values()).map(Enum::name).toList() + "</blue>");
+            Logs.logWarning("Set tracking-rotation to FIXED for <blue>" + itemID + "</blue>");
             trackingRotation = Display.Billboard.FIXED;
         }
 

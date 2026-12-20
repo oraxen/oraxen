@@ -24,7 +24,7 @@ public class PacketHelpers {
             return AdventureUtils.GSON_SERIALIZER.serialize(translateTitle(AdventureUtils.GSON_SERIALIZER.deserialize(json)));
         } catch (RuntimeException exception) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("PacketHelpers.translateJson failed, returning original payload: " + exception.getMessage());
+                Logs.logWarning("PacketHelpers.translateJson failed, returning original payload because <blue>" + exception.getMessage() + "</blue>");
             }
             return json;
         }

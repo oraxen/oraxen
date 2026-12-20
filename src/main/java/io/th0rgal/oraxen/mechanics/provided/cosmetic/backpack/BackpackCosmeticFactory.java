@@ -99,7 +99,7 @@ public class BackpackCosmeticFactory extends MechanicFactory {
         BackpackCosmeticMechanic mechanic = new BackpackCosmeticMechanic(this, section);
         addToImplemented(mechanic);
         if (Settings.DEBUG.toBool()) {
-            io.th0rgal.oraxen.utils.logs.Logs.logSuccess("Registered backpack cosmetic: " + mechanic.getItemID() + " (slot: " + mechanic.getTriggerSlot() + ")");
+            io.th0rgal.oraxen.utils.logs.Logs.logSuccess("The backpack cosmetic <blue>" + mechanic.getItemID() + "</blue> was registered for the slot <blue>" + mechanic.getTriggerSlot() + "</blue>.");
         }
         return mechanic;
     }

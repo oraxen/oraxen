@@ -160,7 +160,7 @@ public class StringBlockMechanicFactory extends MechanicFactory {
         enable();
         StringBlockMechanic mechanic = new StringBlockMechanic(this, itemMechanicConfiguration);
         if (!Range.between(1, 127).contains(mechanic.getCustomVariation())) {
-            Logs.logError("The custom_variation of " + mechanic.getItemID() + " is " + mechanic.getCustomVariation() + ", but must be between 1 and 127!");
+            Logs.logError("The custom_variation of <blue>" + mechanic.getItemID() + "</blue> is <blue>" + mechanic.getCustomVariation() + "</blue>, but must be between 1 and 127.");
             Logs.logWarning("The item has failed to build for now to prevent bugs and issues.");
             return null;
         }
@@ -174,12 +174,12 @@ public class StringBlockMechanicFactory extends MechanicFactory {
         // but maps back to the parent mechanic for unified drop/interaction handling
         for (StringBlockMechanic.StackVariation sv : mechanic.getStackVariations()) {
             if (!Range.between(1, 127).contains(sv.customVariation())) {
-                Logs.logError("Stackable custom_variation " + sv.customVariation() + " of " + mechanic.getItemID() + " must be between 1 and 127!");
+                Logs.logError("Stackable custom_variation <blue>" + sv.customVariation() + "</blue> of <blue>" + mechanic.getItemID() + "</blue> must be between 1 and 127.");
                 continue;
             }
             StringBlockMechanic existing = BLOCK_PER_VARIATION.get(sv.customVariation());
             if (existing != null) {
-                Logs.logError("Stackable custom_variation " + sv.customVariation() + " of " + mechanic.getItemID() + " is already used by " + existing.getItemID() + "!");
+                Logs.logError("Stackable custom_variation <blue>" + sv.customVariation() + "</blue> of <blue>" + mechanic.getItemID() + "</blue> is already used by <blue>" + existing.getItemID() + "</blue>.");
                 continue;
             }
             String stackModel = sv.model() != null ? sv.model()

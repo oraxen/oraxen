@@ -201,8 +201,8 @@ public class StorageMechanic {
         try {
             return StorageType.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            Logs.logWarning("Invalid storage type " + value + " in " + section.getCurrentPath() + ", using STORAGE");
-            Logs.logWarning("Valid types are: " + StringUtils.join(StorageType.values(), ", "));
+            Logs.logWarning("Invalid storage type <blue>" + value + "</blue> in <blue>" + section.getCurrentPath() + "</blue>, using STORAGE");
+            Logs.logWarning("The valid types are <blue>" + StringUtils.join(StorageType.values(), ", ") + "</blue>");
             return StorageType.STORAGE;
         }
     }

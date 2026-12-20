@@ -152,7 +152,6 @@ public class CustomArmorListener implements Listener {
             armorMeta.addItemFlags(ItemFlag.HIDE_ARMOR_TRIM);
             itemStack.setItemMeta(armorMeta);
         } else if (vanillaPattern == null && Settings.DEBUG.toBool())
-            Logs.logWarning("Vanilla trim-pattern not found for " + itemStack.getType().name() + ": "
-                    + vanillaPatternKey.asString());
+            Logs.logWarning("No vanilla trim pattern <blue>" + vanillaPatternKey.asString() + "</blue> was found for <blue>" + itemStack.getType().name() + "</blue>.");
     }
 }

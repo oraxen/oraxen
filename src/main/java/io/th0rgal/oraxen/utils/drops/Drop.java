@@ -48,7 +48,7 @@ public class Drop {
                     .max()
                     .orElse(0.0D);
             double maxFortuneMultiplier = MAX_DROP_LEVEL_FORTUNE_MULTIPLIER * (1.0D + maxLootFortuneBonus * 3.0D);
-            Logs.logWarning("Drop config for " + sourceID + " uses both drop-level fortune and loot-level fortune; both bonuses will apply. With Fortune III this can multiply a loot amount by up to " + maxFortuneMultiplier + "x.");
+            Logs.logWarning("Drop config for <blue>" + sourceID + "</blue> uses both drop-level fortune and loot-level fortune; both bonuses will apply. With Fortune III this can multiply a loot amount by up to <blue>" + maxFortuneMultiplier + "</blue>x.");
         }
         return new Drop(toolTypes, loots, dropSection.getBoolean("silktouch"),
                 fortune, sourceID,

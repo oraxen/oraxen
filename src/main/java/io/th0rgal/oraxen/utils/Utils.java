@@ -47,8 +47,8 @@ public class Utils {
     }
 
     private static Color warnInvalidColor(String string, @Nullable String context) {
-        Logs.logWarning("Invalid color value \"" + string + "\"" + (context != null ? " in " + context : "")
-                + ": expected \"#RRGGBB\", \"0xRRGGBB\" or \"R,G,B\". Defaulting to white.");
+        String location = context != null ? " in <blue>" + context + "</blue>" : "";
+        Logs.logWarning("The color value <blue>" + string + "</blue>" + location + " is invalid. Expected \"#RRGGBB\", \"0xRRGGBB\" or \"R,G,B\". Using white.");
         return Color.WHITE;
     }
 

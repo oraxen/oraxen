@@ -37,7 +37,7 @@ public final class ItemModelMerger {
                     result.put(modernPath, converted.toString().getBytes(StandardCharsets.UTF_8));
                 }
             } catch (RuntimeException exception) {
-                Logs.logWarning("Cannot convert legacy item rules for " + path);
+                Logs.logWarning("Cannot convert legacy item rules for <blue>" + path + "</blue>");
                 Logs.debug(exception);
             }
         });
@@ -103,7 +103,7 @@ public final class ItemModelMerger {
             if (material == null) return null;
             fallback = VanillaItemDefinitionGenerator.createLegacyConversionFallback(material);
             if (fallback == null) {
-                Logs.logWarning("Cannot convert legacy rules for " + itemName + " without an existing modern item definition. Its vanilla item rendering is not supported by the fallback generator");
+                Logs.logWarning("Cannot convert legacy rules for <blue>" + itemName + "</blue> without an existing modern item definition. Its vanilla item rendering is not supported by the fallback generator");
                 return null;
             }
         }
@@ -146,7 +146,7 @@ public final class ItemModelMerger {
                 model.add("model", override.get("model").deepCopy());
                 rules.add(new LegacyRule(thresholds, model));
                 for (String property : thresholds.keySet()) if (!properties.contains(property)) properties.add(property);
-            } else Logs.logWarning("Cannot convert legacy item rule for " + itemName + " with predicates " + predicates.keySet());
+            } else Logs.logWarning("Cannot convert legacy item rule for <blue>" + itemName + "</blue> with predicates <blue>" + predicates.keySet() + "</blue>");
         }
         if (rules.isEmpty()) return null;
         Collections.reverse(properties);
@@ -236,14 +236,14 @@ public final class ItemModelMerger {
             higher.entrySet().forEach(e -> result.add(e.getKey(), e.getValue().deepCopy()));
             if (higher.has("model") && lower.has("model")) {
                 if (!higher.get("model").isJsonObject() || !lower.get("model").isJsonObject()) {
-                    Logs.logWarning("Cannot merge malformed duplicate modern item definitions" + pathContext(resourcePath) + ". Keeping the higher priority definition.");
+                    Logs.logWarning("Cannot merge malformed duplicate modern item definitions<blue>" + pathContext(resourcePath) + "</blue>. Keeping the higher priority definition.");
                     return higher.deepCopy();
                 }
                 result.add("model", mergeModel(higher.getAsJsonObject("model"), lower.getAsJsonObject("model"), resourcePath));
             }
             return result;
         } catch (RuntimeException exception) {
-            Logs.logWarning("Cannot merge malformed duplicate modern item definitions" + pathContext(resourcePath) + ". Keeping the higher priority definition.");
+            Logs.logWarning("Cannot merge malformed duplicate modern item definitions<blue>" + pathContext(resourcePath) + "</blue>. Keeping the higher priority definition.");
             return higher.deepCopy();
         }
     }
@@ -295,8 +295,10 @@ public final class ItemModelMerger {
                     result.add("models", parts);
                 } else if (selector(lower) && hasCompatibleSelector(higher, lower)) {
                     result = mergeNestedSelector(higher, lower, resourcePath);
-                } else Logs.logWarning("Cannot combine imported item rules with this composite model"
-                        + (resourcePath == null ? "" : " at " + resourcePath) + ". Keeping the higher priority composite model.");
+                } else {
+                    String location = resourcePath == null ? "" : " at <blue>" + resourcePath + "</blue>";
+                    Logs.logWarning("The imported item rules for the composite model" + location + " cannot be combined. Keeping the higher priority composite model.");
+                }
                 return result;
             }
             return selector(lower) ? withFallback(lower, higher) : result;
@@ -411,7 +413,7 @@ public final class ItemModelMerger {
             }
             return result;
         } catch (RuntimeException exception) {
-            Logs.logWarning("Cannot merge malformed duplicate legacy item models" + pathContext(resourcePath) + ". Keeping the higher priority model.");
+            Logs.logWarning("Cannot merge malformed duplicate legacy item models<blue>" + pathContext(resourcePath) + "</blue>. Keeping the higher priority model.");
             return higher.deepCopy();
         }
     }

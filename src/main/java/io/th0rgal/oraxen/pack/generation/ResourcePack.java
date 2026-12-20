@@ -80,7 +80,7 @@ public class ResourcePack {
                 && CompatibilitiesManager.getActiveCompatibility("ModelEngine") instanceof ModelEngineCompatibility compatibility) {
             var packReady = compatibility.getPackReady();
             if (!packReady.isDone()) {
-                Logs.logInfo("Awaiting ModelEngine resource pack...");
+                Logs.logInfo("Oraxen is waiting for the ModelEngine resource pack.");
                 packReady.copy().orTimeout(300, TimeUnit.SECONDS).whenComplete((ignored, exception) -> {
                     if (shutdownRequested || !OraxenPlugin.get().isEnabled()) {
                         finishGeneration();
@@ -110,12 +110,12 @@ public class ResourcePack {
         try {
             if (multiVersionEnabled) {
                 if (isSelfHost) {
-                    Logs.logError("Multi-version packs are incompatible with self-host upload!");
+                    Logs.logError("Multi-version packs are incompatible with self-host upload.");
                     Logs.logError("SelfHost can only serve one file at /pack.zip");
                     Logs.logError("Falling back to single-pack mode for this generation");
                     multiVersionEnabled = false;
                 } else if (!Settings.UPLOAD.toBool()) {
-                    Logs.logWarning("Multi-version packs require upload to be enabled!");
+                    Logs.logWarning("Multi-version packs require upload to be enabled.");
                     Logs.logWarning("Falling back to single-pack mode for this generation");
                     multiVersionEnabled = false;
                 }
@@ -336,7 +336,7 @@ public class ResourcePack {
     }
 
     private void handleGenerationFailure(ExecutorService packWorker, String phase, Exception exception) {
-        Logs.logError("Failed during " + phase + ", keeping the previous pack");
+        Logs.logError("Failed during <blue>" + phase + "</blue>, keeping the previous pack");
         Logs.debug(exception);
         packWorker.shutdown();
         // Reset directly — do not rely on scheduler which may be unavailable during shutdown
@@ -376,9 +376,9 @@ public class ResourcePack {
             return false;
 
         if (Settings.HIDE_SCOREBOARD_NUMBERS.toBool() && PluginUtils.isEnabled("HappyHUD")) {
-            Logs.logError("HappyHUD detected with hide_scoreboard_numbers enabled!");
+            Logs.logError("HappyHUD detected with hide_scoreboard_numbers enabled.");
             Logs.logWarning(
-                    "Recommend following this guide for compatibility: https://docs.oraxen.com/compatibility/happyhud");
+                    "Follow the compatibility guide at https://docs.oraxen.com/compatibility/happyhud.");
         }
 
         if (!isMcmetaGenerationDisabled()) {
@@ -394,9 +394,9 @@ public class ResourcePack {
         try {
             int removed = LegacyArmorTextures.cleanExtractedDefaults(packFolder.toPath());
             if (removed > 0)
-                Logs.logInfo("Removed " + removed + " unchanged legacy armor textures from the pack folder.");
+                Logs.logInfo("Removed <blue>" + removed + "</blue> unchanged legacy armor textures from the pack folder.");
         } catch (IOException e) {
-            Logs.logWarning("Failed to clean legacy armor textures. " + e.getMessage());
+            Logs.logWarning("Failed to clean legacy armor textures. <blue>" + e.getMessage() + "</blue>");
         }
     }
 
@@ -408,10 +408,10 @@ public class ResourcePack {
             try {
                 FileUtils.deleteDirectory(legacyOverlayDirectory);
                 if (Settings.DEBUG.toBool()) {
-                    Logs.logInfo("Removed legacy shader overlay directory: " + directory);
+                    Logs.logInfo("The legacy shader overlay directory <blue>" + directory + "</blue> was removed.");
                 }
             } catch (IOException e) {
-                Logs.logWarning("Failed to remove legacy shader overlay directory " + directory + ": " + e.getMessage());
+                Logs.logWarning("Failed to remove legacy shader overlay directory <blue>" + directory + "</blue> because <blue>" + e.getMessage() + "</blue>");
             }
         }
     }
@@ -611,7 +611,7 @@ public class ResourcePack {
             file.setInputStream(new ByteArrayInputStream(content));
             return HashUtils.sha256(content);
         } catch (IOException | IllegalStateException e) {
-            Logs.logWarning("Failed to hash " + file.getPath() + " while filtering generated shaders: " + e.getMessage());
+            Logs.logWarning("Failed to hash <blue>" + file.getPath() + "</blue> while filtering generated shaders because <blue>" + e.getMessage() + "</blue>");
             return "";
         }
     }
@@ -759,7 +759,7 @@ public class ResourcePack {
             if (newEntriesAdded > 0 && entriesRemoved) {
                 Logs.logInfo("Refreshed shader overlay entries in pack.mcmeta");
             } else if (newEntriesAdded > 0) {
-                Logs.logInfo("Added " + newEntriesAdded + " shader overlay entries to pack.mcmeta");
+                Logs.logInfo("Added <blue>" + newEntriesAdded + "</blue> shader overlay entries to pack.mcmeta");
             } else {
                 Logs.logInfo("Removed stale shader overlay entries from pack.mcmeta");
             }
@@ -909,8 +909,7 @@ public class ResourcePack {
         for (final Glyph glyph : fontManager.getBaseGlyphs()) {
             if (glyph.hasBitmap()) continue;
             if (glyph.hasMissingTexture(packFolder.toPath())) {
-                Logs.logWarning("The texture specified for " + glyph.getName()
-                        + " does not exist. Using the placeholder glyph texture.");
+                Logs.logWarning("The texture specified for <blue>" + glyph.getName() + "</blue> does not exist. Using the placeholder glyph texture.");
                 glyph.setTexture("required/exit_icon");
             }
             JsonObject glyphJson = glyph.toJson();
@@ -920,8 +919,7 @@ public class ResourcePack {
             FontManager.GlyphBitMap glyphBitMap = bitmapEntry.getValue();
             FontManager.GlyphBitMap effectiveGlyphBitMap = glyphBitMap;
             if (Glyph.isMissingTexture(glyphBitMap.texture(), packFolder.toPath())) {
-                Logs.logWarning("The texture specified for bitmap " + bitmapEntry.getKey()
-                        + " does not exist. Using the placeholder glyph texture.");
+                Logs.logWarning("The texture specified for bitmap <blue>" + bitmapEntry.getKey() + "</blue> does not exist. Using the placeholder glyph texture.");
                 effectiveGlyphBitMap = new FontManager.GlyphBitMap("required/exit_icon.png", glyphBitMap.rows(),
                         glyphBitMap.columns(), glyphBitMap.ascent(), glyphBitMap.height());
             }
@@ -1004,7 +1002,7 @@ public class ResourcePack {
         // reload.
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Processing " + animatedGlyphs.size() + " animated glyphs...");
+            Logs.logInfo("Oraxen is processing <blue>" + animatedGlyphs.size() + "</blue> animated glyphs.");
         }
 
         for (AnimatedGlyph animGlyph : animatedGlyphs) {
@@ -1020,15 +1018,14 @@ public class ResourcePack {
         File textureFile = animGlyph.getTextureFile(packFolder.toPath());
 
         if (!textureFile.exists()) {
-            Logs.logWarning("Sprite sheet not found for animated glyph '" + animGlyph.getName() + "': "
-                    + textureFile.getPath());
+            Logs.logWarning("The sprite sheet for the animated glyph <blue>" + animGlyph.getName() + "</blue> was not found at <blue>" + textureFile.getPath() + "</blue>.");
             return;
         }
 
         try {
             BufferedImage image = ImageIO.read(textureFile);
             if (image == null) {
-                Logs.logError("Failed to read sprite sheet for: " + animGlyph.getName());
+                Logs.logError("The sprite sheet for <blue>" + animGlyph.getName() + "</blue> could not be read.");
                 return;
             }
 
@@ -1053,14 +1050,13 @@ public class ResourcePack {
             } else {
                 frameWidthPx = Math.max(1, sheetWidth / frameCount);
                 frameHeightPx = sheetHeight;
-                Logs.logWarning("Sprite sheet '" + animGlyph.getName() + "' has non-divisible dimensions; " +
-                        "reset advance may be approximate.");
+                Logs.logWarning("Sprite sheet '<blue>" + animGlyph.getName() + "</blue>' has non-divisible dimensions; " + "reset advance may be approximate.");
             }
 
             animGlyph.setProcessed(spriteSheetPath, frameWidthPx, frameHeightPx);
             generateAnimationFont(animGlyph, providersByFont);
         } catch (IOException e) {
-            Logs.logError("Failed to process sprite sheet for: " + animGlyph.getName());
+            Logs.logError("The sprite sheet for <blue>" + animGlyph.getName() + "</blue> could not be processed.");
             Logs.debug(e);
         }
     }
@@ -1076,8 +1072,7 @@ public class ResourcePack {
         boolean heightDiv = imageHeight % frameCount == 0;
 
         if (!heightDiv && !widthDiv) {
-            Logs.logWarning("Sprite sheet dimensions (" + imageWidth + "x" + imageHeight +
-                    ") are not divisible by frame count (" + frameCount + ") for: " + animGlyph.getName());
+            Logs.logWarning("The sprite sheet dimensions <blue>" + imageWidth + "</blue>x<blue>" + imageHeight + "</blue> for <blue>" + animGlyph.getName() + "</blue> are not divisible by the frame count <blue>" + frameCount + "</blue>.");
         }
 
         boolean vertical = heightDiv && (!widthDiv || imageHeight >= imageWidth);
@@ -1086,7 +1081,7 @@ public class ResourcePack {
         if (vertical && heightDiv) {
             return convertVerticalToHorizontalStrip(animGlyph, image, frameCount);
         } else if (!horizontal) {
-            Logs.logWarning("Unable to determine sprite sheet orientation for: " + animGlyph.getName());
+            Logs.logWarning("The sprite sheet orientation for <blue>" + animGlyph.getName() + "</blue> could not be determined.");
         }
         return image;
     }
@@ -1098,7 +1093,7 @@ public class ResourcePack {
         int frameHeight = image.getHeight() / frameCount;
         int frameWidth = image.getWidth();
         if (frameHeight <= 0) {
-            Logs.logWarning("Invalid frame height for animated glyph '" + animGlyph.getName() + "'");
+            Logs.logWarning("Invalid frame height for animated glyph '<blue>" + animGlyph.getName() + "</blue>'");
             return null;
         }
 
@@ -1157,8 +1152,7 @@ public class ResourcePack {
             fontJson.getAsJsonArray("providers").forEach(provider ->
                     fontProviders(providersByFont, animGlyph.getAnimationFont()).add(provider));
             if (Settings.DEBUG.toBool()) {
-                Logs.logSuccess("Generated animation font for: " + animGlyph.getName() +
-                        " (" + animGlyph.getFrameCount() + " frames @ " + animGlyph.getFps() + " fps)");
+                Logs.logSuccess("The animation font for <blue>" + animGlyph.getName() + "</blue> was generated with <blue>" + animGlyph.getFrameCount() + "</blue> frames at <blue>" + animGlyph.getFps() + "</blue> fps.");
             }
         }
     }
@@ -1203,7 +1197,7 @@ public class ResourcePack {
         if (file.exists()) {
             file.delete();
             if (Settings.DEBUG.toBool()) {
-                Logs.logInfo("Deleted stale file from disk: " + virtualPath);
+                Logs.logInfo("The stale file <blue>" + virtualPath + "</blue> was deleted from disk.");
             }
         }
     }
@@ -1214,7 +1208,7 @@ public class ResourcePack {
             ImageIO.write(image, "png", outputStream);
             addOutputFiles(new VirtualFile(folder, name, new ByteArrayInputStream(outputStream.toByteArray())));
         } catch (IOException e) {
-            Logs.logError("Failed to write generated texture: " + folder + "/" + name);
+            Logs.logError("The generated texture <blue>" + folder + "</blue>/<blue>" + name + "</blue> could not be written.");
             if (Settings.DEBUG.toBool()) {
                 Logs.logWarning("Failed to generate or copy a resource pack texture.");
                 Logs.debug(e);
@@ -1288,7 +1282,7 @@ public class ResourcePack {
     }
 
     private JsonObject loadGlobalLang() {
-        if (Settings.DEBUG.toBool()) Logs.logInfo("Converting global lang file to individual language files...");
+        if (Settings.DEBUG.toBool()) Logs.logInfo("The global language file is being converted to individual language files.");
         File globalLangFile = new File(packFolder, "lang/global.json");
         if (!globalLangFile.exists())
             OraxenPlugin.get().saveResource("pack/lang/global.json", false);
@@ -1297,7 +1291,7 @@ public class ResourcePack {
             String content = Files.readString(globalLangFile.toPath(), StandardCharsets.UTF_8);
             return content.isBlank() ? null : JsonParser.parseString(content).getAsJsonObject();
         } catch (IOException | IllegalStateException | JsonParseException e) {
-            Logs.logWarning("Failed to read " + globalLangFile.getPath() + " as a JSON object, skipping global lang conversion");
+            Logs.logWarning("Failed to read <blue>" + globalLangFile.getPath() + "</blue> as a JSON object, skipping global lang conversion");
             Logs.debug(e);
             return null;
         }

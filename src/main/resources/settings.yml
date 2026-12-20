@@ -201,7 +201,7 @@ pack:
       movement: true # Disable movement.
       damage: true # Disable damage.
 
-    prompt: "<#fa4943>Accept the pack to enjoy a full <b><gradient:#9055FF:#13E2DA>Oraxen</b><#fa4943> experience"
+    prompt: "<#fa4943>Accept the pack to enjoy a full <b><gradient:#9055FF:#13E2DA>Oraxen</b><#fa4943> experience."
 
   receive: # Add actions only for statuses you use (accepted, denied, failed-download, loaded, downloaded, invalid-url, failed-reload, discarded).
     enabled: true

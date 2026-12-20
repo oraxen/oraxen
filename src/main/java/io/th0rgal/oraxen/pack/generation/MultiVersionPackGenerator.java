@@ -115,7 +115,7 @@ public class MultiVersionPackGenerator {
     }
 
     public boolean generateMultipleVersions(List<VirtualFile> output, boolean switchingFromSinglePack, JsonArray generatedOverlayEntries) {
-        Logs.logInfo("Generating multi-version resource packs...");
+        Logs.logInfo("The multi-version resource packs are being generated.");
 
         // Fire event to allow modifications before generation
         OraxenPackGeneratedEvent event = new OraxenPackGeneratedEvent(output);
@@ -151,12 +151,12 @@ public class MultiVersionPackGenerator {
                         originalMcmeta = JsonParser.parseString(mcmetaContent).getAsJsonObject();
                         hasRootMcmeta = rootMcmeta;
                     } catch (Exception e) {
-                        Logs.logWarning("Failed to read pack.mcmeta: " + path);
+                        Logs.logWarning("The pack.mcmeta file at <blue>" + path + "</blue> could not be read.");
                         Logs.debug(e);
                     }
                 }
             } catch (Exception e) {
-                Logs.logError("Failed to read " + file.getPath() + ", keeping the previous packs");
+                Logs.logError("Failed to read <blue>" + file.getPath() + "</blue>, keeping the previous packs");
                 Logs.debug(e);
                 unreadable = true;
             }
@@ -177,7 +177,7 @@ public class MultiVersionPackGenerator {
                 successCount++;
             } catch (Exception e) {
                 packVersion.setBuildFailed(true);
-                Logs.logError("Failed to generate pack for " + packVersion.getMinecraftVersion() + ": " + e.getMessage());
+                Logs.logError("Failed to generate pack for <blue>" + packVersion.getMinecraftVersion() + "</blue> because <blue>" + e.getMessage() + "</blue>");
                 if (Settings.DEBUG.toBool()) {
                     Logs.debug(e);
                 }
@@ -185,9 +185,9 @@ public class MultiVersionPackGenerator {
         }
 
         if (successCount == versions.size()) {
-            Logs.logSuccess("Generated " + successCount + " pack versions successfully");
+            Logs.logSuccess("Generated <blue>" + successCount + "</blue> pack versions successfully");
         } else {
-            Logs.logWarning("Generated " + successCount + "/" + versions.size() + " pack versions (" + (versions.size() - successCount) + " failed)");
+            Logs.logWarning("Generated <blue>" + successCount + "</blue>/<blue>" + versions.size() + "</blue> pack versions (<blue>" + (versions.size() - successCount) + "</blue> failed)");
         }
 
         // Upload and send packs to players
@@ -196,7 +196,7 @@ public class MultiVersionPackGenerator {
     }
 
     private void generatePackVersion(PackVersion packVersion, List<MaterializedFile> materializedFiles, JsonObject originalMcmeta) {
-        Logs.logInfo("Generating pack for Minecraft " + packVersion.getMinecraftVersion() + " (format " + packVersion.getPackFormat() + ")");
+        Logs.logInfo("Generating pack for Minecraft <blue>" + packVersion.getMinecraftVersion() + "</blue> (format <blue>" + packVersion.getPackFormat() + "</blue>)");
 
         MinecraftVersion minecraftVersion = new MinecraftVersion(packVersion.getMinecraftVersion());
         SemanticServerVersion target = minecraftVersion.toSemanticVersion();
@@ -241,7 +241,7 @@ public class MultiVersionPackGenerator {
             throw new IllegalStateException("Failed to write " + packFile.getName());
         }
 
-        Logs.logSuccess("  Created: " + packFile.getName() + " (" + formatFileSize(packFile.length()) + ")");
+        Logs.logSuccess("The pack file <blue>" + packFile.getName() + "</blue> was created with a size of <blue>" + formatFileSize(packFile.length()) + "</blue>.");
     }
 
     private void addOriginalPackMcmeta(List<VirtualFile> versionOutput, List<MaterializedFile> materializedFiles) {
@@ -286,9 +286,9 @@ public class MultiVersionPackGenerator {
             }
             TextureScrambler.applyIfEnabled(legacyOutput, PlatformCapabilities.currentVersion());
             if (ZipUtils.writeZipFile(legacyPack, legacyOutput)) return true;
-            Logs.logWarning("Kept the previous " + legacyPack.getName() + " in multi-version mode");
+            Logs.logWarning("Kept the previous <blue>" + legacyPack.getName() + "</blue> in multi-version mode");
         } catch (Exception e) {
-            Logs.logWarning("Failed to refresh legacy pack.zip in multi-version mode: " + e.getMessage());
+            Logs.logWarning("Failed to refresh legacy pack.zip in multi-version mode because <blue>" + e.getMessage() + "</blue>");
             if (Settings.DEBUG.toBool()) {
                 Logs.debug(e);
             }

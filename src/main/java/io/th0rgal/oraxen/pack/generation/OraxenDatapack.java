@@ -50,7 +50,7 @@ public abstract class OraxenDatapack {
             FileUtils.writeStringToFile(packMeta, datapackMeta.toString(), StandardCharsets.UTF_8);
             return true;
         } catch (IOException e) {
-            Logs.logError("Failed to write datapack pack.mcmeta for " + name + ": " + e.getMessage());
+            Logs.logError("Failed to write datapack pack.mcmeta for <blue>" + name + "</blue> because <blue>" + e.getMessage() + "</blue>");
             Logs.debug(e);
             return false;
         }

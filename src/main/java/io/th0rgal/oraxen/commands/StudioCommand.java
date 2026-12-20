@@ -82,10 +82,10 @@ public class StudioCommand {
         String wsState = wsConnected ? "<success>connected" : (hasSecret ? "<warning>configured (connecting)" : "<error>not connected");
         String workspaceInfo = studio.getConnectedWorkspaceId().isEmpty()
                 ? ""
-                : " <gray>(workspace: <accent>" + studio.getConnectedWorkspaceName() + "</accent>)";
-        String msg = "<prefix><info>Oraxen Studio: " + wsState + workspaceInfo
-                + " <gray>| URL: <accent>" + studio.getStudioBaseUrl()
-                + "</accent> | Last rev: <accent>#" + studio.getLastSyncedRevision();
+                : " for the workspace <accent>" + studio.getConnectedWorkspaceName() + "</accent>";
+        String msg = "<prefix><info>Oraxen Studio is " + wsState + "<info>" + workspaceInfo
+                + ". The Studio URL is <accent>" + studio.getStudioBaseUrl()
+                + "</accent>, and the last synced revision is <accent>#" + studio.getLastSyncedRevision() + "</accent>.";
         AdventureUtils.sendMessage(sender, MessageStyle.parse(msg));
     }
 }

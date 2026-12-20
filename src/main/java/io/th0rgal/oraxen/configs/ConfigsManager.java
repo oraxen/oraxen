@@ -156,12 +156,12 @@ public class ConfigsManager {
     private String extractDefaultYaml(String source) {
         try (InputStream inputStream = plugin.getResource(source)) {
             if (inputStream == null) {
-                Logs.logError("Failed to extract default file: " + source);
+                Logs.logError("Failed to extract the default file <blue>" + source + "</blue>");
                 return "";
             }
             return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Logs.logError("Failed to extract default file: " + source);
+            Logs.logError("Failed to extract the default file <blue>" + source + "</blue>");
             Logs.debug(e);
             return "";
         }
@@ -186,7 +186,7 @@ public class ConfigsManager {
         String languageFile = "languages/" + settings.getString(Settings.PLUGIN_LANGUAGE.getPath()) + ".yml";
         if (!new File(plugin.getDataFolder(), languageFile).exists()
                 && plugin.getClass().getClassLoader().getResource(languageFile) == null) {
-            Logs.logWarning("Language file " + languageFile + " does not exist, using languages/english.yml instead.");
+            Logs.logWarning("Language file <blue>" + languageFile + "</blue> does not exist, using languages/english.yml instead.");
             languageFile = "languages/english.yml";
         }
         language = validate(tempManager, languageFile, defaultLanguage);
@@ -237,9 +237,9 @@ public class ConfigsManager {
                 if (!content.contains(LEGACY_DISCORD_INVITE)) continue;
                 java.nio.file.Files.writeString(languageFile.toPath(),
                         content.replace(LEGACY_DISCORD_INVITE, CURRENT_DISCORD_INVITE));
-                Logs.logSuccess("Updated outdated Discord invite in languages/" + languageFile.getName());
+                Logs.logSuccess("Updated outdated Discord invite in languages/<blue>" + languageFile.getName() + "</blue>");
             } catch (IOException e) {
-                Logs.logError("Failed to update Discord invite in languages/" + languageFile.getName());
+                Logs.logError("Failed to update Discord invite in languages/<blue>" + languageFile.getName() + "</blue>");
                 Logs.debug(e);
             }
         }
@@ -349,7 +349,7 @@ public class ConfigsManager {
                     MigrationBackups.moveToMigrated(plugin.getDataFolder(), configurationFile);
                 configuration.save(configurationFile);
             } catch (IOException e) {
-                Logs.logError("Failed to save updated configuration file: " + configurationFile.getName());
+                Logs.logError("Failed to save the updated configuration file <blue>" + configurationFile.getName() + "</blue>");
                 Logs.debug(e);
             }
         return configuration;
@@ -519,7 +519,7 @@ public class ConfigsManager {
                     ReferenceGlyph refGlyph = new ReferenceGlyph(key, glyphSection);
                     output.referenceGlyphs.add(refGlyph);
                 } catch (IllegalArgumentException e) {
-                    Logs.logError("Failed to parse reference glyph '" + key + "': " + e.getMessage());
+                    Logs.logError("Failed to parse reference glyph '<blue>" + key + "</blue>' because <blue>" + e.getMessage() + "</blue>");
                 }
                 continue;
             }
@@ -531,7 +531,7 @@ public class ConfigsManager {
                     collectInvalidGlyphAscent(animGlyph.getName(), animGlyph.getAscent(), animGlyph.getHeight(), file, ctx);
                     output.animatedGlyphs.add(animGlyph);
                 } catch (IllegalArgumentException e) {
-                    Logs.logError("Failed to parse animated glyph '" + key + "': " + e.getMessage());
+                    Logs.logError("Failed to parse animated glyph '<blue>" + key + "</blue>' because <blue>" + e.getMessage() + "</blue>");
                 }
                 continue;
             }
@@ -749,13 +749,10 @@ public class ConfigsManager {
             if (Settings.DISABLE_AUTOMATIC_GLYPH_CODE.toBool()) {
                 // Cache for future reloads within this server session
                 GRID_GLYPH_UNICODE_CACHE.put(key, unicodeRows);
-                Logs.logWarning("Grid glyph '" + key + "' has no 'char' list defined but " +
-                        Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() + " is enabled.");
+                Logs.logWarning("Grid glyph '<blue>" + key + "</blue>' has no 'char' list defined but <blue>" + Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() + "</blue> is enabled.");
                 Logs.logWarning(
                         "Characters will be preserved within this server session, but will change on server restart.");
-                Logs.logWarning("To ensure consistent characters across restarts, either disable " +
-                        Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() +
-                        " or manually add a 'char' list to this glyph's configuration.", true);
+                Logs.logWarning("To ensure consistent characters across restarts, either disable <blue>" + Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() + "</blue> or manually add a 'char' list to this glyph's configuration.", true);
             } else {
                 setConfiguredUnicodeRows(section, unicodeRows);
                 fileChanged = true;
@@ -802,7 +799,7 @@ public class ConfigsManager {
             try {
                 configuration.save(file);
             } catch (IOException e) {
-                Logs.logWarning("Failed to save updated glyph file: " + file.getName());
+                Logs.logWarning("Failed to save the updated glyph file <blue>" + file.getName() + "</blue>");
                 Logs.debug(e);
             }
         }
@@ -1002,7 +999,7 @@ public class ConfigsManager {
                 MigrationBackups.moveToMigrated(plugin.getDataFolder(), file);
             configuration.save(file);
         } catch (IOException e) {
-            Logs.logWarning("Failed to save updated item file: " + file.getName());
+            Logs.logWarning("Failed to save the updated item file <blue>" + file.getName() + "</blue>");
             Logs.debug(e);
         }
     }
@@ -1027,19 +1024,18 @@ public class ConfigsManager {
 
     private boolean handleConflictingModelData(File file, String key, ConfigurationSection packSection,
             Material material, int modelData) {
-        Logs.logError("CustomModelData " + modelData
-                + " is already assigned to another item with this material but different model");
+        Logs.logError("CustomModelData <blue>" + modelData + "</blue> is already assigned to another item with this material but different model");
         if (file.getAbsolutePath().equals(DuplicationHandler.getDuplicateItemFile(material).getAbsolutePath())
                 && Settings.RETAIN_CUSTOM_MODEL_DATA.toBool()) {
-            Logs.logWarning("Due to " + Settings.RETAIN_CUSTOM_MODEL_DATA.getPath() + " being enabled,");
-            Logs.logWarning("the model data will not removed from " + file.getName() + ": " + key + ".");
+            Logs.logWarning("Due to <blue>" + Settings.RETAIN_CUSTOM_MODEL_DATA.getPath() + "</blue> being enabled,");
+            Logs.logWarning("The model data for <blue>" + key + "</blue> will not be removed from <blue>" + file.getName() + "</blue>.");
             Logs.logWarning("There will still be a conflict which you need to solve yourself.");
             Logs.logWarning(
                     "Either reset the CustomModelData of this item, or change the CustomModelData of the conflicting item.",
                     true);
             return false;
         }
-        Logs.logWarning("Removing custom model data from " + file.getName() + ": " + key, true);
+        Logs.logWarning("Removing the custom model data for <blue>" + key + "</blue> from <blue>" + file.getName() + "</blue>.", true);
         packSection.set("custom_model_data", null);
         return true;
     }
@@ -1121,7 +1117,7 @@ public class ConfigsManager {
         try {
             return itemLoader.load();
         } catch (Exception e) {
-            Logs.logError("ERROR BUILDING ITEM \"" + itemKey + "\"");
+            Logs.logError("ERROR BUILDING ITEM \"<blue>" + itemKey + "</blue>\"");
             if (Settings.DEBUG.toBool()) {
                 Logs.debug(e);
             } else {

@@ -28,20 +28,20 @@ public class MultiVersionPackSender extends PackSender {
         PackVersion preferred = protocolVersion != null ? versionManager.findBestVersionForProtocol(protocolVersion) : null;
         if (preferred == null) {
             if (protocolVersion != null) {
-                Logs.logWarning("No compatible pack found for " + target + " (protocol: " + protocolVersion + "), using server version");
+                Logs.logWarning("No compatible pack was found for <blue>" + target + "</blue> with protocol <blue>" + protocolVersion + "</blue>. Using the server version.");
             } else if (Settings.DEBUG.toBool()) {
-                Logs.logInfo("Sending server pack to " + target + " (version detection unavailable)");
+                Logs.logInfo("Sending server pack to <blue>" + target + "</blue> (version detection unavailable)");
             }
             preferred = versionManager.getServerPackVersion();
         }
 
         PackVersion packVersion = resolveSendableVersion(preferred, protocolVersion);
         if (packVersion == null) {
-            Logs.logError("Cannot send pack: no pack version available for " + target);
+            Logs.logError("The pack cannot be sent because no pack version is available for <blue>" + target + "</blue>.");
             return null;
         }
         if (Settings.DEBUG.toBool() && protocolVersion != null) {
-            Logs.logInfo("Sending " + packVersion.getMinecraftVersion() + " pack to " + target + " (protocol: " + protocolVersion + ")");
+            Logs.logInfo("Sending the <blue>" + packVersion.getMinecraftVersion() + "</blue> pack to <blue>" + target + "</blue> using protocol <blue>" + protocolVersion + "</blue>.");
         }
 
         return SendablePack.of(packVersion.getPackUUID(), packVersion.getPackURL(), packVersion.getPackSHA1(), target);

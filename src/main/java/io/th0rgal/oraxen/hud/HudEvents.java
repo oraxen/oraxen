@@ -29,19 +29,19 @@ public class HudEvents implements Listener {
 
         if (hud == null || hudId == null) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] No default HUD found for player " + player.getName());
+                Logs.logWarning("[HUD] No default HUD found for player <blue>" + player.getName() + "</blue>");
             }
             return;
         }
         if (!hud.hasPermission(player)) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] Player " + player.getName() + " doesn't have permission: " + hud.getPerm());
+                Logs.logWarning("The player <blue>" + player.getName() + "</blue> does not have the permission <blue>" + hud.getPerm() + "</blue>.");
             }
             return;
         }
         if (!hudManager.getHudState(player)) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] HUD is disabled for player " + player.getName());
+                Logs.logWarning("[HUD] HUD is disabled for player <blue>" + player.getName() + "</blue>");
             }
             return;
         }

@@ -33,7 +33,7 @@ public class SmeltingMechanicFactory extends MechanicFactory {
         for (String name : section.getStringList("blacklist_cooked")) {
             Material material = OraxenYaml.getMaterial(name);
             if (material != null) blacklistedDrops.add(material);
-            else Logs.logWarning("Unknown material " + name + " in smelting blacklist_cooked, skipping it.");
+            else Logs.logWarning("Unknown material <blue>" + name + "</blue> in smelting blacklist_cooked, skipping it.");
         }
         MechanicsManager.registerListeners(OraxenPlugin.get(), getMechanicID(), new SmeltingMechanicListener(this));
     }

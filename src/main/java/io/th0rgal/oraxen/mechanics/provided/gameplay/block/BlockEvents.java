@@ -103,7 +103,7 @@ public class BlockEvents {
         List<BlockEvent> parsedEvents = new ArrayList<>();
         for (Object eventConfig : eventConfigs) {
             if (!(eventConfig instanceof Map<?, ?> eventMap)) {
-                Logs.logWarning("Invalid " + eventPath + " entry in " + sourceID + "; entries must be maps.");
+                Logs.logWarning("Invalid <blue>" + eventPath + "</blue> entry in <blue>" + sourceID + "</blue>; entries must be maps.");
                 continue;
             }
 
@@ -113,7 +113,7 @@ public class BlockEvents {
             ClickFilter click = trigger == Trigger.CLICK ? ClickFilter.from(type, sourceID, eventPath) : ClickFilter.BOTH;
             List<ConditionalAction> actions = parseActions(eventMap.get("actions"), sourceID);
             if (actions.isEmpty()) {
-                Logs.logWarning(eventPath + " entry in " + sourceID + " has no valid actions.");
+                Logs.logWarning("<blue>" + eventPath + "</blue> entry in <blue>" + sourceID + "</blue> has no valid actions.");
                 continue;
             }
 
@@ -129,7 +129,7 @@ public class BlockEvents {
         List<ConditionalAction> parsedActions = new ArrayList<>();
         for (Object actionConfig : actionConfigs) {
             if (!(actionConfig instanceof Map<?, ?> actionMap)) {
-                Logs.logWarning("Invalid " + eventPath + " action in " + sourceID + "; actions must be maps.");
+                Logs.logWarning("Invalid <blue>" + eventPath + "</blue> action in <blue>" + sourceID + "</blue>; actions must be maps.");
                 continue;
             }
 
@@ -142,7 +142,7 @@ public class BlockEvents {
                 Object cooldownValue = actionMap.get("cooldown");
                 OptionalLong duration = DurationUtils.parseMillis(cooldownValue == null ? null : cooldownValue.toString());
                 if (duration.isEmpty()) {
-                    Logs.logWarning("Invalid " + eventPath + " cooldown '" + cooldownValue + "' in " + sourceID + "; blocking action.");
+                    Logs.logWarning("Invalid <blue>" + eventPath + "</blue> cooldown '<blue>" + cooldownValue + "</blue>' in <blue>" + sourceID + "</blue>; blocking action.");
                     conditions = List.of("false");
                 } else if (duration.getAsLong() > 0) {
                     cooldown = new TimersFactory(duration.getAsLong());
@@ -163,11 +163,11 @@ public class BlockEvents {
             }
             if (actionMap.containsKey("java")) {
                 if (actionMap.containsKey("command") || actionMap.containsKey("message") || actionMap.containsKey("legacy")) {
-                    Logs.logWarning("Java action in " + eventPath + " of " + sourceID + " cannot be combined with another action type; skipping action.");
+                    Logs.logWarning("Java action in <blue>" + eventPath + "</blue> of <blue>" + sourceID + "</blue> cannot be combined with another action type; skipping action.");
                     continue;
                 }
                 if (!(actionMap.get("java") instanceof String source) || source.isBlank()) {
-                    Logs.logWarning("Invalid Java action in " + eventPath + " of " + sourceID + "; expected a non-blank string.");
+                    Logs.logWarning("Invalid Java action in <blue>" + eventPath + "</blue> of <blue>" + sourceID + "</blue>; expected a non-blank string.");
                     continue;
                 }
                 try {
@@ -178,7 +178,7 @@ public class BlockEvents {
                     var script = evaluator.createFastEvaluator(source, JavaEventScript.class, new String[]{"player", "server"});
                     parsedActions.add(new ConditionalAction(new JavaAction(script, sourceID, eventPath), conditions, cooldown));
                 } catch (CompileException | RuntimeException | LinkageError exception) {
-                    Logs.logWarning("Failed to compile Java action in " + eventPath + " of " + sourceID + "; skipping action.");
+                    Logs.logWarning("Failed to compile Java action in <blue>" + eventPath + "</blue> of <blue>" + sourceID + "</blue>; skipping action.");
                     Bukkit.getLogger().warning(exception.toString());
                 }
                 continue;
@@ -186,7 +186,7 @@ public class BlockEvents {
             if (command != null) {
                 String commandText = command.toString().trim();
                 if (commandText.isEmpty()) {
-                    Logs.logWarning("Empty command action in " + eventPath + " of " + sourceID + ".");
+                    Logs.logWarning("Empty command action in <blue>" + eventPath + "</blue> of <blue>" + sourceID + "</blue>.");
                     continue;
                 }
                 parsedActions.add(new ConditionalAction(new CommandAction(commandText, CommandExecutor.from(actionMap.get("executor"), sourceID, eventPath)), conditions, cooldown));
@@ -206,7 +206,7 @@ public class BlockEvents {
                 continue;
             }
 
-            Logs.logWarning("Unknown " + eventPath + " action in " + sourceID + "; expected 'command', 'message', 'java', or migrated 'legacy'.");
+            Logs.logWarning("Unknown <blue>" + eventPath + "</blue> action in <blue>" + sourceID + "</blue>; expected 'command', 'message', 'java', or migrated 'legacy'.");
         }
 
         return List.copyOf(parsedActions);
@@ -224,7 +224,7 @@ public class BlockEvents {
         if (value instanceof String condition) return List.of(condition);
         if (value instanceof List<?> values && values.stream().allMatch(String.class::isInstance))
             return values.stream().map(String.class::cast).toList();
-        Logs.logWarning("Invalid " + eventPath + " condition in " + sourceID + "; blocking action.");
+        Logs.logWarning("Invalid <blue>" + eventPath + "</blue> condition in <blue>" + sourceID + "</blue>; blocking action.");
         return List.of("false");
     }
 
@@ -301,7 +301,7 @@ public class BlockEvents {
             try {
                 script.run(player, Bukkit.getServer());
             } catch (Exception | LinkageError exception) {
-                Logs.logWarning("Failed to run Java action in " + eventPath + " of " + sourceID + ".");
+                Logs.logWarning("Failed to run Java action in <blue>" + eventPath + "</blue> of <blue>" + sourceID + "</blue>.");
                 Bukkit.getLogger().warning(exception.toString());
                 Logs.debug(exception);
             }
@@ -364,7 +364,7 @@ public class BlockEvents {
             try {
                 return valueOf(normalized);
             } catch (IllegalArgumentException exception) {
-                Logs.logWarning("Invalid " + eventPath + " executor '" + value + "' in " + sourceID + "; using PLAYER.");
+                Logs.logWarning("Invalid <blue>" + eventPath + "</blue> executor '<blue>" + value + "</blue>' in <blue>" + sourceID + "</blue>; using PLAYER.");
                 return PLAYER;
             }
         }
@@ -381,7 +381,7 @@ public class BlockEvents {
             try {
                 return valueOf(value.toString().trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException exception) {
-                Logs.logWarning("Invalid " + eventPath + " trigger '" + value + "' in " + sourceID + "; skipping event.");
+                Logs.logWarning("Invalid <blue>" + eventPath + "</blue> trigger '<blue>" + value + "</blue>' in <blue>" + sourceID + "</blue>; skipping event.");
                 return null;
             }
         }
@@ -409,7 +409,7 @@ public class BlockEvents {
             try {
                 return valueOf(normalized);
             } catch (IllegalArgumentException exception) {
-                Logs.logWarning("Invalid " + eventPath + " click filter '" + value + "' in " + sourceID + "; using BOTH.");
+                Logs.logWarning("Invalid <blue>" + eventPath + "</blue> click filter '<blue>" + value + "</blue>' in <blue>" + sourceID + "</blue>; using BOTH.");
                 return BOTH;
             }
         }

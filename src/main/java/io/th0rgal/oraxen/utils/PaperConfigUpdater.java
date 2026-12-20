@@ -101,7 +101,7 @@ public final class PaperConfigUpdater {
             }
 
         } catch (IOException e) {
-            Logs.logWarning("Failed to auto-update paper-global.yml: " + e.getMessage());
+            Logs.logWarning("Failed to auto-update paper-global.yml because <blue>" + e.getMessage() + "</blue>");
         }
 
         updatedBlockUpdateSettings = Set.copyOf(updatedSettings);
@@ -134,7 +134,7 @@ public final class PaperConfigUpdater {
                 settings = parseBlockUpdateSettings(Files.readAllLines(configPath));
                 cachedBlockUpdateSettings = settings;
             } catch (IOException e) {
-                Logs.logWarning("Failed to read paper-global.yml: " + e.getMessage());
+                Logs.logWarning("Failed to read paper-global.yml because <blue>" + e.getMessage() + "</blue>");
                 return false;
             }
         }

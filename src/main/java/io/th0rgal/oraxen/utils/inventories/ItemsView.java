@@ -57,8 +57,7 @@ public class ItemsView {
             if (slot == -1) continue;
             File previous = slotOwners.put(slot, entry.getKey());
             if (previous != null && WARNED_SLOT_CONFLICTS.add(previous.getPath() + "|" + entry.getKey().getPath()))
-                Logs.logWarning("Item files " + previous.getName() + " and " + entry.getKey().getName()
-                        + " use the same inventory slot " + (slot + 1) + ", only " + entry.getKey().getName() + " is shown.");
+                Logs.logWarning("Item files <blue>" + previous.getName() + "</blue> and <blue>" + entry.getKey().getName() + "</blue> use the same inventory slot <blue>" + (slot + 1) + "</blue>, only <blue>" + entry.getKey().getName() + "</blue> is shown.");
             guiItems.set(slot, new GuiItem(getGuiItemSlot(entry.getKey()).itemStack, e -> entry.getValue().open(e.getWhoClicked())));
         }
 

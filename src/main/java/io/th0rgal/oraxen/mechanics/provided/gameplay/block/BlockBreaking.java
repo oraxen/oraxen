@@ -25,7 +25,7 @@ public class BlockBreaking {
     public BlockBreaking(ConfigurationSection section, String sourceID) {
         List<?> breakingRules = section.getList("breaking");
         if ((breakingRules == null || breakingRules.isEmpty()) && (section.contains("hardness") || section.contains("drop"))) {
-            Logs.logWarning("Block mechanic " + sourceID + " uses legacy 'hardness'/'drop' keys; please migrate them to a 'breaking' rule.");
+            Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> uses legacy 'hardness'/'drop' keys; please migrate them to a 'breaking' rule.");
             this.rules = parseLegacyRule(section, sourceID);
         } else {
             this.rules = parseRules(breakingRules, sourceID);
@@ -92,20 +92,20 @@ public class BlockBreaking {
             boolean fallback = map.containsKey("else");
             boolean hasMatchers = map.containsKey("when");
             if (!fallback && !hasMatchers) {
-                Logs.logWarning("Block mechanic " + sourceID + " has a breaking rule without 'when' or 'else'; the rule will never match.");
+                Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> has a breaking rule without 'when' or 'else'; the rule will never match.");
             }
             if (fallback && seenFallback) {
-                Logs.logWarning("Block mechanic " + sourceID + " has multiple 'else' breaking rules; only the first 'else' rule will be used.");
+                Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> has multiple 'else' breaking rules; only the first 'else' rule will be used.");
             }
             if (fallback && map.containsKey("when")) {
-                Logs.logWarning("Block mechanic " + sourceID + " has a breaking rule with both 'when' and 'else' keys; 'when' matchers will be ignored and the rule will act as a catch-all fallback.");
+                Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> has a breaking rule with both 'when' and 'else' keys; 'when' matchers will be ignored and the rule will act as a catch-all fallback.");
             }
             List<ToolMatcher> matchers = parseMatchers(map.get("when"), sourceID);
             if (hasMatchers && !fallback && matchers.isEmpty()) {
-                Logs.logWarning("Block mechanic " + sourceID + " has a 'when' breaking rule with no valid tool entries; the rule will never match.");
+                Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> has a 'when' breaking rule with no valid tool entries; the rule will never match.");
             }
             if (!map.containsKey("hardness") && !map.containsKey("drops") && !map.containsKey("durability")) {
-                Logs.logWarning("Block mechanic " + sourceID + " has a breaking rule without 'hardness', 'drops', or 'durability'; using default hardness 1.0 and no drops.");
+                Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> has a breaking rule without 'hardness', 'drops', or 'durability'; using default hardness 1.0 and no drops.");
             }
             double hardness = parseDouble(map.get("hardness"), 1.0D, sourceID);
             Drop drop = parseDrop(map.get("drops"), sourceID);
@@ -124,7 +124,7 @@ public class BlockBreaking {
         if (dropSection != null && factory != null) {
             drop = Drop.createDrop(factory.toolTypes, dropSection, sourceID);
         } else if (dropSection != null) {
-            Logs.logWarning("Block mechanic " + sourceID + " has a legacy 'drop' section, but block tool types are unavailable; no drops will be configured.");
+            Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> has a legacy 'drop' section, but block tool types are unavailable; no drops will be configured.");
         }
 
         return List.of(new Rule(List.of(), true, parseDouble(section.get("hardness"), 1.0D, sourceID), drop, null));
@@ -134,7 +134,7 @@ public class BlockBreaking {
     private DurabilityAction parseDurabilityAction(Object value, String sourceID) {
         if (value == null) return null;
         if (!(value instanceof Map<?, ?> map)) {
-            Logs.logWarning("Invalid durability action in block mechanic " + sourceID + "; expected 'add'/'remove' map.");
+            Logs.logWarning("Invalid durability action in block mechanic <blue>" + sourceID + "</blue>; expected 'add'/'remove' map.");
             return null;
         }
 
@@ -148,7 +148,7 @@ public class BlockBreaking {
         try {
             return Math.max(0, Integer.parseInt(value.toString()));
         } catch (NumberFormatException exception) {
-            Logs.logWarning("Invalid " + key + " value '" + value + "' in block mechanic " + sourceID + "; using " + fallback + " instead.");
+            Logs.logWarning("Invalid <blue>" + key + "</blue> value '<blue>" + value + "</blue>' in block mechanic <blue>" + sourceID + "</blue>; using <blue>" + fallback + "</blue> instead.");
             Logs.debug(exception);
             return fallback;
         }
@@ -162,7 +162,7 @@ public class BlockBreaking {
                 if (matcher != null) matchers.add(matcher);
             }
             if (matchers.isEmpty() && !values.isEmpty()) {
-                Logs.logWarning("Block mechanic " + sourceID + " has a 'when' rule with no valid tool entries; the rule will never match.");
+                Logs.logWarning("Block mechanic <blue>" + sourceID + "</blue> has a 'when' rule with no valid tool entries; the rule will never match.");
             }
             return matchers;
         }
@@ -203,16 +203,16 @@ public class BlockBreaking {
     }
 
     private void logInvalidMatcher(String key, String sourceID) {
-        Logs.logWarning("Invalid breaking.when entry '" + key + "' in block mechanic " + sourceID);
+        Logs.logWarning("Invalid breaking.when entry '<blue>" + key + "</blue>' in block mechanic <blue>" + sourceID + "</blue>");
     }
 
     private void logInvalidItemTagMatcher(String key, NamespacedKey namespacedKey, String sourceID) {
         String path = namespacedKey.getKey();
         if (path.startsWith("mineable/") || path.startsWith("needs_")) {
-            Logs.logWarning("Invalid breaking.when entry '" + key + "' in block mechanic " + sourceID + "; this is a block tag. Use item-registry tool tags instead (e.g. '#minecraft:axes' not '#minecraft:mineable/axe', '#minecraft:pickaxes' not '#minecraft:mineable/pickaxe').");
+            Logs.logWarning("Invalid breaking.when entry '<blue>" + key + "</blue>' in block mechanic <blue>" + sourceID + "</blue>; this is a block tag. Use item-registry tool tags instead (e.g. '#minecraft:axes' not '#minecraft:mineable/axe', '#minecraft:pickaxes' not '#minecraft:mineable/pickaxe').");
             return;
         }
-        Logs.logWarning("Invalid breaking.when entry '" + key + "' in block mechanic " + sourceID + "; # tags must be item-registry tags (e.g. '#minecraft:axes' not '#minecraft:mineable/axe', '#minecraft:pickaxes' not '#minecraft:mineable/pickaxe'), not block-mining or tier tags (e.g. #minecraft:mineable/pickaxe, #minecraft:needs_stone_tool).");
+        Logs.logWarning("Invalid breaking.when entry '<blue>" + key + "</blue>' in block mechanic <blue>" + sourceID + "</blue>; # tags must be item-registry tags (e.g. '#minecraft:axes' not '#minecraft:mineable/axe', '#minecraft:pickaxes' not '#minecraft:mineable/pickaxe'), not block-mining or tier tags (e.g. #minecraft:mineable/pickaxe, #minecraft:needs_stone_tool).");
     }
 
     private NamespacedKey namespacedKey(String key) {
@@ -246,7 +246,7 @@ public class BlockBreaking {
         try {
             return Double.parseDouble(value.toString());
         } catch (NumberFormatException exception) {
-            Logs.logWarning("Invalid hardness value '" + value + "' in block mechanic " + sourceID + "; using " + fallback + " instead.");
+            Logs.logWarning("Invalid hardness value '<blue>" + value + "</blue>' in block mechanic <blue>" + sourceID + "</blue>; using <blue>" + fallback + "</blue> instead.");
             Logs.debug(exception);
             return fallback;
         }

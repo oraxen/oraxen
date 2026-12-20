@@ -135,7 +135,7 @@ final class ItemAssetGenerator {
             Vector newScale = meta.getArmorStandHeadScale();
             Vector existingScale = scaleByModelPath.put(modelFilePath, newScale);
             if (existingScale != null && !sameScale(existingScale, newScale)) {
-                Logs.logWarning("Multiple armor-stand furniture items target the same model with different scale values: " + modelFilePath);
+                Logs.logWarning("Multiple armor-stand furniture items target the model <blue>" + modelFilePath + "</blue> with different scale values.");
                 Logs.logWarning("Using the latest configured scale from item <gold>" + entry.getKey(), true);
             }
         }

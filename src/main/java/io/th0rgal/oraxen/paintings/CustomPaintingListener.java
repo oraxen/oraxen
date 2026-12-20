@@ -158,7 +158,7 @@ public class CustomPaintingListener implements Listener {
         try {
             variantKey = parsePaintingVariantKey(paintingVariant);
         } catch (IllegalArgumentException exception) {
-            Logs.logWarning("Invalid painting_variant '" + paintingVariant + "'");
+            Logs.logWarning("Invalid painting_variant '<blue>" + paintingVariant + "</blue>'");
             Logs.debug(exception);
             return null;
         }
@@ -167,10 +167,10 @@ public class CustomPaintingListener implements Listener {
             Registry<Art> paintingRegistry = RegistryAccess.registryAccess()
                     .getRegistry(RegistryKey.PAINTING_VARIANT);
             Art art = paintingRegistry.get(variantKey);
-            if (art == null) Logs.logWarning("Unknown painting_variant '" + paintingVariant + "'");
+            if (art == null) Logs.logWarning("Unknown painting_variant '<blue>" + paintingVariant + "</blue>'");
             return art;
         } catch (Exception exception) {
-            Logs.logWarning("Failed to resolve painting_variant '" + paintingVariant + "'");
+            Logs.logWarning("Failed to resolve painting_variant '<blue>" + paintingVariant + "</blue>'");
             Logs.debug(exception);
             return null;
         }

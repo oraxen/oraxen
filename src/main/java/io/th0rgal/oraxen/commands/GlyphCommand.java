@@ -46,7 +46,7 @@ public class GlyphCommand {
                             if (!onlyShowPermissable) {
                                 hover = hover.append(emoji.hasPermission(player)
                                         ? Component.text("\nPermitted.", MessageStyle.SUCCESS.color)
-                                        : Component.text("\nNo Permission.", MessageStyle.ERROR.color));
+                                        : Component.text("\nNo permission.", MessageStyle.ERROR.color));
                             }
 
                             page = page.append(AdventureUtils.MINI_MESSAGE.deserialize("<glyph:" + emoji.getName() + ">")

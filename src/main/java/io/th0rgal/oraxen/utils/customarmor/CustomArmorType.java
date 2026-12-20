@@ -16,7 +16,7 @@ public enum CustomArmorType {
         try {
             return CustomArmorType.valueOf(type.toUpperCase(java.util.Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            Logs.logError("Invalid custom armor type " + type + ". Using AUTO.");
+            Logs.logError("The custom armor type <blue>" + type + "</blue> is invalid. Oraxen will use AUTO.");
             return getBestForCurrentVersion();
         }
     }

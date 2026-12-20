@@ -29,7 +29,7 @@ public final class MigrationBackups {
                     + "</blue>.");
             return true;
         } catch (IOException | IllegalArgumentException e) {
-            Logs.logError("Failed to move migrated config: " + file.getName());
+            Logs.logError("Failed to move the migrated config <blue>" + file.getName() + "</blue>");
             Logs.debug(e);
             return false;
         }

@@ -558,7 +558,7 @@ public class ItemBuilder {
             ItemStack remainder = deferredUseRemainder.build(itemResolver);
             setUseRemainder(remainderBuilder == null ? remainder : ItemUpdater.updateItem(remainder));
         } catch (IllegalArgumentException exception) {
-            Logs.logWarning("Invalid use_remainder: " + exception.getMessage() + ". Component will be skipped.");
+            Logs.logWarning("The use_remainder is invalid because <blue>" + exception.getMessage() + "</blue>. The component will be skipped.");
             deferredUseRemainder = null;
         } finally {
             resolvingUseRemainder = false;

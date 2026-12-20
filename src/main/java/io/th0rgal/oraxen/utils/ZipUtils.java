@@ -41,8 +41,8 @@ public class ZipUtils {
         String configured = String.valueOf(Settings.COMPRESSION.getValue());
         Integer level = COMPRESSION_LEVELS.get(configured.toUpperCase(Locale.ROOT));
         if (level != null) return level;
-        Logs.logWarning("Invalid pack.output.compression value " + configured + ", using BEST_COMPRESSION. Valid values are "
-                + String.join(", ", COMPRESSION_LEVELS.keySet()));
+        Logs.logWarning("The pack.output.compression value <blue>" + configured + "</blue> is invalid. Oraxen will use BEST_COMPRESSION. The valid values are <blue>"
+                + String.join(", ", COMPRESSION_LEVELS.keySet()) + "</blue>.");
         return Deflater.BEST_COMPRESSION;
     }
 

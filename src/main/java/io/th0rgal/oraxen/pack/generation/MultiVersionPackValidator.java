@@ -30,21 +30,21 @@ public final class MultiVersionPackValidator {
 
         String uploadType = Settings.UPLOAD_TYPE.toString().toLowerCase(Locale.ROOT);
         if ("self-host".equals(uploadType)) {
-            Logs.logError("Multi-version packs are incompatible with 'self-host' upload type!");
+            Logs.logError("Multi-version packs are incompatible with 'self-host' upload type.");
             Logs.logError("Self-host can only serve a single pack file at /pack.zip");
             Logs.logError("Change 'pack.upload.type' to 'lobfile', 'polymath', 's3', or 'external' to use multi-version packs");
             hasErrors = true;
         }
 
         if (!Settings.UPLOAD.toBool()) {
-            Logs.logWarning("Multi-version packs are enabled but pack upload is disabled!");
+            Logs.logWarning("Multi-version packs are enabled but pack upload is disabled.");
             Logs.logWarning("Set 'pack.upload.enabled: true' to upload packs to players");
         }
 
         boolean hasViaVersion = PluginUtils.isEnabled("ViaVersion") || PluginUtils.isEnabled("ViaBackwards");
 
         if (!hasViaVersion) {
-            Logs.logWarning("Multi-version packs enabled but no version detection plugin found!");
+            Logs.logWarning("Multi-version packs enabled but no version detection plugin found.");
             Logs.logWarning("Install ViaVersion to detect player client versions");
             Logs.logWarning("Without version detection, all players will receive the server's pack version");
         }

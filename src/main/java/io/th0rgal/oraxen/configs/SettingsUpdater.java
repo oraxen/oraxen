@@ -48,7 +48,7 @@ public class SettingsUpdater {
             String key = existingPath(settings, entry.getKey());
             if (settings.contains(key)) {
                 if (settings.getBoolean("general.auto-update.settings", true))
-                    Logs.logWarning("Found outdated setting-path " + key + ". This will be updated.");
+                    Logs.logWarning("The outdated setting path <blue>" + key + "</blue> will be updated.");
                 mergeMissing(settings, settings.get(key), entry.getValue());
                 settings.set(key, null);
 
@@ -129,7 +129,7 @@ public class SettingsUpdater {
         oldPath = existingPath(settings, oldPath);
         if (!settings.contains(oldPath)) return;
         if (settings.getBoolean("general.auto-update.settings", true))
-            Logs.logWarning("Found outdated setting-path " + oldPath + ". This will be updated.");
+            Logs.logWarning("The outdated setting path <blue>" + oldPath + "</blue> will be updated.");
         mergeMissing(settings, settings.get(oldPath), newPath);
         settings.set(oldPath, null);
     }
@@ -160,7 +160,7 @@ public class SettingsUpdater {
         for (String originalKey : keys) {
             String key = existingPath(settings, originalKey);
             if (settings.contains(key) && settings.getBoolean("general.auto-update.settings", true)) {
-                Logs.logWarning("Found outdated setting " + key + ". This will be removed.");
+                Logs.logWarning("The outdated setting <blue>" + key + "</blue> will be removed.");
                 String notice = REMOVAL_NOTICES.get(originalKey);
                 if (notice != null) Logs.logWarning(notice);
             }

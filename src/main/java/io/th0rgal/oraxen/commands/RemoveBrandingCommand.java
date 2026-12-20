@@ -71,7 +71,7 @@ public class RemoveBrandingCommand {
                         try {
                             return updateLangFile(path);
                         } catch (IOException e) {
-                            Logs.logWarning("Failed to update branding entries in " + path.getFileName());
+                            Logs.logWarning("Failed to update branding entries in <blue>" + path.getFileName() + "</blue>");
                             if (Settings.DEBUG.toBool())
                                 Logs.debug(e);
                             return 0;
@@ -123,7 +123,7 @@ public class RemoveBrandingCommand {
         } catch (JsonSyntaxException ignored) {
         }
 
-        Logs.logWarning("Skipping invalid JSON while removing branding from " + path.getFileName());
+        Logs.logWarning("Skipping invalid JSON while removing branding from <blue>" + path.getFileName() + "</blue>");
         return new JsonObject();
     }
 }

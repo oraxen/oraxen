@@ -42,7 +42,7 @@ public class RepairCommand {
 
                     } else if (!"all".equals(type)) {
                         AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
-                                "Unknown repair type <type>. Use <accent>hand</accent> or <accent>all</accent>.",
+                                "The repair type <type> is unknown. Use <accent>hand</accent> or <accent>all</accent>.",
                                 MessageStyle.value("type", type)));
                     } else if (player.hasPermission("oraxen.command.repair.all")) {
                         ItemStack[] items = ArrayUtils.addAll(player.getInventory().getStorageContents(),

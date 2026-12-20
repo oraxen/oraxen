@@ -351,7 +351,7 @@ public class RemoveDefaultsCommand {
                 Files.writeString(globalLanguage, GSON.toJson(language) + System.lineSeparator(), StandardCharsets.UTF_8);
         } catch (IOException | IllegalArgumentException exception) {
             failedOperations.incrementAndGet();
-            Logs.logWarning("Failed to remove bundled language entries from " + globalLanguage.getFileName());
+            Logs.logWarning("Failed to remove bundled language entries from <blue>" + globalLanguage.getFileName() + "</blue>");
             Logs.debug(exception);
         }
     }
@@ -424,7 +424,7 @@ public class RemoveDefaultsCommand {
             }
         } catch (IOException e) {
             failedOperations.incrementAndGet();
-            Logs.logWarning("Failed to delete default path: " + path.getFileName());
+            Logs.logWarning("Failed to delete the default path <blue>" + path.getFileName() + "</blue>");
             if (Settings.DEBUG.toBool())
                 Logs.debug(e);
         }
@@ -436,7 +436,7 @@ public class RemoveDefaultsCommand {
             deletedFiles.incrementAndGet();
         } catch (IOException e) {
             failedOperations.incrementAndGet();
-            Logs.logWarning("Failed to delete default file: " + path.getFileName());
+            Logs.logWarning("Failed to delete the default file <blue>" + path.getFileName() + "</blue>");
             if (Settings.DEBUG.toBool())
                 Logs.debug(e);
         }

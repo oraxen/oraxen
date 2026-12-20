@@ -39,7 +39,7 @@ public final class LegacyDatapackCleaner {
                 BukkitWrapper.get().setDatapackEnabled(name, false);
                 BukkitWrapper.get().setDatapackEnabled(FILE_PACK_PREFIX + name, false);
             } catch (RuntimeException exception) {
-                Logs.logWarning("Failed to disable legacy Oraxen datapack '" + name + "': " + exception.getMessage());
+                Logs.logWarning("Failed to disable legacy Oraxen datapack '<blue>" + name + "</blue>' because <blue>" + exception.getMessage() + "</blue>");
                 Logs.debug(exception);
             }
             clear(name, datapackRoots, Logs::logWarning);

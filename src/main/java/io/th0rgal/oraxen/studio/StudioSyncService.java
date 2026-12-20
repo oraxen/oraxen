@@ -268,7 +268,7 @@ public class StudioSyncService {
                     connection.channel(),
                     (event, payload) -> scheduleCheck(),
                     () -> {
-                        Logs.logSuccess("Connected to Oraxen Studio live sync (" + connection.channel() + ")");
+                        Logs.logSuccess("Connected to Oraxen Studio live sync (<blue>" + connection.channel() + "</blue>)");
                         // Catch up on anything that happened while we were offline.
                         scheduleCheck();
                     });
@@ -284,7 +284,7 @@ public class StudioSyncService {
             Logs.logWarning(e.getMessage());
         } catch (StudioApiException e) {
             if (e.status() == 401 || e.status() == 403) {
-                Logs.logWarning("Oraxen Studio live sync is off: " + e.getMessage());
+                Logs.logWarning("Oraxen Studio live sync is off because <blue>" + e.getMessage() + "</blue>.");
             } else {
                 retryConnect(gen, attempt, e.getMessage());
             }
@@ -296,7 +296,7 @@ public class StudioSyncService {
     /** Studio may be briefly unreachable (deploys, outages): retry with backoff up to 10 minutes apart. */
     private void retryConnect(int gen, int attempt, String reason) {
         long delaySeconds = Math.min(600, 15L << Math.min(attempt, 6));
-        Logs.logWarning("Could not reach Oraxen Studio (" + reason + "); retrying in " + delaySeconds + "s.");
+        Logs.logWarning("Could not reach Oraxen Studio because <blue>" + reason + "</blue>. Retrying in <blue>" + delaySeconds + "</blue>s.");
         SchedulerUtil.runTaskLaterAsync(plugin, delaySeconds * 20L, () -> connectWorkspaceSocket(gen, attempt + 1));
     }
 
@@ -316,7 +316,7 @@ public class StudioSyncService {
             StudioApiClient.Connection connection = api().connection(secret);
             StudioSyncState state = StudioSyncState.load(dataFolder(), connection.workspaceId());
             if (connection.pushRequestedAt() != null) {
-                Logs.logInfo("Oraxen Studio requested this server's files, pushing...");
+                Logs.logInfo("Oraxen Studio requested the server files. Pushing them now.");
                 pushToStudio(Bukkit.getConsoleSender(), true);
             } else if (state.base() == null) {
                 // Never synced with this workspace (just paired, or upgraded from an older
@@ -324,16 +324,16 @@ public class StudioSyncService {
                 if (!initialSyncHintShown) {
                     initialSyncHintShown = true;
                     Logs.logWarning("Oraxen Studio is connected but not synced yet. Run /oraxen studio push to upload "
-                            + "this server's files, or /oraxen studio pull to download the workspace.");
+                            + "the server files, or /oraxen studio pull to download the workspace.");
                 }
             } else if (connection.rev() != state.rev()) {
-                Logs.logInfo("Oraxen Studio revision #" + connection.rev() + " is available, pulling changes...");
+                Logs.logInfo("Oraxen Studio revision #<blue>" + connection.rev() + "</blue> is available. Pulling the changes now.");
                 pullFromStudio(Bukkit.getConsoleSender());
             }
         } catch (StudioApiException e) {
-            Logs.logWarning("Oraxen Studio: " + e.getMessage());
+            Logs.logWarning("Oraxen Studio synchronization failed because <blue>" + e.getMessage() + "</blue>.");
         } catch (Exception e) {
-            Logs.logWarning("Could not check Oraxen Studio for changes: " + e.getMessage());
+            Logs.logWarning("Could not check Oraxen Studio for changes because <blue>" + e.getMessage() + "</blue>");
         }
     }
 
@@ -352,12 +352,12 @@ public class StudioSyncService {
                     return;
                 }
 
-                Logs.logInfo("Oraxen Studio pairing code: " + pairing.code() + " -> " + pairing.connectUrl());
+                Logs.logInfo("The Oraxen Studio pairing code is <blue>" + pairing.code() + "</blue>. Connect at <blue>" + pairing.connectUrl() + "</blue>.");
                 sendMessage(sender,
-                        "<prefix><info>Click to connect your server to Oraxen Studio: "
+                        "<prefix><info>Open Oraxen Studio in your browser to connect this server. "
                                 + "<click:open_url:'" + pairing.connectUrl() + "'><hover:show_text:'<accent>Open Oraxen Studio in your browser'>"
                                 + "<accent><underlined>" + pairing.connectUrl() + "</underlined></accent></hover></click> "
-                                + "<gray>(Code: <accent>" + pairing.code() + "</accent>)");
+                                + "The pairing code is <accent>" + pairing.code() + "</accent>.");
                 watchForPairingCompletion(api, pairing, sender, pairGen);
             } catch (Exception e) {
                 if (pairGen == pairingGeneration.get()) {
@@ -433,9 +433,9 @@ public class StudioSyncService {
                 Logs.debug(e);
             }
             sendMessage(sender,
-                    "<prefix><success>Successfully connected server to Oraxen Studio workspace <accent>"
-                            + result.workspaceName() + "</accent>! Run <accent>/oraxen studio push</accent> "
-                            + "to upload this server's files, or <accent>/oraxen studio pull</accent> to download the workspace.");
+                    "<prefix><success>The server is connected to the Oraxen Studio workspace <accent>"
+                            + result.workspaceName() + "</accent>. Run <accent>/oraxen studio push</accent> "
+                            + "to upload the server files, or <accent>/oraxen studio pull</accent> to download the workspace.");
             start();
         });
     }
@@ -461,7 +461,7 @@ public class StudioSyncService {
                 }
             });
         }
-        sendMessage(sender, "<prefix><success>Disconnected server from Oraxen Studio.");
+        sendMessage(sender, "<prefix><success>The server was disconnected from Oraxen Studio.");
     }
 
     // --------------------------------------------------------------------- push
@@ -473,14 +473,14 @@ public class StudioSyncService {
     public void pushToStudio(@Nullable CommandSender sender, boolean force) {
         String secret = getSecret();
         if (secret.isEmpty()) {
-            sendMessage(sender, "<prefix><error>Server is not connected to Oraxen Studio. Run <accent>/oraxen studio connect</accent> first.");
+            sendMessage(sender, "<prefix><error>The server is not connected to Oraxen Studio. Run <accent>/oraxen studio connect</accent> first.");
             return;
         }
         if (!tryBeginSync()) {
             sendMessage(sender, "<prefix><warning>A Studio sync operation is already in progress.");
             return;
         }
-        sendMessage(sender, "<prefix><info>Pushing Oraxen configurations and pack assets to Oraxen Studio...");
+        sendMessage(sender, "<prefix><info>The Oraxen configuration and pack assets are being pushed to Oraxen Studio.");
         SchedulerUtil.runTaskAsync(plugin, () -> {
             String pushId = null;
             boolean pullAfter = false;
@@ -491,8 +491,7 @@ public class StudioSyncService {
                 List<String> unsupported = new ArrayList<>();
                 Map<String, FileEntry> local = StudioFileSync.localManifest(dataFolder(), unsupported);
                 if (!unsupported.isEmpty()) {
-                    Logs.logWarning("Oraxen Studio skips " + unsupported.size() + " file(s) whose names contain %, ? or #: "
-                            + String.join(", ", unsupported.subList(0, Math.min(5, unsupported.size()))));
+                    Logs.logWarning("Oraxen Studio skips <blue>" + unsupported.size() + "</blue> file(s) because their names contain %, ? or #. Affected files include <blue>" + String.join(", ", unsupported.subList(0, Math.min(5, unsupported.size()))) + "</blue>.");
                 }
 
                 StudioApiClient.PushPlan plan = api.beginPush(secret, local, state.base(), force);
@@ -509,9 +508,9 @@ public class StudioSyncService {
 
                 pullAfter = completePushSyncState(state, dataFolder(), connection.workspaceId(), result.rev(),
                         local, force, () -> api.manifest(secret));
-                sendMessage(sender, "<prefix><success>Pushed <accent>" + result.uploaded()
-                        + "</accent> file(s) to Oraxen Studio (revision #" + result.rev() + ", "
-                        + plan.unchanged() + " unchanged, " + result.deleted() + " deleted).");
+                sendMessage(sender, "<prefix><success>The push uploaded <accent>" + result.uploaded()
+                        + "</accent> file(s) to Oraxen Studio. Revision <accent>#" + result.rev() + "</accent> has <accent>"
+                        + plan.unchanged() + "</accent> unchanged file(s) and <accent>" + result.deleted() + "</accent> deletion(s).");
             } catch (StudioApiException e) {
                 if ("conflict".equals(e.code())) {
                     sendMessage(sender, conflictMessage(e.details()));
@@ -544,10 +543,10 @@ public class StudioSyncService {
             paths.add(c.getAsJsonObject().get("path").getAsString());
         }
         int count = details.has("conflict_count") ? details.get("conflict_count").getAsInt() : conflicts.size();
-        return "<prefix><warning>Studio push stopped: " + count + " file(s) were changed in Studio since this "
-                + "server last synced (" + String.join(", ", paths) + (count > paths.size() ? ", ..." : "") + "). "
+        return "<prefix><warning>The Studio push stopped because <accent>" + count + "</accent> file(s) changed in Studio since this "
+                + "server last synced (<accent>" + String.join(", ", paths) + (count > paths.size() ? ", and more" : "") + "</accent>). "
                 + "Run <accent>/oraxen studio pull</accent> first, or <accent>/oraxen studio push force</accent> "
-                + "to overwrite Studio (previous versions are kept in Studio's history).";
+                + "to overwrite Studio. Previous versions are kept in the Studio history.";
     }
 
     // --------------------------------------------------------------------- pull
@@ -555,14 +554,14 @@ public class StudioSyncService {
     public void pullFromStudio(@Nullable CommandSender sender) {
         String secret = getSecret();
         if (secret.isEmpty()) {
-            sendMessage(sender, "<prefix><error>Server is not connected to Oraxen Studio. Run <accent>/oraxen studio connect</accent> first.");
+            sendMessage(sender, "<prefix><error>The server is not connected to Oraxen Studio. Run <accent>/oraxen studio connect</accent> first.");
             return;
         }
         if (!tryBeginSync()) {
             sendMessage(sender, "<prefix><warning>A Studio sync operation is already in progress.");
             return;
         }
-        sendMessage(sender, "<prefix><info>Pulling latest changes from Oraxen Studio...");
+        sendMessage(sender, "<prefix><info>The latest changes are being pulled from Oraxen Studio.");
         SchedulerUtil.runTaskAsync(plugin, () -> {
             boolean reloadScheduled = false;
             try {
@@ -588,11 +587,10 @@ public class StudioSyncService {
                 state.recordSync(connection.workspaceId(), remote.rev(), StudioFileSync.hashes(remote.files()));
                 state.save(dataFolder());
                 if (!plan.localChanges().isEmpty()) {
-                    Logs.logWarning("Oraxen Studio replaced " + plan.localChanges().size()
-                            + " file(s) that were also edited on this server; the server versions are in plugins/Oraxen/.studio-backup/");
+                    Logs.logWarning("Oraxen Studio replaced <blue>" + plan.localChanges().size() + "</blue> file(s) that were also edited on this server; the server versions are in plugins/Oraxen/.studio-backup/");
                 }
                 if (changed.isEmpty()) {
-                    sendMessage(sender, "<prefix><success>Already up to date with Oraxen Studio (revision #" + remote.rev() + ").");
+                    sendMessage(sender, "<prefix><success>Oraxen Studio is already up to date at revision <accent>#" + remote.rev() + "</accent>.");
                 } else {
                     reloadScheduled = true;
                     scheduleReloadAfterPull(sender, changed.size(), remote.rev(), remote.files());
@@ -624,9 +622,9 @@ public class StudioSyncService {
                             () -> plugin.getFontManager().sendGlyphTabCompletion(player));
                 }
                 sendMessage(sender,
-                        "<prefix><success>Synced <accent>" + changedCount
-                                + "</accent> changed file(s) from Oraxen Studio (revision #"
-                                + rev + ") and refreshed resource pack.");
+                        "<prefix><success><accent>" + changedCount
+                                + "</accent> changed file(s) were synced from Oraxen Studio at revision <accent>#"
+                                + rev + "</accent>, and the resource pack was refreshed.");
             } finally {
                 finishSync();
             }
@@ -699,9 +697,7 @@ public class StudioSyncService {
                 if (now != null && !now.sha256().equalsIgnoreCase(entry.sha256())) rewritten.add(path);
             });
             if (rewritten.isEmpty()) return;
-            Logs.logInfo("Oraxen updated " + rewritten.size() + " synced file(s) while loading them ("
-                    + String.join(", ", rewritten.subList(0, Math.min(3, rewritten.size())))
-                    + "); sending them back to Oraxen Studio.");
+            Logs.logInfo("Oraxen updated <blue>" + rewritten.size() + "</blue> synced file(s) while loading them (<blue>" + String.join(", ", rewritten.subList(0, Math.min(3, rewritten.size()))) + "</blue>); sending them back to Oraxen Studio.");
             pushToStudio(null, false);
         } catch (IOException e) {
             Logs.debug(e);
@@ -749,12 +745,16 @@ public class StudioSyncService {
         sendMessage(sender, "<prefix><error>" + message + ".");
         String detail = exception.getMessage();
         if (detail != null && !detail.isBlank())
-            sendMessage(sender, "<error>" + AdventureUtils.MINI_MESSAGE_EMPTY.escapeTags(detail));
+            sendMessage(sender, "<error>" + AdventureUtils.MINI_MESSAGE_EMPTY.escapeTags(detail), false);
     }
 
     private void sendMessage(@Nullable CommandSender sender, String miniMessage) {
+        sendMessage(sender, miniMessage, true);
+    }
+
+    private void sendMessage(@Nullable CommandSender sender, String miniMessage, boolean enforceCopy) {
         Runnable sendTask = () -> {
-            var component = MessageStyle.parse(miniMessage);
+            var component = enforceCopy ? MessageStyle.parse(miniMessage) : MessageStyle.parseRaw(miniMessage);
             AdventureUtils.sendMessage(Bukkit.getConsoleSender(), component);
             if (sender != null && sender != Bukkit.getConsoleSender()) {
                 AdventureUtils.sendMessage(sender, component);

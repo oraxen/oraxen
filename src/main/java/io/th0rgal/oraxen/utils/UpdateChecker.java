@@ -84,7 +84,7 @@ public final class UpdateChecker implements Listener {
                 notifyOnlinePlayers(availableVersion);
         } catch (Exception exception) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("Failed to fetch the latest Oraxen release: " + exception.getMessage());
+                Logs.logWarning("Failed to fetch the latest Oraxen release because <blue>" + exception.getMessage() + "</blue>");
                 Logs.debug(exception);
             }
         }
@@ -109,7 +109,7 @@ public final class UpdateChecker implements Listener {
 
     private static void sendUpdateMessage(Player player, String version) {
         player.sendMessage(MessageStyle.WARNING.prefixed(
-                "Version <version> is available, you are running an outdated version.",
+                "Version <version> is available. This server is running an outdated version.",
                 MessageStyle.value("version", version)));
     }
 
@@ -117,11 +117,11 @@ public final class UpdateChecker implements Listener {
         // Read the raw value: a numeric YAML value (e.g. "interval: 24") is not a String
         long interval = parseIntervalMillis(String.valueOf(value));
         if (interval < 0) {
-            Logs.logWarning("Invalid general.update-checker.interval '" + value + "'; using 24h.");
+            Logs.logWarning("Invalid general.update-checker.interval '<blue>" + value + "</blue>'; using 24h.");
             return DEFAULT_INTERVAL;
         }
         if (interval < MIN_INTERVAL) {
-            Logs.logWarning("general.update-checker.interval '" + value + "' is too short; using the 10m minimum.");
+            Logs.logWarning("general.update-checker.interval '<blue>" + value + "</blue>' is too short; using the 10m minimum.");
             return MIN_INTERVAL;
         }
         return interval;

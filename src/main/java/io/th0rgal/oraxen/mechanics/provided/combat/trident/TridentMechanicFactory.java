@@ -63,8 +63,7 @@ public class TridentMechanicFactory extends MechanicFactory implements Listener 
             mechanics.put(mechanic.getItemID(), mechanic);
             return mechanic;
         } catch (IllegalArgumentException exception) {
-            Logs.logWarning("Invalid trident mechanic for " + section.getParent().getParent().getName()
-                    + ".\n" + exception.getMessage());
+            Logs.logWarning("Invalid trident mechanic for <blue>" + section.getParent().getParent().getName() + "</blue>.\n<blue>" + exception.getMessage() + "</blue>");
             return null;
         }
     }
