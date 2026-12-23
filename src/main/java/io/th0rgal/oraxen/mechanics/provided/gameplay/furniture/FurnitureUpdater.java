@@ -70,15 +70,23 @@ public class FurnitureUpdater implements Listener {
                         BlockLocation parsedRoot = BlockLocation.parseOrNull(serializedRoot);
                         if (parsedRoot == null) return;
                         Location rootLoc = parsedRoot.toLocation(loadedBlock.getWorld());
-                        if (!rootLoc.isChunkLoaded()) return;
-                        if (mechanic.getBaseEntity(rootLoc.getBlock()) != null) return;
-
                         float yaw = BlockHelpers.getPDC(loadedBlock).getOrDefault(ORIENTATION_KEY, PersistentDataType.FLOAT, 0f);
-                        mechanic.getLocations(yaw, rootLoc, mechanic.getBarriers()).forEach(loc -> {
-                            loc.getBlock().setType(Material.AIR);
-                            BlockHelpers.removePDC(loc.getBlock());
-                        });
-                        mechanic.place(rootLoc, yaw, BlockFace.UP);
+                        Runnable repair = () -> {
+                            if (!rootLoc.isChunkLoaded()) return;
+                            if (mechanic.getBaseEntity(rootLoc.getBlock()) != null) return;
+                            mechanic.getLocations(yaw, rootLoc, mechanic.getBarriers()).forEach(loc -> {
+                                if (Bukkit.isOwnedByCurrentRegion(loc)) {
+                                    loc.getBlock().setType(Material.AIR);
+                                    BlockHelpers.removePDC(loc.getBlock());
+                                }
+                            });
+                            mechanic.place(rootLoc, yaw, BlockFace.UP);
+                        };
+                        if (Bukkit.isOwnedByCurrentRegion(rootLoc)) {
+                            repair.run();
+                        } else {
+                            SchedulerUtil.runAtLocation(rootLoc, repair);
+                        }
                     });
                 }
             }), OraxenPlugin.get());
