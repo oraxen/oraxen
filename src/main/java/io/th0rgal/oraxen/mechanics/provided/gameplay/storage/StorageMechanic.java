@@ -8,6 +8,7 @@ import dev.triumphteam.gui.guis.Gui;
 import dev.triumphteam.gui.guis.StorageGui;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.OraxenBlocks;
+import io.th0rgal.oraxen.api.OraxenFurniture;
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.items.ItemBuilder;
 import io.th0rgal.oraxen.mechanics.Mechanic;
@@ -48,6 +49,7 @@ public class StorageMechanic {
     private static final Set<Block> lockedBlockStorages = ConcurrentHashMap.newKeySet();
     private static final Map<Block, ItemStack[]> pendingBlockContents = new ConcurrentHashMap<>();
     private static final Set<UUID> lockedEntityStorages = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, ItemStack[]> pendingEntityContents = new ConcurrentHashMap<>();
     public static final NamespacedKey STORAGE_KEY = new NamespacedKey(OraxenPlugin.get(), "storage");
     public static final NamespacedKey PERSONAL_STORAGE_KEY = new NamespacedKey(OraxenPlugin.get(), "personal_storage");
     private final int rows;
@@ -98,9 +100,17 @@ public class StorageMechanic {
         lockedBlockStorages.clear();
         pendingBlockContents.clear();
         lockedEntityStorages.clear();
+        pendingEntityContents.clear();
     }
 
     private static void persistEntityStorage(@Nullable Entity entity, ItemStack[] items) {
+        if (entity == null) return;
+        FurnitureMechanic mechanic = OraxenFurniture.getFurnitureMechanic(entity);
+        boolean shulker = mechanic != null && mechanic.getStorage() != null && mechanic.getStorage().isShulker();
+        persistEntityStorage(entity, items, shulker);
+    }
+
+    private static void persistEntityStorage(@Nullable Entity entity, ItemStack[] items, boolean shulker) {
         if (entity == null) return;
 
         entity.getPersistentDataContainer().set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
@@ -112,7 +122,7 @@ public class StorageMechanic {
         if (itemMeta == null) return;
 
         PersistentDataContainer itemPdc = itemMeta.getPersistentDataContainer();
-        if (!itemPdc.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) return;
+        if (!shulker && !itemPdc.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) return;
 
         itemPdc.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
         furnitureItem.setItemMeta(itemMeta);
@@ -136,11 +146,36 @@ public class StorageMechanic {
                 : pdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
     }
 
-    private static ItemStack[] resolveEntityStorageItems(@NotNull Entity baseEntity, @Nullable StorageGui gui) {
+    private ItemStack[] resolveEntityStorageItems(@NotNull Entity baseEntity, @Nullable StorageGui gui) {
+        if (frameStorages.containsKey(baseEntity) && gui != null) {
+            return gui.getInventory().getContents();
+        }
+        ItemStack[] pending = pendingEntityContents.get(baseEntity.getUniqueId());
+        if (pending != null) return pending;
+
         PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
-        return (frameStorages.containsKey(baseEntity) && gui != null)
-                ? gui.getInventory().getContents()
-                : pdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
+        if (isShulker()) {
+            ItemStack furnitureItem = FurnitureMechanic.getFurnitureItem(baseEntity);
+            if (furnitureItem != null && furnitureItem.getItemMeta() != null) {
+                PersistentDataContainer shulkerPdc = furnitureItem.getItemMeta().getPersistentDataContainer();
+                if (shulkerPdc.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
+                    return shulkerPdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
+                }
+            }
+        }
+        return pdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
+    }
+
+    public static ItemStack[] clampContents(ItemStack[] contents, int maxSlots, @Nullable Location dropLocation) {
+        if (contents.length <= maxSlots) return contents;
+        if (dropLocation != null && dropLocation.isWorldLoaded() && Bukkit.isOwnedByCurrentRegion(dropLocation)) {
+            for (int i = maxSlots; i < contents.length; i++) {
+                ItemStack overflow = contents[i];
+                if (overflow != null && !overflow.getType().isAir())
+                    dropLocation.getWorld().dropItemNaturally(dropLocation, overflow);
+            }
+        }
+        return Arrays.copyOf(contents, maxSlots);
     }
 
     private static void closeAllViewers(@Nullable StorageGui gui) {
@@ -337,30 +372,36 @@ public class StorageMechanic {
         }
     }
 
-    public void dropStorageContent(FurnitureMechanic mechanic, Entity baseEntity) {
+    public boolean dropStorageContent(FurnitureMechanic mechanic, Entity baseEntity) {
         UUID entityId = baseEntity.getUniqueId();
-        if (!lockedEntityStorages.add(entityId)) return;
+        if (!lockedEntityStorages.add(entityId)) return false;
         try {
             StorageGui gui = frameStorages.remove(baseEntity);
+            ItemStack[] pending = pendingEntityContents.remove(entityId);
             PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
-            ItemStack[] items = gui != null ? snapshotContents(gui) : resolveEntityStorageItems(baseEntity, null);
+            ItemStack[] items = gui != null ? snapshotContents(gui)
+                    : pending != null ? pending : resolveEntityStorageItems(baseEntity, null);
             pdc.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
 
             closeGuiViewers(gui);
 
+            boolean droppedShulker = false;
             if (isShulker()) {
-                ItemStack defaultItem = OraxenItems.getItemById(mechanic.getItemID()).build();
-                ItemStack shulker = FurnitureMechanic.getFurnitureItem(baseEntity);
+                boolean hasContents = Arrays.stream(items).anyMatch(item -> item != null && !item.getType().isAir());
+                ItemStack shulker = hasContents ? FurnitureMechanic.getFurnitureItem(baseEntity) : null;
                 if (shulker != null) {
+                    ItemBuilder defaultBuilder = OraxenItems.getItemById(mechanic.getItemID());
+                    ItemStack defaultItem = defaultBuilder != null ? defaultBuilder.build() : null;
                     ItemMeta shulkerMeta = shulker.getItemMeta();
                     if (shulkerMeta != null) {
                         shulkerMeta.getPersistentDataContainer().set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
-                        ItemMeta defaultMeta = defaultItem.getItemMeta();
+                        ItemMeta defaultMeta = defaultItem != null ? defaultItem.getItemMeta() : null;
                         ItemUtils.setDisplayName(shulkerMeta,
                                 defaultMeta != null ? ItemUtils.getDisplayName(defaultMeta) : null);
                         shulker.setItemMeta(shulkerMeta);
                     }
                     baseEntity.getWorld().dropItemNaturally(baseEntity.getLocation(), shulker);
+                    droppedShulker = true;
                 }
             } else for (ItemStack item : items) {
                 if (item == null) continue;
@@ -368,6 +409,7 @@ public class StorageMechanic {
             }
 
             pdc.remove(STORAGE_KEY);
+            return droppedShulker;
         } finally {
             // frameStorages.remove() already called at start of try block
             lockedEntityStorages.remove(entityId);
@@ -507,8 +549,10 @@ public class StorageMechanic {
 
         gui.setOpenGuiAction(event -> {
             playerStorages.add(player);
-            if (storagePDC.has(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY))
-                gui.getInventory().setContents(Objects.requireNonNull(storagePDC.get(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY)));
+            if (storagePDC.has(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
+                ItemStack[] contents = Objects.requireNonNull(storagePDC.get(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY));
+                gui.getInventory().setContents(clampContents(contents, rows * 9, player.getLocation()));
+            }
         });
 
         gui.setCloseGuiAction(event -> {
@@ -540,9 +584,11 @@ public class StorageMechanic {
         gui.setOpenGuiAction(event -> {
             if (isBlockStorageLocked(block)) return;
             ItemStack[] pending = pendingBlockContents.get(block);
-            if (pending != null) gui.getInventory().setContents(pending);
-            else if (storagePDC.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY))
-                gui.getInventory().setContents(storagePDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{}));
+            if (pending != null) gui.getInventory().setContents(clampContents(pending, rows * 9, location));
+            else if (storagePDC.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
+                ItemStack[] contents = storagePDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
+                gui.getInventory().setContents(clampContents(contents, rows * 9, location));
+            }
         });
 
         gui.setCloseGuiAction(event -> {
@@ -572,64 +618,77 @@ public class StorageMechanic {
         return gui;
     }
 
-    private void persistEntityStorageLater(Entity baseEntity, StorageGui gui, PersistentDataContainer storagePDC) {
+    private void persistEntityStorageLater(Entity baseEntity, StorageGui gui) {
         SchedulerUtil.runForEntityLater(baseEntity, 3L, () -> {
             if (!canPersistEntityStorage(baseEntity, gui)) return;
-            storagePDC.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, gui.getInventory().getContents());
+            persistEntityStorage(baseEntity, snapshotContents(gui), isShulker());
         }, () -> {});
     }
 
     private void loadEntityStorageContents(StorageGui gui, Entity baseEntity, PersistentDataContainer storagePDC,
-                                           boolean shulker, @Nullable PersistentDataContainer shulkerPDC) {
+                                           boolean shulker) {
         if (isEntityStorageLocked(baseEntity)) return;
         if (gui.getInventory().getViewers().size() > 1) return;
 
-        ItemStack[] contents = !shulker && storagePDC.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)
-                ? storagePDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{})
-                : shulker && shulkerPDC != null && shulkerPDC.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)
-                ? shulkerPDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{})
-                : new ItemStack[]{};
-        gui.getInventory().setContents(contents);
-    }
-
-    private void persistEntityStorageOnClose(StorageGui gui, Entity baseEntity, PersistentDataContainer storagePDC,
-                                             boolean shulker, @Nullable PersistentDataContainer shulkerPDC) {
-        if (!canPersistEntityStorage(baseEntity, gui)) return;
-        if (gui.getInventory().getViewers().size() <= 1) {
-            if (shulker && shulkerPDC != null) {
-                shulkerPDC.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, gui.getInventory().getContents());
-            } else {
-                storagePDC.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, gui.getInventory().getContents());
+        ItemStack[] contents = pendingEntityContents.get(baseEntity.getUniqueId());
+        if (contents == null) {
+            if (shulker) {
+                ItemStack furnitureItem = FurnitureMechanic.getFurnitureItem(baseEntity);
+                PersistentDataContainer shulkerPDC = furnitureItem != null && furnitureItem.getItemMeta() != null
+                        ? furnitureItem.getItemMeta().getPersistentDataContainer() : null;
+                if (shulkerPDC != null && shulkerPDC.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
+                    contents = shulkerPDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
+                }
+            }
+            if (contents == null) {
+                contents = storagePDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
             }
         }
+        gui.getInventory().setContents(clampContents(contents, rows * 9, baseEntity.getLocation()));
+    }
+
+    private void persistEntityStorageOnClose(StorageGui gui, Entity baseEntity, boolean shulker) {
+        if (!canPersistEntityStorage(baseEntity, gui)) return;
+        if (gui.getInventory().getViewers().size() > 1) return;
+
+        ItemStack[] contents = snapshotContents(gui);
+        UUID entityId = baseEntity.getUniqueId();
+        Runnable persist = () -> {
+            if (!canPersistEntityStorage(baseEntity, gui)) return;
+            persistEntityStorage(baseEntity, contents, shulker);
+            if (hasCloseSound() && baseEntity.getLocation().isChunkLoaded())
+                AdventureUtils.playSound(baseEntity.getLocation(), closeSound, Sound.Source.MASTER, volume, pitch);
+            playOpenAnimation(baseEntity, closeAnimation);
+        };
+        if (Bukkit.isOwnedByCurrentRegion(baseEntity)) {
+            pendingEntityContents.remove(entityId);
+            persist.run();
+            return;
+        }
+        pendingEntityContents.put(entityId, contents);
+        SchedulerUtil.runForEntity(baseEntity, () -> {
+            if (pendingEntityContents.remove(entityId, contents)) persist.run();
+        }, () -> pendingEntityContents.remove(entityId, contents));
     }
 
     private StorageGui createGui(Entity baseEntity) {
-        Location location = baseEntity.getLocation();
         ItemStack furnitureItem = FurnitureMechanic.getFurnitureItem(baseEntity);
         if (furnitureItem == null) return null;
         PersistentDataContainer storagePDC = baseEntity.getPersistentDataContainer();
-        PersistentDataContainer itemPDC = furnitureItem.getItemMeta().getPersistentDataContainer();
         boolean shulker = isShulker();
-        PersistentDataContainer shulkerPDC = shulker ? itemPDC : null;
         StorageGui gui = Gui.storage().title(AdventureUtils.MINI_MESSAGE.deserialize(title)).rows(rows).create();
 
         // Slight delay to catch stacks sometimes moving too fast
         gui.setDefaultClickAction(event -> {
             if (event.getCursor() != null && event.getCursor().getType() != Material.AIR || event.getCurrentItem() != null) {
-                persistEntityStorageLater(baseEntity, gui, storagePDC);
+                persistEntityStorageLater(baseEntity, gui);
             }
         });
 
         // If it's a shulker, get the itemstack array of the items pdc, otherwise use the frame pdc
-        gui.setOpenGuiAction(event -> loadEntityStorageContents(gui, baseEntity, storagePDC, shulker, shulkerPDC));
+        gui.setOpenGuiAction(event -> loadEntityStorageContents(gui, baseEntity, storagePDC, shulker));
 
-        gui.setCloseGuiAction(event -> {
-            persistEntityStorageOnClose(gui, baseEntity, storagePDC, shulker, shulkerPDC);
-            if (hasCloseSound() && baseEntity.getLocation().isChunkLoaded())
-                AdventureUtils.playSound(location, closeSound, Sound.Source.MASTER, volume, pitch);
-            playOpenAnimation(baseEntity, closeAnimation);
-        });
+        gui.setCloseGuiAction(event -> persistEntityStorageOnClose(gui, baseEntity, shulker));
 
         return gui;
     }

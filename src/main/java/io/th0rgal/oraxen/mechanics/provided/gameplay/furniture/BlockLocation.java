@@ -9,6 +9,7 @@ import org.bukkit.configuration.serialization.ConfigurationSerialization;
 import org.bukkit.persistence.PersistentDataAdapterContext;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -66,9 +67,27 @@ public class BlockLocation implements ConfigurationSerializable {
 
     public BlockLocation(String serializedBlockLocation) {
         String[] values = serializedBlockLocation.split(",");
-        this.x = Integer.parseInt(values[0]);
-        this.y = Integer.parseInt(values[1]);
-        this.z = Integer.parseInt(values[2]);
+        if (values.length != 3) {
+            throw new IllegalArgumentException("Invalid serialized BlockLocation: '" + serializedBlockLocation + "'");
+        }
+        this.x = Integer.parseInt(values[0].trim());
+        this.y = Integer.parseInt(values[1].trim());
+        this.z = Integer.parseInt(values[2].trim());
+    }
+
+    @Nullable
+    public static BlockLocation parseOrNull(@Nullable String serializedBlockLocation) {
+        if (serializedBlockLocation == null || serializedBlockLocation.isBlank()) return null;
+        String[] values = serializedBlockLocation.split(",");
+        if (values.length != 3) return null;
+        try {
+            return new BlockLocation(
+                    Integer.parseInt(values[0].trim()),
+                    Integer.parseInt(values[1].trim()),
+                    Integer.parseInt(values[2].trim()));
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     public BlockLocation(Map<String, Integer> coordinatesMap) {

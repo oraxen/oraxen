@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 /**
@@ -37,7 +38,9 @@ public class MultiVersionUploadManager {
     private MultiVersionPackSender packSender;
     private PackReceiver receiver;
     private volatile boolean cancelled = false;
-    private PackVersionManager versionManager;
+    private final Object uploadLock = new Object();
+    private final AtomicLong uploadSequence = new AtomicLong();
+    private volatile PackVersionManager versionManager;
 
     // Tracks SHA1 hashes from the previous upload to detect content changes.
     // Only sends packs to online players when at least one pack version changed,
@@ -60,8 +63,11 @@ public class MultiVersionUploadManager {
      * @param sendToPlayers Whether to send packs to online players
      */
     public void uploadAndSendToPlayers(PackVersionManager versionManager, boolean reload, boolean sendToPlayers) {
-        this.versionManager = versionManager;
+        if (this.versionManager == null) {
+            this.versionManager = versionManager;
+        }
         cancelled = false;
+        final long generation = uploadSequence.incrementAndGet();
 
         if (!Settings.UPLOAD.toBool()) {
             Logs.logWarning("Pack upload is disabled in settings");
@@ -78,9 +84,12 @@ public class MultiVersionUploadManager {
 
         SchedulerUtil.runTaskAsync(() -> {
             try {
-                if (cancelled) return;
-                UploadSummary summary = uploadAllVersions(versionManager);
-                if (cancelled) return;
+                UploadSummary summary;
+                synchronized (uploadLock) {
+                    if (isAborted(generation)) return;
+                    summary = uploadAllVersions(versionManager, generation);
+                }
+                if (isAborted(generation)) return;
                 if (summary.allCancelled()) {
                     Logs.logWarning("Multi-version pack upload was cancelled by a plugin");
                     return;
@@ -89,12 +98,16 @@ public class MultiVersionUploadManager {
                 // Capture the parameter in a local so the lambda cannot observe a
                 // later overwrite of the `this.versionManager` instance field.
                 final PackVersionManager vm = versionManager;
-                SchedulerUtil.runTask(() -> distributePacksToPlayers(vm, sendToPlayers, contentChanged));
+                SchedulerUtil.runTask(() -> distributePacksToPlayers(vm, sendToPlayers, contentChanged, generation));
             } catch (Exception e) {
                 Logs.logError("Failed to upload and send multi-version packs: " + e.getMessage());
                 Logs.debug(e);
             }
         });
+    }
+
+    private boolean isAborted(long generation) {
+        return cancelled || uploadSequence.get() != generation;
     }
 
     private void registerReceiverIfNeeded() {
@@ -104,9 +117,10 @@ public class MultiVersionUploadManager {
         }
     }
 
-    private void distributePacksToPlayers(PackVersionManager vm, boolean sendToPlayers, boolean contentChanged) {
-        if (cancelled) return;
+    private void distributePacksToPlayers(PackVersionManager vm, boolean sendToPlayers, boolean contentChanged, long generation) {
+        if (isAborted(generation)) return;
 
+        this.versionManager = vm;
         if (packSender != null) {
             packSender.unregister();
         }
@@ -120,7 +134,7 @@ public class MultiVersionUploadManager {
                 MultiVersionPackSender sender = packSender;
                 for (Player player : Bukkit.getOnlinePlayers()) {
                     SchedulerUtil.runForEntity(player, () -> {
-                        if (!cancelled) sender.sendPack(player);
+                        if (!isAborted(generation)) sender.sendPack(player);
                     });
                 }
             }
@@ -134,7 +148,7 @@ public class MultiVersionUploadManager {
      * Versions whose pre-upload event is cancelled are skipped and keep no upload data.
      * Versions whose ZIP failed to build are not uploaded and keep their previous upload data.
      */
-    private UploadSummary uploadAllVersions(PackVersionManager versionManager) {
+    private UploadSummary uploadAllVersions(PackVersionManager versionManager, long generation) {
         Collection<PackVersion> versions = versionManager.getAllVersions();
         Logs.logInfo("Uploading " + versions.size() + " pack versions...");
 
@@ -144,7 +158,7 @@ public class MultiVersionUploadManager {
         int versionIndex = 0;
         int cancelledVersions = 0;
         for (PackVersion packVersion : versions) {
-            if (cancelled) return UploadSummary.ABORTED;
+            if (isAborted(generation)) return UploadSummary.ABORTED;
             if (packVersion.isBuildFailed()) {
                 keepPreviousUpload(packVersion);
                 String sha1Hex = packVersion.getPackSHA1Hex();
@@ -155,8 +169,8 @@ public class MultiVersionUploadManager {
                 HostingProvider provider = createProviderPerVersion && versionIndex++ > 0
                         ? HostingProviderFactory.createHostingProvider(false)
                         : firstProvider;
-                VersionUploadResult result = uploadPackVersion(packVersion, provider);
-                if (cancelled) return UploadSummary.ABORTED;
+                VersionUploadResult result = uploadPackVersion(packVersion, provider, generation);
+                if (isAborted(generation)) return UploadSummary.ABORTED;
                 if (result == VersionUploadResult.CANCELLED) {
                     cancelledVersions++;
                     continue;
@@ -198,8 +212,8 @@ public class MultiVersionUploadManager {
                 + " because its pack failed to build" + (packVersion.getPackURL() != null ? ", keeping the previous download URL" : ""));
     }
 
-    private VersionUploadResult uploadPackVersion(PackVersion packVersion, HostingProvider provider) throws IOException {
-        if (cancelled) return VersionUploadResult.ABORTED;
+    private VersionUploadResult uploadPackVersion(PackVersion packVersion, HostingProvider provider, long generation) throws IOException {
+        if (isAborted(generation)) return VersionUploadResult.ABORTED;
 
         if (!new OraxenPackPreUploadEvent().callEvent()) {
             packVersion.setPackURL(null);
@@ -209,7 +223,7 @@ public class MultiVersionUploadManager {
             Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion() + ", cancelled by a plugin");
             return VersionUploadResult.CANCELLED;
         }
-        if (cancelled) return VersionUploadResult.ABORTED;
+        if (isAborted(generation)) return VersionUploadResult.ABORTED;
         Logs.logInfo("Uploading pack for Minecraft " + packVersion.getMinecraftVersion() + "...");
 
         // Upload pack (provider calculates SHA-1 internally)
@@ -217,7 +231,7 @@ public class MultiVersionUploadManager {
         if (!success) {
             throw new IOException("Failed to upload pack");
         }
-        if (cancelled) return VersionUploadResult.ABORTED;
+        if (isAborted(generation)) return VersionUploadResult.ABORTED;
 
         // Capture provider state NOW, before the next upload overwrites it.
         Supplier<String> urlSource = provider.getPackURLSource();
@@ -284,6 +298,7 @@ public class MultiVersionUploadManager {
 
     public void unregister() {
         cancelled = true;
+        uploadSequence.incrementAndGet();
         if (packSender != null) {
             packSender.unregister();
             packSender = null;

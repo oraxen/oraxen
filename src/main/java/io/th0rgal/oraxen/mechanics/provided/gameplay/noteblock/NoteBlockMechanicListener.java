@@ -538,14 +538,13 @@ public class NoteBlockMechanicListener implements Listener {
 
         // This method is run for placing on custom blocks aswell, so this should not be called for vanilla blocks
         if (targetOraxen != null) {
-
-            OraxenBlocks.place(targetOraxen.getItemID(), target.getLocation());
-
             OraxenNoteBlockPlaceEvent oraxenPlaceEvent = new OraxenNoteBlockPlaceEvent(targetOraxen, target, player, item, hand);
             if (!oraxenPlaceEvent.callEvent()) {
                 target.setBlockData(oldData);
                 return false;
             }
+
+            OraxenBlocks.place(targetOraxen.getItemID(), target.getLocation());
             if (targetOraxen.isStorage()) targetOraxen.getStorage().loadStorageContent(target, item);
 
             if (targetOraxen.isFalling() && target.getRelative(BlockFace.DOWN).getType().isAir()) {

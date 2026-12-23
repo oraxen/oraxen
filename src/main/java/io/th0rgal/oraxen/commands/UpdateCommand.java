@@ -119,9 +119,10 @@ public class UpdateCommand {
                 // Return if there is a baseEntity
                 if (baseEntity != null) continue;
 
-                Location rootLoc = new BlockLocation(BlockHelpers.getPDC(block).getOrDefault(ROOT_KEY, DataType.STRING, "")).toLocation(block.getWorld());
+                BlockLocation parsedRoot = BlockLocation.parseOrNull(BlockHelpers.getPDC(block).get(ROOT_KEY, DataType.STRING));
+                if (parsedRoot == null) continue;
+                Location rootLoc = parsedRoot.toLocation(block.getWorld());
                 float yaw = BlockHelpers.getPDC(block).getOrDefault(ORIENTATION_KEY, PersistentDataType.FLOAT, 0f);
-                if (rootLoc == null) continue;
 
                 // Stored root data may point anywhere (it exists precisely to repair
                 // broken data); repair on the region thread that owns the root.

@@ -92,10 +92,16 @@ public class ShiftProvider {
     }
 
     /**
+     * Hard bound on pixel shift magnitude per invocation to prevent unbounded string
+     * allocations from untrusted shift values (e.g. player-supplied MiniMessage tags).
+     */
+    public static final int MAX_ABS_SHIFT = 8192;
+
+    /**
      * Gets a string of characters that, when rendered, will shift text by the
      * specified pixels.
      * Uses binary decomposition to find the optimal combination of shift
-     * characters.
+     * characters. Values outside {@code [-MAX_ABS_SHIFT, MAX_ABS_SHIFT]} are clamped.
      *
      * @param pixels The number of pixels to shift (positive = right, negative =
      *               left)
@@ -107,9 +113,10 @@ public class ShiftProvider {
             return "";
         }
 
+        int clamped = Math.clamp(pixels, -MAX_ABS_SHIFT, MAX_ABS_SHIFT);
         StringBuilder result = new StringBuilder();
-        boolean negative = pixels < 0;
-        int remaining = Math.abs(pixels);
+        boolean negative = clamped < 0;
+        int remaining = Math.abs(clamped);
         int[] shiftCodepoints = negative ? negativeShiftCodepoints : positiveShiftCodepoints;
 
         // Decompose into powers of 2 from largest to smallest

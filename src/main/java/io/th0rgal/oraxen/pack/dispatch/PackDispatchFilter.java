@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -60,11 +61,32 @@ public final class PackDispatchFilter {
      * Returns {@code true} when the configured stop list does not exclude a pre-join connection.
      */
     public static boolean canSendPackForConnection(Object connection) {
+        return canSendPackForConnection(connection, null);
+    }
+
+    /**
+     * Returns {@code true} when the configured stop list does not exclude a pre-join connection.
+     */
+    public static boolean canSendPackForConnection(Object connection, @Nullable UUID playerId) {
         List<VersionLimit> limits = getConfiguredLimits();
         if (limits.isEmpty()) return true;
 
-        Integer protocolVersion = resolveProtocolVersion(connection);
-        return canSendPack(protocolVersion, null, limits);
+        Integer protocolVersion = resolveProtocolVersion(connection, playerId);
+        String fallbackVersion = protocolVersion != null ? getVersionStringForProtocol(protocolVersion) : null;
+        return canSendPack(protocolVersion, fallbackVersion, limits);
+    }
+
+    /**
+     * Attempts to resolve a protocol version from a Paper pre-join/configuration connection,
+     * preferring ViaVersion client detection by UUID when available.
+     */
+    @Nullable
+    public static Integer resolveProtocolVersion(@Nullable Object connection, @Nullable UUID playerId) {
+        if (playerId != null) {
+            Integer viaProtocol = PlayerVersionDetector.getPlayerProtocolVersion(playerId);
+            if (viaProtocol != null && viaProtocol > 0) return viaProtocol;
+        }
+        return resolveProtocolVersion(connection);
     }
 
     /**

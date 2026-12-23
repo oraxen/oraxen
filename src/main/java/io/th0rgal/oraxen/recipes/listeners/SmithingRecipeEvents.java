@@ -98,7 +98,7 @@ public class SmithingRecipeEvents implements Listener {
         if (!(selected instanceof Keyed keyed)) return;
         if (recipes.isConfiguredSmithingRecipe(keyed.getKey())
                 && (!recipes.hasSmithingPermission(event.getWhoClicked(), keyed.getKey())
-                || recipes.hasSmithingTransform(keyed.getKey()) && event.isShiftClick()
+                || (recipes.hasSmithingTransform(keyed.getKey()) || selected != inventory.getRecipe()) && event.isShiftClick()
                 || !recipes.matchesSmithing(keyed.getKey(), event.getInventory().getInputTemplate(),
                 event.getInventory().getInputEquipment(), event.getInventory().getInputMineral())
                 || selected instanceof SmithingTransformRecipe smithing

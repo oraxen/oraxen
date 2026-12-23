@@ -9,6 +9,7 @@ import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.MinecraftVersion;
 import io.th0rgal.oraxen.utils.HashUtils;
 import io.th0rgal.oraxen.utils.PlatformCapabilities;
+import io.th0rgal.oraxen.utils.ResourcePackFormatUtil;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
 import io.th0rgal.oraxen.utils.SemanticServerVersion;
 import io.th0rgal.oraxen.utils.VirtualFile;
@@ -77,6 +78,8 @@ import java.util.Map;
 public class MultiVersionPackGenerator {
 
     private static final MinecraftVersion GENERATED_CORE_SHADER_MIN_VERSION = new MinecraftVersion("1.21.4");
+    private static final int SPLIT_ATLAS_MIN_FORMAT = ResourcePackFormatUtil.getPackFormatForVersion(
+            new MinecraftVersion("1.21.11"));
     private static final String BLOCKS_ATLAS_PATH = "assets/minecraft/atlases/blocks.json";
     private static final String ITEMS_ATLAS_PATH = "assets/minecraft/atlases/items.json";
 
@@ -201,6 +204,7 @@ public class MultiVersionPackGenerator {
         MinecraftVersion minecraftVersion = new MinecraftVersion(packVersion.getMinecraftVersion());
         boolean supportsSplitAtlas = PlatformCapabilities.supportsSplitItemAtlas(
                 SemanticServerVersion.parse(packVersion.getMinecraftVersion()));
+        boolean retainsItemsAtlas = supportsSplitAtlas || packVersion.getMaxFormatInclusive() >= SPLIT_ATLAS_MIN_FORMAT;
         byte[] itemsAtlasBytes = supportsSplitAtlas ? null : findMaterializedContent(materializedFiles, ITEMS_ATLAS_PATH);
 
         // Create fresh VirtualFiles for this pack version
@@ -209,7 +213,7 @@ public class MultiVersionPackGenerator {
             if (isPackMcmeta(mFile.path)) {
                 continue;
             }
-            if (!supportsSplitAtlas && ITEMS_ATLAS_PATH.equals(mFile.path)) {
+            if (!retainsItemsAtlas && ITEMS_ATLAS_PATH.equals(mFile.path)) {
                 continue;
             }
             if (shouldExcludeGeneratedCoreShader(minecraftVersion, mFile.path, mFile.content)) {

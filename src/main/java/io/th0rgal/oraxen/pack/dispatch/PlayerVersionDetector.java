@@ -3,6 +3,7 @@ package io.th0rgal.oraxen.pack.dispatch;
 import io.th0rgal.oraxen.utils.MinecraftRelease;
 import io.th0rgal.oraxen.utils.PluginUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,6 +50,9 @@ public class PlayerVersionDetector {
     }
 
     private static boolean tryInitializeViaVersion() {
+        if (Bukkit.getServer() == null) {
+            return false;
+        }
         if (!PluginUtils.isEnabled("ViaVersion") && !PluginUtils.isEnabled("ViaBackwards")) {
             return false;
         }
@@ -102,34 +106,50 @@ public class PlayerVersionDetector {
         if (player == null) {
             return null;
         }
+        return getPlayerProtocolVersion(player, player.getUniqueId());
+    }
 
+    /**
+     * Gets the protocol version of a connecting or online player by UUID (used during pre-join configuration).
+     *
+     * @param playerId Player UUID
+     * @return Protocol version number, or null if detection failed or unavailable
+     */
+    @Nullable
+    public static Integer getPlayerProtocolVersion(@Nullable UUID playerId) {
+        if (playerId == null) {
+            return null;
+        }
+        return getPlayerProtocolVersion(null, playerId);
+    }
+
+    @Nullable
+    private static Integer getPlayerProtocolVersion(@Nullable Player player, @Nullable UUID playerId) {
         // Ensure detector is initialized (lazy initialization)
         if (!initialized) {
             initialize();
         }
 
         try {
-            switch (detectionMethod) {
-                case VIA_VERSION:
-                    return getViaVersionProtocol(player);
-                default:
-                    return null;
-            }
+            return switch (detectionMethod) {
+                case VIA_VERSION -> getViaVersionProtocol(player, playerId);
+                default -> null;
+            };
         } catch (Exception e) {
-            String playerName = player.getName();
-            Logs.logWarning("Failed to detect protocol version for " + playerName + ": " + e.getMessage());
+            String targetName = player != null ? player.getName() : String.valueOf(playerId);
+            Logs.logWarning("Failed to detect protocol version for " + targetName + ": " + e.getMessage());
             return null;
         }
     }
 
     @Nullable
-    private static Integer getViaVersionProtocol(Player player) throws Exception {
+    private static Integer getViaVersionProtocol(@Nullable Player player, @Nullable UUID playerId) throws Exception {
         if (viaApiInstance == null || viaVersionGetPlayerVersionMethod == null) {
             return null;
         }
 
         Object argument = switch (viaVersionArgType) {
-            case UUID -> player.getUniqueId();
+            case UUID -> playerId != null ? playerId : (player != null ? player.getUniqueId() : null);
             case PLAYER, OBJECT -> player;
             default -> null;
         };

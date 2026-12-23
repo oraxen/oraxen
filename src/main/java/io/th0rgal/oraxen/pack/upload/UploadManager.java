@@ -21,6 +21,7 @@ import org.bukkit.plugin.Plugin;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class UploadManager {
 
@@ -31,6 +32,8 @@ public class UploadManager {
     private final boolean enabled;
     private final Map<String, Object> uploadSettings;
     private final HostingProvider hostingProvider;
+    private final Object uploadLock = new Object();
+    private final AtomicLong uploadSequence = new AtomicLong();
     private volatile PackSender packSender;
     private PackReceiver receiver;
     private volatile boolean cancelled = false;
@@ -69,27 +72,36 @@ public class UploadManager {
             return;
 
         cancelled = false;
+        final long generation = uploadSequence.incrementAndGet();
         registerReceiverIfNeeded();
 
         final long time = System.currentTimeMillis();
         SchedulerUtil.runTaskAsync(() -> {
-            if (cancelled) return;
+            if (isAborted(generation)) return;
 
-            if (!new OraxenPackPreUploadEvent().callEvent() || cancelled) return;
+            if (!new OraxenPackPreUploadEvent().callEvent() || isAborted(generation)) return;
 
-            if (!uploadPack(resourcePack, time)) return;
-
-            boolean contentChanged = updateTrackingState();
-            if (cancelled) return;
+            boolean contentChanged;
+            synchronized (uploadLock) {
+                if (isAborted(generation)) return;
+                if (!uploadPack(resourcePack, time)) return;
+                if (isAborted(generation)) return;
+                contentChanged = updateTrackingState();
+            }
+            if (isAborted(generation)) return;
 
             // Bukkit listener registration is not thread-safe, so swap and
             // register the pack sender on the global region thread.
             SchedulerUtil.runTask(() -> {
-                if (cancelled) return;
+                if (isAborted(generation)) return;
                 updatePackSenderInstance(updatePackSender);
-                distributePacksToPlayers(contentChanged);
+                distributePacksToPlayers(contentChanged, generation);
             });
         });
+    }
+
+    private boolean isAborted(long generation) {
+        return cancelled || uploadSequence.get() != generation;
     }
 
     private void registerReceiverIfNeeded() {
@@ -136,14 +148,14 @@ public class UploadManager {
         }
     }
 
-    private void distributePacksToPlayers(boolean contentChanged) {
+    private void distributePacksToPlayers(boolean contentChanged, long generation) {
         if (PackSender.isAnyDispatchEnabled()) {
             PackSender sender = packSender;
             sender.register();
             if (contentChanged) {
                 for (Player player : Bukkit.getOnlinePlayers())
                     SchedulerUtil.runForEntity(player, () -> {
-                        if (!cancelled) sender.sendPack(player);
+                        if (!isAborted(generation)) sender.sendPack(player);
                     });
             }
         } else if (packSender != null) {
@@ -153,6 +165,7 @@ public class UploadManager {
 
     public void unregister() {
         cancelled = true;
+        uploadSequence.incrementAndGet();
         if (hostingProvider instanceof io.th0rgal.oraxen.pack.upload.hosts.SelfHost selfHost) {
             selfHost.stopServer();
         }

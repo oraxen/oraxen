@@ -78,7 +78,7 @@ public class RecipesEventsManager implements Listener {
     public void onTrade(InventoryClickEvent event) {
         Inventory inventory = event.getInventory();
         if (!(inventory instanceof MerchantInventory merchantInventory)) return;
-        if (event.getSlot() != 2 || merchantInventory.getSelectedRecipe() == null) return;
+        if (event.getRawSlot() != 2 || merchantInventory.getSelectedRecipe() == null) return;
 
         String first = OraxenItems.getIdByItem(merchantInventory.getItem(0)), second = OraxenItems.getIdByItem(merchantInventory.getItem(1));
         ArrayList<ItemStack> ingredients = new ArrayList<>(merchantInventory.getSelectedRecipe().getIngredients());
@@ -166,8 +166,16 @@ public class RecipesEventsManager implements Listener {
                     new RecipeCrafting.Match(null, CountedCrafting.usedOnce(ingredients)), true, (matched, matrix) -> crafted.clone());
             return;
         }
-        if (registration != null && registration.transform() == null && recipe != event.getRecipe())
+        if (registration != null && registration.transform() == null && recipe != event.getRecipe()) {
+            if (event.isShiftClick()) {
+                RecipeCrafting.Match effectiveMatch = match != null
+                        ? match : new RecipeCrafting.Match(null, CountedCrafting.usedOnce(ingredients));
+                CountedCrafting.take(event, registration.matcher(), effectiveMatch, true,
+                        (matched, matrix) -> withBackpackContents(registeredResult(recipe, registration, matched), matrix));
+                return;
+            }
             event.setCurrentItem(withBackpackContents(recipe.getResult(), event.getInventory().getMatrix()));
+        }
         // One transformed output depends on one source. Vanilla bulk crafting would reuse it.
         if (registration != null && registration.transform() != null) {
             if (event.isShiftClick()) {

@@ -4,6 +4,7 @@ import com.jeff_media.morepersistentdatatypes.DataType;
 import dev.triumphteam.gui.guis.Gui;
 import dev.triumphteam.gui.guis.StorageGui;
 import io.th0rgal.oraxen.api.OraxenItems;
+import io.th0rgal.oraxen.mechanics.provided.gameplay.storage.StorageMechanic;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.InventoryUtils;
 import net.kyori.adventure.sound.Sound;
@@ -44,7 +45,7 @@ public class BackpackListener implements Listener {
     // Cancels placing backpacks if the base material is a block
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onBlockPlace(final BlockPlaceEvent event) {
-        if (isBackpack(event.getPlayer().getInventory().getItemInMainHand()))
+        if (isBackpack(event.getItemInHand()))
             event.setCancelled(true);
     }
 
@@ -137,7 +138,8 @@ public class BackpackListener implements Listener {
             Player player = (Player) event.getPlayer();
             openBackpacks.put(player.getUniqueId(), gui);
             ItemStack[] contents = pdc.get(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY);
-            if (contents != null) gui.getInventory().setContents(contents);
+            if (contents != null)
+                gui.getInventory().setContents(StorageMechanic.clampContents(contents, mechanic.getRows() * 9, player.getLocation()));
             if (mechanic.hasOpenSound())
                 AdventureUtils.playSound(player, mechanic.getOpenSound(), Sound.Source.MASTER, mechanic.getVolume(), mechanic.getPitch());
         });
@@ -166,7 +168,9 @@ public class BackpackListener implements Listener {
 
     private void openBackpack(Player player) {
         ItemStack itemInHand = player.getInventory().getItemInMainHand();
+        if (itemInHand.getAmount() > 1) return;
         BackpackMechanic mechanic = (BackpackMechanic) factory.getMechanic(OraxenItems.getIdByItem(itemInHand));
+        if (mechanic == null) return;
         StorageGui gui = createGUI(mechanic, itemInHand.clone(), player.getInventory().getHeldItemSlot());
         if (gui == null) return;
         gui.open(player);

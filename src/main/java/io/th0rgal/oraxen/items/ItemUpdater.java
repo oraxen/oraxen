@@ -56,6 +56,7 @@ import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -568,9 +569,10 @@ public class ItemUpdater implements Listener {
             PersistentDataContainer oldPdc = oldMeta.getPersistentDataContainer();
             PersistentDataContainer itemPdc = itemMeta.getPersistentDataContainer();
 
-            // Transfer over all PDC entries from oldItem to newItem
+            // Transfer over all PDC entries from oldItem to newItem, then re-apply configured template PDC.
             List<Map<?, ?>> oldPdcMap = PersistentDataSerializer.toMapList(oldPdc);
             PersistentDataSerializer.fromMapList(oldPdcMap, itemPdc);
+            applyTemplatePersistentData(newItemBuilder, itemPdc);
 
             // If oldItem had all enchantments removed, don't restore configured enchantments
             if (oldMeta.getEnchants().isEmpty() && !newMeta.getEnchants().isEmpty()) {
@@ -586,10 +588,25 @@ public class ItemUpdater implements Listener {
             }
 
             if (!newItemBuilder.hasComponent("custom_model_data")) {
-                Integer cmd = CustomModelDataHelper.getCustomModelData(newMeta);
-                if (cmd == null)
-                    cmd = CustomModelDataHelper.getCustomModelData(oldMeta);
-                CustomModelDataHelper.setCustomModelData(itemMeta, cmd);
+                CustomModelDataHelper.ComponentData newCmd = CustomModelDataHelper.getComponentData(newMeta);
+                if (newCmd != null) {
+                    if (newCmd.floats().isEmpty() && newCmd.strings().isEmpty()) {
+                        CustomModelDataHelper.ComponentData oldCmd = CustomModelDataHelper.getComponentData(oldMeta);
+                        if (oldCmd != null) {
+                            CustomModelDataHelper.setComponentData(itemMeta, oldCmd.strings(), oldCmd.floats());
+                        } else {
+                            Integer cmd = CustomModelDataHelper.getCustomModelData(oldMeta);
+                            if (cmd != null) CustomModelDataHelper.setCustomModelData(itemMeta, cmd);
+                        }
+                    } else {
+                        CustomModelDataHelper.setComponentData(itemMeta, newCmd.strings(), newCmd.floats());
+                    }
+                } else {
+                    Integer cmd = CustomModelDataHelper.getCustomModelData(newMeta);
+                    if (cmd == null)
+                        cmd = CustomModelDataHelper.getCustomModelData(oldMeta);
+                    CustomModelDataHelper.setCustomModelData(itemMeta, cmd);
+                }
             }
 
             // If OraxenItem has no lore, we should assume that 3rd-party plugin has added lore
@@ -617,7 +634,8 @@ public class ItemUpdater implements Listener {
                 else leatherMeta.setColor(newLeatherMeta.getColor());
             }
 
-            if (itemMeta instanceof PotionMeta potionMeta && oldMeta instanceof PotionMeta oldPotionMeta) {
+            if (itemMeta instanceof PotionMeta potionMeta && oldMeta instanceof PotionMeta oldPotionMeta
+                    && newItemBuilder.rawColor() == null) {
                 potionMeta.setColor(oldPotionMeta.getColor());
             }
 
@@ -625,7 +643,8 @@ public class ItemUpdater implements Listener {
                 mapMeta.setColor(oldMapMeta.getColor());
             }
 
-            if (itemMeta instanceof ArmorMeta armorMeta && oldMeta instanceof ArmorMeta oldArmorMeta) {
+            if (itemMeta instanceof ArmorMeta armorMeta && oldMeta instanceof ArmorMeta oldArmorMeta
+                    && !(newMeta instanceof ArmorMeta newArmorMeta && newArmorMeta.hasTrim())) {
                 armorMeta.setTrim(oldArmorMeta.getTrim());
             }
 
@@ -715,6 +734,16 @@ public class ItemUpdater implements Listener {
 
         // Metadata transfer can restore components from the old stack or the base material.
         return nmsHandler.applyGenericComponents(newItem, Map.of(), newItemBuilder.unsetComponents());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void applyTemplatePersistentData(ItemBuilder builder, PersistentDataContainer targetPdc) {
+        for (Map.Entry<PersistentDataSpace, Object> entry : builder.persistentDataEntries().entrySet()) {
+            PersistentDataSpace<?, ?> space = entry.getKey();
+            targetPdc.set(space.namespacedKey(),
+                    (PersistentDataType<?, Object>) space.dataType(),
+                    entry.getValue());
+        }
     }
 
 }

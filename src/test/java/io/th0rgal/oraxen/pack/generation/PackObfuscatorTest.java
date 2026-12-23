@@ -603,6 +603,46 @@ class PackObfuscatorTest {
         assertTrue(files.stream().anyMatch(f -> f.getPath().equals("version/" + texturePath)));
     }
 
+    @Test
+    void itemsAtlasDirectoryEntriesIncludeNonMinecraftNamespaces() throws Exception {
+        List<VirtualFile> files = new ArrayList<>();
+        files.add(file("assets/minecraft/atlases/items.json", """
+                {
+                  "sources": [
+                    {
+                      "type": "directory",
+                      "source": "custom",
+                      "prefix": "custom/"
+                    }
+                  ]
+                }
+                """));
+        files.add(file("assets/oraxen/models/item/blade.json", """
+                {
+                  "parent": "item/generated",
+                  "textures": {
+                    "layer0": "oraxen:custom/blade"
+                  }
+                }
+                """));
+        files.add(file("assets/oraxen/textures/custom/blade.png", "png"));
+
+        PackObfuscator.obfuscate(files, "SIMPLE", false);
+
+        VirtualFile atlasFile = files.stream()
+                .filter(file -> file.getPath().equals("assets/minecraft/atlases/items.json"))
+                .findFirst()
+                .orElseThrow();
+        String content = new String(atlasFile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        JsonObject atlas = JsonParser.parseString(content).getAsJsonObject();
+        var sources = atlas.getAsJsonArray("sources");
+
+        assertEquals(2, sources.size());
+        JsonObject addedSource = sources.get(1).getAsJsonObject();
+        assertTrue(addedSource.get("resource").getAsString().startsWith("oraxen:t/"));
+        assertTrue(addedSource.get("sprite").getAsString().startsWith("oraxen:t/"));
+    }
+
     private static VirtualFile file(String path, String content) {
         int slash = path.lastIndexOf('/');
         return new VirtualFile(path.substring(0, slash), path.substring(slash + 1),

@@ -23,6 +23,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.apache.commons.io.FileUtils;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
@@ -34,6 +35,7 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public class ConfigsManager {
 
@@ -280,7 +282,18 @@ public class ConfigsManager {
     private YamlConfiguration validate(ResourcesManager resourcesManager, String configName,
             YamlConfiguration defaultConfiguration) {
         File configurationFile = resourcesManager.extractConfiguration(configName);
-        YamlConfiguration configuration = OraxenYaml.loadConfiguration(configurationFile);
+        return validateLoadedFile(configurationFile, configName, defaultConfiguration, Logs::logError);
+    }
+
+    YamlConfiguration validateLoadedFile(File configurationFile, String configName,
+            YamlConfiguration defaultConfiguration, Consumer<String> errorLogger) {
+        YamlConfiguration configuration = tryLoadYaml(configurationFile, errorLogger);
+        if (configuration == null) {
+            errorLogger.accept("Preserving invalid YAML file " + configurationFile.getName()
+                    + " on disk; using bundled defaults in memory until the syntax error is fixed.");
+            return copyFallbackConfiguration(configName, defaultConfiguration);
+        }
+
         boolean updated = configName.equals("settings.yml") && SettingsUpdater.migrateBeforeDefaults(configuration);
         boolean miningConfigMigrated = configName.equals("mechanics.yml")
                 && MiningConfigMigration.migrateFactory(configuration);
@@ -294,10 +307,40 @@ public class ConfigsManager {
                     MigrationBackups.moveToMigrated(plugin.getDataFolder(), configurationFile);
                 configuration.save(configurationFile);
             } catch (IOException e) {
-                Logs.logError("Failed to save updated configuration file: " + configurationFile.getName());
+                errorLogger.accept("Failed to save updated configuration file: " + configurationFile.getName());
                 Logs.debug(e);
             }
         return configuration;
+    }
+
+    static @Nullable YamlConfiguration tryLoadYaml(File file, Consumer<String> errorLogger) {
+        YamlConfiguration config = new YamlConfiguration();
+        config.options().parseComments(true);
+        try {
+            config.load(file);
+            return config;
+        } catch (InvalidConfigurationException e) {
+            errorLogger.accept("Error loading YAML configuration file " + file.getName() + ": " + e.getMessage());
+            return null;
+        } catch (IOException e) {
+            errorLogger.accept("Failed to read YAML configuration file " + file.getName() + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    static YamlConfiguration copyFallbackConfiguration(String configName, YamlConfiguration defaultConfiguration) {
+        YamlConfiguration copy = new YamlConfiguration();
+        copy.options().parseComments(true);
+        try {
+            copy.loadFromString(defaultConfiguration.saveToString());
+        } catch (InvalidConfigurationException ignored) {
+            // Default configuration was already serialized by YamlConfiguration.
+        }
+        if (configName.equals("settings.yml")) {
+            // Prevent first-run IntroductionGuide persistence from overwriting an invalid settings.yml on disk.
+            copy.set(Settings.INTRODUCTION_CONSOLE_SENT.getPath(), true);
+        }
+        return copy;
     }
 
     private boolean updateDefaultKeys(String configName, YamlConfiguration configuration,
@@ -883,7 +926,7 @@ public class ConfigsManager {
         ConfigurationSection itemConfig = fallbackItemConfig(fallback);
         ItemLoader errorLoader = new ItemLoader(itemConfig);
         ItemValidator.Result errorResult = errorLoader.load();
-        if (errorResult.configUpdated()) {
+        if (errorResult.configUpdated() && tryLoadYaml(getSettingsFile(), Logs::logError) != null) {
             persistFallbackItemConfig(fallback, itemConfig);
             Settings.invalidateCache();
             try {
