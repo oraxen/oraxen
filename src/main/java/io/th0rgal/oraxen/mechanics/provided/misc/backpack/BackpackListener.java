@@ -3,11 +3,14 @@ package io.th0rgal.oraxen.mechanics.provided.misc.backpack;
 import com.jeff_media.morepersistentdatatypes.DataType;
 import dev.triumphteam.gui.guis.Gui;
 import dev.triumphteam.gui.guis.StorageGui;
+import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.storage.StorageMechanic;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.InventoryUtils;
+import io.th0rgal.oraxen.utils.SchedulerUtil;
 import net.kyori.adventure.sound.Sound;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -27,9 +30,12 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataContainer;
 
+import java.util.Arrays;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static io.th0rgal.oraxen.mechanics.provided.misc.backpack.BackpackMechanic.BACKPACK_KEY;
 
@@ -134,12 +140,39 @@ public class BackpackListener implements Listener {
             if (isBackpack(event.getCursor())) event.setCancelled(true);
         });
 
+        AtomicReference<ItemStack[]> pendingOverflow = new AtomicReference<>();
+        int maxSlots = mechanic.getRows() * 9;
+
         gui.setOpenGuiAction(event -> {
             Player player = (Player) event.getPlayer();
             openBackpacks.put(player.getUniqueId(), gui);
             ItemStack[] contents = pdc.get(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY);
-            if (contents != null)
-                gui.getInventory().setContents(StorageMechanic.clampContents(contents, mechanic.getRows() * 9, player.getLocation()));
+            if (contents != null) {
+                ItemStack[] displayContents = StorageMechanic.clampContents(contents, maxSlots, player.getLocation(), overflow -> {
+                    if (!pendingOverflow.compareAndSet(null, overflow)) return;
+                    OraxenPlugin plugin = OraxenPlugin.get();
+                    if (plugin == null || !plugin.isEnabled()) return;
+                    SchedulerUtil.runForEntity(player, () -> {
+                        ItemStack[] toDrop = pendingOverflow.get();
+                        if (toDrop == null) return;
+                        if (openBackpacks.get(player.getUniqueId()) == gui) {
+                            if (!StorageMechanic.dropOverflowItems(player.getLocation(), toDrop)) return;
+                            pendingOverflow.compareAndSet(toDrop, null);
+                            return;
+                        }
+                        Integer targetSlot = findBackpackSlot(player, backpack, backpackSlot, maxSlots);
+                        if (targetSlot == null) return;
+                        if (!StorageMechanic.dropOverflowItems(player.getLocation(), toDrop)) return;
+                        pendingOverflow.compareAndSet(toDrop, null);
+                        trimBackpackSlot(player, targetSlot, maxSlots);
+                    }, () -> {});
+                });
+                if (contents.length > maxSlots && pendingOverflow.get() == null
+                        && Bukkit.isOwnedByCurrentRegion(player)) {
+                    trimBackpackOnSyncDrop(player, backpack, backpackMeta, pdc, backpackSlot, displayContents);
+                }
+                gui.getInventory().setContents(displayContents);
+            }
             if (mechanic.hasOpenSound())
                 AdventureUtils.playSound(player, mechanic.getOpenSound(), Sound.Source.MASTER, mechanic.getVolume(), mechanic.getPitch());
         });
@@ -152,7 +185,8 @@ public class BackpackListener implements Listener {
             if (currentBackpack == null || !currentBackpack.isSimilar(backpack)) return;
             ItemMeta currentMeta = currentBackpack.getItemMeta();
             if (currentMeta == null) return;
-            currentMeta.getPersistentDataContainer().set(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY, gui.getInventory().getContents());
+            ItemStack[] items = StorageMechanic.mergeOverflow(gui.getInventory().getContents(), pendingOverflow.get());
+            currentMeta.getPersistentDataContainer().set(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY, items);
             currentBackpack.setItemMeta(currentMeta);
             player.getInventory().setItem(backpackSlot, currentBackpack);
             if (mechanic.hasCloseSound())
@@ -160,6 +194,56 @@ public class BackpackListener implements Listener {
         });
 
         return gui;
+    }
+
+    private void trimBackpackOnSyncDrop(Player player, ItemStack backpack, ItemMeta backpackMeta,
+                                        PersistentDataContainer pdc, int backpackSlot, ItemStack[] clamped) {
+        ItemStack currentBackpack = player.getInventory().getItem(backpackSlot);
+        if (currentBackpack != null && currentBackpack.isSimilar(backpack)) {
+            ItemMeta currentMeta = currentBackpack.getItemMeta();
+            if (currentMeta != null) {
+                currentMeta.getPersistentDataContainer().set(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY, clamped);
+                currentBackpack.setItemMeta(currentMeta);
+                player.getInventory().setItem(backpackSlot, currentBackpack);
+            }
+        }
+        pdc.set(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY, clamped);
+        backpack.setItemMeta(backpackMeta);
+    }
+
+    private Integer findBackpackSlot(Player player, ItemStack expectedBackpack, int preferredSlot, int maxSlots) {
+        if (matchesOversizedBackpack(player.getInventory().getItem(preferredSlot), expectedBackpack, maxSlots)) {
+            return preferredSlot;
+        }
+        ItemStack[] contents = player.getInventory().getContents();
+        for (int i = 0; i < contents.length; i++) {
+            if (matchesOversizedBackpack(contents[i], expectedBackpack, maxSlots)) {
+                return i;
+            }
+        }
+        return null;
+    }
+
+    private boolean matchesOversizedBackpack(ItemStack candidate, ItemStack expectedBackpack, int maxSlots) {
+        if (candidate == null || !isBackpack(candidate)) return false;
+        if (!Objects.equals(OraxenItems.getIdByItem(candidate), OraxenItems.getIdByItem(expectedBackpack))) return false;
+        ItemMeta meta = candidate.getItemMeta();
+        if (meta == null) return false;
+        ItemStack[] stored = meta.getPersistentDataContainer().get(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY);
+        return stored != null && stored.length > maxSlots;
+    }
+
+    private void trimBackpackSlot(Player player, int slot, int maxSlots) {
+        ItemStack item = player.getInventory().getItem(slot);
+        if (item == null || !isBackpack(item)) return;
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return;
+        ItemStack[] stored = meta.getPersistentDataContainer().get(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY);
+        if (stored != null && stored.length > maxSlots) {
+            meta.getPersistentDataContainer().set(BACKPACK_KEY, DataType.ITEM_STACK_ARRAY, Arrays.copyOf(stored, maxSlots));
+            item.setItemMeta(meta);
+            player.getInventory().setItem(slot, item);
+        }
     }
 
     private boolean isBackpack(ItemStack item) {

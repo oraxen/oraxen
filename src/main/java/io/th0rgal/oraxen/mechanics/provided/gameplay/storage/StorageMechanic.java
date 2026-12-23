@@ -38,6 +38,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 public class StorageMechanic {
 
@@ -48,8 +49,11 @@ public class StorageMechanic {
     private static final Map<Entity, StorageGui> frameStorages = new ConcurrentHashMap<>();
     private static final Set<Block> lockedBlockStorages = ConcurrentHashMap.newKeySet();
     private static final Map<Block, ItemStack[]> pendingBlockContents = new ConcurrentHashMap<>();
+    private static final Map<Block, ItemStack[]> pendingBlockOverflow = new ConcurrentHashMap<>();
     private static final Set<UUID> lockedEntityStorages = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, ItemStack[]> pendingEntityContents = new ConcurrentHashMap<>();
+    private static final Map<UUID, ItemStack[]> pendingEntityOverflow = new ConcurrentHashMap<>();
+    private static final Map<UUID, ItemStack[]> pendingPersonalOverflow = new ConcurrentHashMap<>();
     public static final NamespacedKey STORAGE_KEY = new NamespacedKey(OraxenPlugin.get(), "storage");
     public static final NamespacedKey PERSONAL_STORAGE_KEY = new NamespacedKey(OraxenPlugin.get(), "personal_storage");
     private final int rows;
@@ -70,8 +74,9 @@ public class StorageMechanic {
             Block block = entry.getKey();
             StorageGui gui = entry.getValue();
             if (block == null || gui == null) continue;
+            ItemStack[] overflow = pendingBlockOverflow.remove(block);
             SchedulerUtil.runAtLocation(block.getLocation(), () -> {
-                ItemStack[] items = snapshotContents(gui);
+                ItemStack[] items = mergeOverflow(snapshotContents(gui), overflow);
                 // Clear immediately after the snapshot so viewers cannot extract
                 // already-persisted items before the deferred close (dupe).
                 gui.getInventory().clear();
@@ -83,8 +88,9 @@ public class StorageMechanic {
             Entity entity = entry.getKey();
             StorageGui gui = entry.getValue();
             if (entity == null || gui == null) continue;
+            ItemStack[] overflow = pendingEntityOverflow.remove(entity.getUniqueId());
             SchedulerUtil.runForEntity(entity, () -> {
-                ItemStack[] items = snapshotContents(gui);
+                ItemStack[] items = mergeOverflow(snapshotContents(gui), overflow);
                 gui.getInventory().clear();
                 persistEntityStorage(entity, items);
                 closeAllViewers(gui);
@@ -99,8 +105,11 @@ public class StorageMechanic {
         playerStorages.clear();
         lockedBlockStorages.clear();
         pendingBlockContents.clear();
+        pendingBlockOverflow.clear();
         lockedEntityStorages.clear();
         pendingEntityContents.clear();
+        pendingEntityOverflow.clear();
+        pendingPersonalOverflow.clear();
     }
 
     private static void persistEntityStorage(@Nullable Entity entity, ItemStack[] items) {
@@ -132,8 +141,9 @@ public class StorageMechanic {
     private static void persistPersonalStorage(@Nullable Player player) {
         if (player == null || !player.isOnline()) return;
 
+        ItemStack[] overflow = pendingPersonalOverflow.remove(player.getUniqueId());
         SchedulerUtil.runForEntity(player, () -> {
-            ItemStack[] items = player.getOpenInventory().getTopInventory().getContents();
+            ItemStack[] items = mergeOverflow(player.getOpenInventory().getTopInventory().getContents(), overflow);
             player.getPersistentDataContainer().set(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
         }, () -> {
         });
@@ -141,17 +151,19 @@ public class StorageMechanic {
 
     private static ItemStack[] resolveBlockStorageItems(@NotNull Block block, @Nullable StorageGui gui) {
         PersistentDataContainer pdc = BlockHelpers.getPDC(block);
-        return (blockStorages.containsKey(block) && gui != null)
-                ? gui.getInventory().getContents()
-                : pdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
+        if (blockStorages.containsKey(block) && gui != null) {
+            return mergeOverflow(gui.getInventory().getContents(), pendingBlockOverflow.get(block));
+        }
+        return pdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
     }
 
     private ItemStack[] resolveEntityStorageItems(@NotNull Entity baseEntity, @Nullable StorageGui gui) {
+        UUID entityId = baseEntity.getUniqueId();
         if (frameStorages.containsKey(baseEntity) && gui != null) {
-            return gui.getInventory().getContents();
+            return mergeOverflow(gui.getInventory().getContents(), pendingEntityOverflow.get(entityId));
         }
-        ItemStack[] pending = pendingEntityContents.get(baseEntity.getUniqueId());
-        if (pending != null) return pending;
+        ItemStack[] pending = pendingEntityContents.get(entityId);
+        if (pending != null) return mergeOverflow(pending, pendingEntityOverflow.get(entityId));
 
         PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
         if (isShulker()) {
@@ -166,16 +178,157 @@ public class StorageMechanic {
         return pdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
     }
 
-    public static ItemStack[] clampContents(ItemStack[] contents, int maxSlots, @Nullable Location dropLocation) {
-        if (contents.length <= maxSlots) return contents;
-        if (dropLocation != null && dropLocation.isWorldLoaded() && Bukkit.isOwnedByCurrentRegion(dropLocation)) {
-            for (int i = maxSlots; i < contents.length; i++) {
-                ItemStack overflow = contents[i];
-                if (overflow != null && !overflow.getType().isAir())
-                    dropLocation.getWorld().dropItemNaturally(dropLocation, overflow);
+    private static boolean hasNonAirItems(@Nullable ItemStack[] items, int startIndex) {
+        if (items == null) return false;
+        for (int i = Math.max(0, startIndex); i < items.length; i++) {
+            ItemStack item = items[i];
+            if (item != null && !item.getType().isAir()) return true;
+        }
+        return false;
+    }
+
+    public static ItemStack[] mergeOverflow(@NotNull ItemStack[] contents, @Nullable ItemStack[] overflow) {
+        if (overflow == null || overflow.length == 0) return contents;
+        ItemStack[] merged = Arrays.copyOf(contents, contents.length + overflow.length);
+        System.arraycopy(overflow, 0, merged, contents.length, overflow.length);
+        return merged;
+    }
+
+    public static boolean dropOverflowItems(@Nullable Location dropLocation, @NotNull ItemStack[] overflow) {
+        if (dropLocation == null || !dropLocation.isWorldLoaded() || !Bukkit.isOwnedByCurrentRegion(dropLocation)) {
+            return false;
+        }
+        for (int i = 0; i < overflow.length; i++) {
+            ItemStack item = overflow[i];
+            if (item != null && !item.getType().isAir()) {
+                dropLocation.getWorld().dropItemNaturally(dropLocation, item);
+                overflow[i] = null;
             }
         }
-        return Arrays.copyOf(contents, maxSlots);
+        return true;
+    }
+
+    public static ItemStack[] clampContents(ItemStack[] contents, int maxSlots, @Nullable Location dropLocation) {
+        return clampContents(contents, maxSlots, dropLocation, null);
+    }
+
+    public static ItemStack[] clampContents(ItemStack[] contents, int maxSlots, @Nullable Location dropLocation,
+                                            @Nullable Consumer<ItemStack[]> deferredOverflowHandler) {
+        if (contents == null || maxSlots < 0 || contents.length <= maxSlots) return contents;
+        if (!hasNonAirItems(contents, maxSlots)) {
+            return Arrays.copyOf(contents, maxSlots);
+        }
+        ItemStack[] overflow = Arrays.copyOfRange(contents, maxSlots, contents.length);
+        if (dropOverflowItems(dropLocation, overflow)) {
+            return Arrays.copyOf(contents, maxSlots);
+        }
+        if (deferredOverflowHandler != null) {
+            deferredOverflowHandler.accept(overflow);
+            return Arrays.copyOf(contents, maxSlots);
+        }
+        return contents;
+    }
+
+    private static boolean canScheduleTask() {
+        OraxenPlugin plugin = OraxenPlugin.get();
+        return plugin != null && plugin.isEnabled();
+    }
+
+    private static void trimBlockStorageOverflow(@NotNull Block block, int maxSlots) {
+        PersistentDataContainer pdc = BlockHelpers.getPDC(block);
+        if (pdc.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
+            ItemStack[] current = pdc.get(STORAGE_KEY, DataType.ITEM_STACK_ARRAY);
+            if (current != null && current.length > maxSlots) {
+                pdc.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, Arrays.copyOf(current, maxSlots));
+            }
+        }
+        pendingBlockContents.computeIfPresent(block, (b, pending) ->
+                pending.length > maxSlots ? Arrays.copyOf(pending, maxSlots) : pending);
+    }
+
+    private static void scheduleBlockOverflowDrop(@NotNull Block block, @NotNull Location location,
+                                                  int maxSlots, @NotNull ItemStack[] overflow) {
+        if (pendingBlockOverflow.putIfAbsent(block, overflow) != null) return;
+        if (!location.isWorldLoaded() || !canScheduleTask()) return;
+        SchedulerUtil.runAtLocation(location, () -> {
+            if (isBlockStorageLocked(block)) return;
+            ItemStack[] pendingOverflow = pendingBlockOverflow.get(block);
+            if (pendingOverflow == null) return;
+            if (!dropOverflowItems(location, pendingOverflow)) return;
+            if (!pendingBlockOverflow.remove(block, pendingOverflow)) return;
+            trimBlockStorageOverflow(block, maxSlots);
+        });
+    }
+
+    private static void trimEntityStorageOverflow(@NotNull Entity baseEntity, boolean shulker, int maxSlots) {
+        PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
+        if (pdc.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
+            ItemStack[] current = pdc.get(STORAGE_KEY, DataType.ITEM_STACK_ARRAY);
+            if (current != null && current.length > maxSlots) {
+                pdc.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, Arrays.copyOf(current, maxSlots));
+            }
+        }
+        if (shulker) {
+            ItemStack furnitureItem = FurnitureMechanic.getFurnitureItem(baseEntity);
+            if (furnitureItem != null && furnitureItem.getItemMeta() != null) {
+                ItemMeta meta = furnitureItem.getItemMeta();
+                PersistentDataContainer itemPdc = meta.getPersistentDataContainer();
+                if (itemPdc.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
+                    ItemStack[] current = itemPdc.get(STORAGE_KEY, DataType.ITEM_STACK_ARRAY);
+                    if (current != null && current.length > maxSlots) {
+                        itemPdc.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, Arrays.copyOf(current, maxSlots));
+                        furnitureItem.setItemMeta(meta);
+                        FurnitureMechanic.setFurnitureItem(baseEntity, furnitureItem);
+                    }
+                }
+            }
+        }
+        pendingEntityContents.computeIfPresent(baseEntity.getUniqueId(), (id, pending) ->
+                pending.length > maxSlots ? Arrays.copyOf(pending, maxSlots) : pending);
+    }
+
+    private static void scheduleEntityOverflowDrop(@NotNull Entity baseEntity, boolean shulker,
+                                                   int maxSlots, @NotNull ItemStack[] overflow) {
+        UUID entityId = baseEntity.getUniqueId();
+        if (pendingEntityOverflow.putIfAbsent(entityId, overflow) != null) return;
+        Location fallbackLocation = baseEntity.getLocation();
+        if (!canScheduleTask()) return;
+        SchedulerUtil.runForEntity(baseEntity, () -> {
+            if (isEntityStorageLocked(baseEntity)) return;
+            ItemStack[] pendingOverflow = pendingEntityOverflow.get(entityId);
+            if (pendingOverflow == null) return;
+            if (!dropOverflowItems(baseEntity.getLocation(), pendingOverflow)) return;
+            if (!pendingEntityOverflow.remove(entityId, pendingOverflow)) return;
+            trimEntityStorageOverflow(baseEntity, shulker, maxSlots);
+        }, () -> {
+            if (isEntityStorageLocked(baseEntity)) return;
+            ItemStack[] pendingOverflow = pendingEntityOverflow.remove(entityId);
+            if (pendingOverflow == null || !fallbackLocation.isWorldLoaded() || !canScheduleTask()) return;
+            SchedulerUtil.runAtLocation(fallbackLocation, () -> dropOverflowItems(fallbackLocation, pendingOverflow));
+        });
+    }
+
+    private static void trimPersonalStorageOverflow(@NotNull Player player, int maxSlots) {
+        PersistentDataContainer pdc = player.getPersistentDataContainer();
+        if (!pdc.has(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) return;
+        ItemStack[] current = pdc.get(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY);
+        if (current != null && current.length > maxSlots) {
+            pdc.set(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY, Arrays.copyOf(current, maxSlots));
+        }
+    }
+
+    private static void schedulePersonalOverflowDrop(@NotNull Player player, int maxSlots, @NotNull ItemStack[] overflow) {
+        UUID playerId = player.getUniqueId();
+        if (pendingPersonalOverflow.putIfAbsent(playerId, overflow) != null) return;
+        if (!canScheduleTask()) return;
+        SchedulerUtil.runForEntity(player, () -> {
+            ItemStack[] pendingOverflow = pendingPersonalOverflow.get(playerId);
+            if (pendingOverflow == null) return;
+            if (!dropOverflowItems(player.getLocation(), pendingOverflow)) return;
+            if (!pendingPersonalOverflow.remove(playerId, pendingOverflow)) return;
+            trimPersonalStorageOverflow(player, maxSlots);
+        }, () -> {
+        });
     }
 
     private static void closeAllViewers(@Nullable StorageGui gui) {
@@ -343,9 +496,14 @@ public class StorageMechanic {
         if (!lockedBlockStorages.add(block)) return false;
         try {
             StorageGui gui = blockStorages.remove(block);
-            pendingBlockContents.remove(block);
+            ItemStack[] pending = pendingBlockContents.remove(block);
+            ItemStack[] pendingOverflow = pendingBlockOverflow.remove(block);
             PersistentDataContainer pdc = BlockHelpers.getPDC(block);
-            ItemStack[] items = gui != null ? snapshotContents(gui) : resolveBlockStorageItems(block, null);
+            ItemStack[] baseItems = gui != null ? snapshotContents(gui)
+                    : pending != null ? pending : resolveBlockStorageItems(block, null);
+            ItemStack[] items = (gui != null || pending != null || (pendingOverflow != null && baseItems.length <= rows * 9))
+                    ? mergeOverflow(baseItems, pendingOverflow)
+                    : baseItems;
             pdc.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
             closeGuiViewers(gui);
 
@@ -378,9 +536,13 @@ public class StorageMechanic {
         try {
             StorageGui gui = frameStorages.remove(baseEntity);
             ItemStack[] pending = pendingEntityContents.remove(entityId);
+            ItemStack[] pendingOverflow = pendingEntityOverflow.remove(entityId);
             PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
-            ItemStack[] items = gui != null ? snapshotContents(gui)
+            ItemStack[] baseItems = gui != null ? snapshotContents(gui)
                     : pending != null ? pending : resolveEntityStorageItems(baseEntity, null);
+            ItemStack[] items = (gui != null || pending != null || (pendingOverflow != null && baseItems.length <= rows * 9))
+                    ? mergeOverflow(baseItems, pendingOverflow)
+                    : baseItems;
             pdc.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
 
             closeGuiViewers(gui);
@@ -466,7 +628,7 @@ public class StorageMechanic {
     public ItemStack[] getStorageContents(Entity baseEntity) {
         StorageGui gui = frameStorages.get(baseEntity);
         if (gui != null) {
-            return gui.getInventory().getContents();
+            return mergeOverflow(gui.getInventory().getContents(), pendingEntityOverflow.get(baseEntity.getUniqueId()));
         }
         PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
         if (pdc.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
@@ -495,7 +657,7 @@ public class StorageMechanic {
     public ItemStack[] getStorageContents(Block block) {
         StorageGui gui = blockStorages.get(block);
         if (gui != null) {
-            return gui.getInventory().getContents();
+            return mergeOverflow(gui.getInventory().getContents(), pendingBlockOverflow.get(block));
         }
         PersistentDataContainer pdc = BlockHelpers.getPDC(block);
         return pdc.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
@@ -535,6 +697,8 @@ public class StorageMechanic {
 
     private StorageGui createPersonalGui(Player player, @Nullable Entity baseEntity) {
         PersistentDataContainer storagePDC = player.getPersistentDataContainer();
+        UUID playerId = player.getUniqueId();
+        int maxSlots = rows * 9;
         StorageGui gui = Gui.storage().title(AdventureUtils.MINI_MESSAGE.deserialize(title)).rows(rows).create();
 
         // Slight delay to catch stacks sometimes moving too fast
@@ -542,7 +706,8 @@ public class StorageMechanic {
             if (event.getCursor() != null && event.getCursor().getType() != Material.AIR || event.getCurrentItem() != null) {
                 SchedulerUtil.runForEntityLater(player, 3L, () -> {
                     if (!gui.getInventory().getViewers().contains(player)) return;
-                    storagePDC.set(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY, gui.getInventory().getContents());
+                    ItemStack[] items = mergeOverflow(snapshotContents(gui), pendingPersonalOverflow.get(playerId));
+                    storagePDC.set(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
                 }, () -> {});
             }
         });
@@ -551,13 +716,20 @@ public class StorageMechanic {
             playerStorages.add(player);
             if (storagePDC.has(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
                 ItemStack[] contents = Objects.requireNonNull(storagePDC.get(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY));
-                gui.getInventory().setContents(clampContents(contents, rows * 9, player.getLocation()));
+                ItemStack[] clamped = clampContents(contents, maxSlots, player.getLocation(),
+                        overflow -> schedulePersonalOverflowDrop(player, maxSlots, overflow));
+                if (contents.length > maxSlots && !pendingPersonalOverflow.containsKey(playerId)
+                        && Bukkit.isOwnedByCurrentRegion(player)) {
+                    storagePDC.set(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY, clamped);
+                }
+                gui.getInventory().setContents(clamped);
             }
         });
 
         gui.setCloseGuiAction(event -> {
             playerStorages.remove(player);
-            storagePDC.set(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY, gui.getInventory().getContents());
+            ItemStack[] items = mergeOverflow(snapshotContents(gui), pendingPersonalOverflow.get(playerId));
+            storagePDC.set(PERSONAL_STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
             if (hasCloseSound() && player.getLocation().isWorldLoaded())
                 AdventureUtils.playSound(player.getLocation(), closeSound, Sound.Source.MASTER, volume, pitch);
             if (baseEntity != null) playOpenAnimation(baseEntity, closeAnimation);
@@ -569,6 +741,7 @@ public class StorageMechanic {
     private StorageGui createGui(Block block, @Nullable ItemFrame frame) {
         Location location = block.getLocation();
         PersistentDataContainer storagePDC = BlockHelpers.getPDC(block);
+        int maxSlots = rows * 9;
         StorageGui gui = Gui.storage().title(AdventureUtils.MINI_MESSAGE.deserialize(title)).rows(rows).create();
 
         // Slight delay to catch stacks sometimes moving too fast
@@ -577,25 +750,35 @@ public class StorageMechanic {
                 SchedulerUtil.runAtLocationLater(location, 3L, () ->
                         {
                             if (!canPersistBlockStorage(block, gui)) return;
-                            storagePDC.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, gui.getInventory().getContents());
+                            ItemStack[] items = mergeOverflow(snapshotContents(gui), pendingBlockOverflow.get(block));
+                            storagePDC.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
                         });
             }
         });
         gui.setOpenGuiAction(event -> {
             if (isBlockStorageLocked(block)) return;
+            if (gui.getInventory().getViewers().size() > 1) return;
             ItemStack[] pending = pendingBlockContents.get(block);
-            if (pending != null) gui.getInventory().setContents(clampContents(pending, rows * 9, location));
-            else if (storagePDC.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)) {
-                ItemStack[] contents = storagePDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
-                gui.getInventory().setContents(clampContents(contents, rows * 9, location));
+            ItemStack[] contents = pending != null ? pending
+                    : storagePDC.has(STORAGE_KEY, DataType.ITEM_STACK_ARRAY)
+                    ? storagePDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{})
+                    : null;
+            if (contents == null) return;
+            ItemStack[] clamped = clampContents(contents, maxSlots, location,
+                    overflow -> scheduleBlockOverflowDrop(block, location, maxSlots, overflow));
+            if (contents.length > maxSlots && !pendingBlockOverflow.containsKey(block)
+                    && location.isWorldLoaded() && Bukkit.isOwnedByCurrentRegion(location)) {
+                trimBlockStorageOverflow(block, maxSlots);
             }
+            gui.getInventory().setContents(clamped);
         });
 
         gui.setCloseGuiAction(event -> {
             ItemStack[] contents = snapshotContents(gui);
             Runnable persist = () -> {
                 if (!canPersistBlockStorage(block, gui)) return;
-                storagePDC.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, contents);
+                ItemStack[] items = mergeOverflow(contents, pendingBlockOverflow.get(block));
+                storagePDC.set(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, items);
                 if (hasCloseSound() && block.getLocation().isChunkLoaded())
                     AdventureUtils.playSound(location, closeSound, Sound.Source.MASTER, volume, pitch);
                 if (frame != null) playOpenAnimation(frame, closeAnimation);
@@ -621,7 +804,8 @@ public class StorageMechanic {
     private void persistEntityStorageLater(Entity baseEntity, StorageGui gui) {
         SchedulerUtil.runForEntityLater(baseEntity, 3L, () -> {
             if (!canPersistEntityStorage(baseEntity, gui)) return;
-            persistEntityStorage(baseEntity, snapshotContents(gui), isShulker());
+            ItemStack[] items = mergeOverflow(snapshotContents(gui), pendingEntityOverflow.get(baseEntity.getUniqueId()));
+            persistEntityStorage(baseEntity, items, isShulker());
         }, () -> {});
     }
 
@@ -630,7 +814,9 @@ public class StorageMechanic {
         if (isEntityStorageLocked(baseEntity)) return;
         if (gui.getInventory().getViewers().size() > 1) return;
 
-        ItemStack[] contents = pendingEntityContents.get(baseEntity.getUniqueId());
+        UUID entityId = baseEntity.getUniqueId();
+        int maxSlots = rows * 9;
+        ItemStack[] contents = pendingEntityContents.get(entityId);
         if (contents == null) {
             if (shulker) {
                 ItemStack furnitureItem = FurnitureMechanic.getFurnitureItem(baseEntity);
@@ -644,7 +830,13 @@ public class StorageMechanic {
                 contents = storagePDC.getOrDefault(STORAGE_KEY, DataType.ITEM_STACK_ARRAY, new ItemStack[]{});
             }
         }
-        gui.getInventory().setContents(clampContents(contents, rows * 9, baseEntity.getLocation()));
+        ItemStack[] clamped = clampContents(contents, maxSlots, baseEntity.getLocation(),
+                overflow -> scheduleEntityOverflowDrop(baseEntity, shulker, maxSlots, overflow));
+        if (contents.length > maxSlots && !pendingEntityOverflow.containsKey(entityId)
+                && Bukkit.isOwnedByCurrentRegion(baseEntity)) {
+            trimEntityStorageOverflow(baseEntity, shulker, maxSlots);
+        }
+        gui.getInventory().setContents(clamped);
     }
 
     private void persistEntityStorageOnClose(StorageGui gui, Entity baseEntity, boolean shulker) {
@@ -655,7 +847,8 @@ public class StorageMechanic {
         UUID entityId = baseEntity.getUniqueId();
         Runnable persist = () -> {
             if (!canPersistEntityStorage(baseEntity, gui)) return;
-            persistEntityStorage(baseEntity, contents, shulker);
+            ItemStack[] items = mergeOverflow(contents, pendingEntityOverflow.get(entityId));
+            persistEntityStorage(baseEntity, items, shulker);
             if (hasCloseSound() && baseEntity.getLocation().isChunkLoaded())
                 AdventureUtils.playSound(baseEntity.getLocation(), closeSound, Sound.Source.MASTER, volume, pitch);
             playOpenAnimation(baseEntity, closeAnimation);
