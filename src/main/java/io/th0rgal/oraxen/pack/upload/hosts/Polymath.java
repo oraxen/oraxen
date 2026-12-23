@@ -24,9 +24,7 @@ public class Polymath implements HostingProvider {
     private static final Duration UPLOAD_TIMEOUT = Duration.ofMinutes(5);
 
     private final String serverAddress;
-    private String packUrl;
-    private String sha1;
-    private UUID packUUID;
+    private volatile UploadedPack uploadedPack;
 
     public Polymath(String serverAddress) {
         this.serverAddress = (serverAddress.startsWith("http://") || serverAddress.startsWith("https://") ? "" : "https://") + serverAddress + (serverAddress.endsWith("/") ? "" : "/");
@@ -54,9 +52,9 @@ public class Polymath implements HostingProvider {
                 return false;
             }
             if (jsonOutput.has("url") && jsonOutput.has("sha1")) {
-                packUrl = normalizePackUrl(jsonOutput.get("url").getAsString());
-                sha1 = jsonOutput.get("sha1").getAsString();
-                packUUID = UUID.nameUUIDFromBytes(HashUtils.hexToBytes(sha1));
+                String url = normalizePackUrl(jsonOutput.get("url").getAsString());
+                String hash = jsonOutput.get("sha1").getAsString();
+                uploadedPack = new UploadedPack(url, hash, UUID.nameUUIDFromBytes(HashUtils.hexToBytes(hash)));
                 return true;
             }
 
@@ -93,22 +91,28 @@ public class Polymath implements HostingProvider {
 
     @Override
     public String getPackURL() {
-        return packUrl;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? pack.url() : null;
     }
 
     @Override
     public byte[] getSHA1() {
-        return sha1 != null ? HashUtils.hexToBytes(sha1) : null;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? HashUtils.hexToBytes(pack.sha1()) : null;
     }
 
     @Override
     public String getOriginalSHA1() {
-        return sha1;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? pack.sha1() : null;
     }
 
     @Override
     public UUID getPackUUID() {
-        return packUUID;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? pack.uuid() : null;
     }
+
+    private record UploadedPack(String url, String sha1, UUID uuid) {}
 
 }

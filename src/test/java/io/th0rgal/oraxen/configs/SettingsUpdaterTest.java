@@ -3,12 +3,17 @@ package io.th0rgal.oraxen.configs;
 import org.bukkit.configuration.file.YamlConfiguration;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.mockito.MockedStatic;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import static org.mockito.Mockito.mockStatic;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingsUpdaterTest {
@@ -218,6 +223,23 @@ class SettingsUpdaterTest {
                 assertFalse(SettingsUpdater.migrateBeforeDefaults(settings));
             }
         }
+    }
+
+    @Test
+    void invalidYamlReturnsNullAndFallbackMarksIntroSentWithoutMutatingDefaults(@TempDir Path tempDir) throws Exception {
+        Path broken = tempDir.resolve("settings.yml");
+        Files.writeString(broken, "debug: true\n\tinvalid_tab: [unclosed");
+        List<String> errors = new ArrayList<>();
+
+        assertNull(ConfigsManager.tryLoadYaml(broken.toFile(), errors::add));
+        assertFalse(errors.isEmpty());
+
+        YamlConfiguration defaults = new YamlConfiguration();
+        defaults.set(Settings.INTRODUCTION_CONSOLE_SENT.getPath(), false);
+        YamlConfiguration fallback = ConfigsManager.copyFallbackConfiguration("settings.yml", defaults);
+
+        assertTrue(fallback.getBoolean(Settings.INTRODUCTION_CONSOLE_SENT.getPath()));
+        assertFalse(defaults.getBoolean(Settings.INTRODUCTION_CONSOLE_SENT.getPath()));
     }
 
 }

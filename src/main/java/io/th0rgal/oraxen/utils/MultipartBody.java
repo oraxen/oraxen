@@ -39,7 +39,11 @@ public final class MultipartBody implements AutoCloseable {
     }
 
     public static MultipartBody create() {
-        return new MultipartBody(OraxenPlugin.get().getDataFolder().toPath().resolve(".cache"));
+        return create(OraxenPlugin.get().getDataFolder().toPath().resolve(".cache"));
+    }
+
+    public static MultipartBody create(Path snapshotDirectory) {
+        return new MultipartBody(snapshotDirectory);
     }
 
     public String contentType() {

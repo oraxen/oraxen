@@ -1350,6 +1350,19 @@ public class ItemBuilder {
         return Collections.unmodifiableSet(unsetComponents);
     }
 
+    Map<String, Object> genericComponents() {
+        return Collections.unmodifiableMap(genericComponents);
+    }
+
+    Map<PersistentDataSpace, Object> persistentDataEntries() {
+        return Collections.unmodifiableMap(persistentDataMap);
+    }
+
+    @Nullable
+    Color rawColor() {
+        return color;
+    }
+
     public String getPaintingVariant() {
         return isComponentUnset("painting_variant") ? null : paintingVariant;
     }

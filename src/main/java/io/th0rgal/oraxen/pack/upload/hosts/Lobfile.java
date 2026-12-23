@@ -7,6 +7,7 @@ import com.google.gson.JsonSyntaxException;
 import io.th0rgal.oraxen.utils.MultipartBody;
 import io.th0rgal.oraxen.utils.HashUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
 
@@ -22,6 +23,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 public class Lobfile implements HostingProvider {
 
@@ -32,9 +34,9 @@ public class Lobfile implements HostingProvider {
 
     private final String apiKey;
     private final String packName;
-    private String packUrl;
-    private String sha1;
-    private UUID packUUID;
+    private final String uploadUrl;
+    private final Supplier<MultipartBody> bodyFactory;
+    private volatile UploadedPack uploadedPack;
 
     public Lobfile(ConfigurationSection config) {
         this(
@@ -44,8 +46,14 @@ public class Lobfile implements HostingProvider {
     }
 
     Lobfile(String apiKey, String packName) {
+        this(apiKey, packName, UPLOAD_URL, MultipartBody::create);
+    }
+
+    Lobfile(String apiKey, String packName, String uploadUrl, Supplier<MultipartBody> bodyFactory) {
         this.apiKey = apiKey != null ? apiKey.trim() : "";
         this.packName = sanitizePackName(packName);
+        this.uploadUrl = uploadUrl;
+        this.bodyFactory = bodyFactory;
     }
 
     @Override
@@ -71,13 +79,11 @@ public class Lobfile implements HostingProvider {
 
         try (HttpClient httpClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build()) {
             PackHashes packHashes = calculateHashes(resourcePack);
-            sha1 = packHashes.sha1();
-            packUUID = UUID.nameUUIDFromBytes(HashUtils.hexToBytes(sha1));
 
-            try (MultipartBody body = MultipartBody.create()
+            try (MultipartBody body = bodyFactory.get()
                     .addPart("file", resourcePack, buildUploadFileName(uploadPackName), "application/octet-stream")
                     .addPart("sha_256", packHashes.sha256())) {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(UPLOAD_URL))
+            HttpRequest request = HttpRequest.newBuilder(URI.create(uploadUrl))
                     .timeout(UPLOAD_TIMEOUT)
                     .header("X-API-Key", apiKey)
                     .header("Content-Type", body.contentType())
@@ -88,7 +94,7 @@ public class Lobfile implements HostingProvider {
             int statusCode = response.statusCode();
             String responseString = response.body();
             if (statusCode < 200 || statusCode >= 300) {
-                Logs.logError("Lobfile returned HTTP " + statusCode + " for the resource pack upload.");
+                logError("Lobfile returned HTTP " + statusCode + " for the resource pack upload.");
                 JsonObject errorOutput = parseResponse(responseString);
                 if (errorOutput != null) logUploadError(errorOutput);
                 return false;
@@ -97,7 +103,13 @@ public class Lobfile implements HostingProvider {
             if (jsonOutput == null) return false;
 
             if (jsonOutput.has("success") && jsonOutput.get("success").getAsBoolean() && jsonOutput.has("url")) {
-                packUrl = jsonOutput.get("url").getAsString();
+                // Publish URL, hash, and UUID together only after upload succeeds so a failed
+                // reload keeps the previous pack metadata intact.
+                uploadedPack = new UploadedPack(
+                        jsonOutput.get("url").getAsString(),
+                        packHashes.sha1(),
+                        UUID.nameUUIDFromBytes(HashUtils.hexToBytes(packHashes.sha1()))
+                );
                 return true;
             }
 
@@ -106,14 +118,14 @@ public class Lobfile implements HostingProvider {
             }
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            Logs.logError("The resource pack has not been uploaded to Lobfile.");
-            if (ex.getMessage() != null) Logs.logWarning(ex.getMessage());
-            Logs.debug(ex);
+            logError("The resource pack has not been uploaded to Lobfile.");
+            if (ex.getMessage() != null) logWarning(ex.getMessage());
+            if (Bukkit.getServer() != null) Logs.debug(ex);
             return false;
         } catch (IllegalStateException | UncheckedIOException | IOException | NoSuchAlgorithmException ex) {
-            Logs.logError("The resource pack has not been uploaded to Lobfile.");
-            if (ex.getMessage() != null) Logs.logWarning(ex.getMessage());
-            Logs.debug(ex);
+            logError("The resource pack has not been uploaded to Lobfile.");
+            if (ex.getMessage() != null) logWarning(ex.getMessage());
+            if (Bukkit.getServer() != null) Logs.debug(ex);
             return false;
         }
     }
@@ -137,15 +149,15 @@ public class Lobfile implements HostingProvider {
 
     private JsonObject parseResponse(String responseString) {
         if (responseString == null || responseString.isBlank()) {
-            Logs.logError("The resource pack could not be uploaded to Lobfile because the response body was empty.");
+            logError("The resource pack could not be uploaded to Lobfile because the response body was empty.");
             return null;
         }
 
         try {
             return JsonParser.parseString(responseString).getAsJsonObject();
         } catch (JsonSyntaxException | IllegalStateException e) {
-            Logs.logError("The resource pack could not be uploaded to Lobfile due to a malformed response.");
-            Logs.logWarning("Response: " + responseString);
+            logError("The resource pack could not be uploaded to Lobfile due to a malformed response.");
+            if (Bukkit.getServer() != null) Logs.logWarning("Response: " + responseString);
             return null;
         }
     }
@@ -153,11 +165,19 @@ public class Lobfile implements HostingProvider {
     private void logUploadError(JsonObject jsonOutput) {
         if (jsonOutput.has("error")) {
             JsonElement error = jsonOutput.get("error");
-            Logs.logError("Lobfile error: " + (error.isJsonPrimitive() ? error.getAsString() : error));
+            logError("Lobfile error: " + (error.isJsonPrimitive() ? error.getAsString() : error));
         } else {
-            Logs.logError("Lobfile did not return an upload URL.");
+            logError("Lobfile did not return an upload URL.");
         }
-        Logs.logError("Response: " + jsonOutput);
+        logError("Response: " + jsonOutput);
+    }
+
+    private static void logError(String message) {
+        if (Bukkit.getServer() != null) Logs.logError(message);
+    }
+
+    private static void logWarning(String message) {
+        if (Bukkit.getServer() != null) Logs.logWarning(message);
     }
 
     @NotNull
@@ -183,21 +203,27 @@ public class Lobfile implements HostingProvider {
 
     @Override
     public String getPackURL() {
-        return packUrl;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? pack.url() : null;
     }
 
     @Override
     public byte[] getSHA1() {
-        return sha1 != null ? HashUtils.hexToBytes(sha1) : null;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? HashUtils.hexToBytes(pack.sha1()) : null;
     }
 
     @Override
     public String getOriginalSHA1() {
-        return sha1;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? pack.sha1() : null;
     }
 
     @Override
     public UUID getPackUUID() {
-        return packUUID;
+        UploadedPack pack = uploadedPack;
+        return pack != null ? pack.uuid() : null;
     }
+
+    private record UploadedPack(String url, String sha1, UUID uuid) {}
 }

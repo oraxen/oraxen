@@ -7,6 +7,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.api.events.OraxenPackGeneratedEvent;
 import io.th0rgal.oraxen.commands.ReloadCommand;
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.mechanics.MechanicsManager;
 import io.th0rgal.oraxen.studio.StudioApiClient.FileEntry;
 import io.th0rgal.oraxen.studio.StudioApiClient.StudioApiException;
 import io.th0rgal.oraxen.utils.AdventureUtils;
@@ -294,6 +295,7 @@ public class StudioSyncService {
 
     /** Studio may be briefly unreachable (deploys, outages): retry with backoff up to 10 minutes apart. */
     private void retryConnect(int gen, int attempt, String reason) {
+        if (gen != generation.get() || !plugin.isEnabled()) return;
         long delaySeconds = Math.min(600, 15L << Math.min(attempt, 6));
         Logs.logWarning("Could not reach Oraxen Studio (" + reason + "); retrying in " + delaySeconds + "s.");
         SchedulerUtil.runTaskLaterAsync(plugin, delaySeconds * 20L, () -> connectWorkspaceSocket(gen, attempt + 1));
@@ -301,10 +303,11 @@ public class StudioSyncService {
 
     /** Coalesces bursts of realtime hints into one authenticated state check. */
     private void scheduleCheck() {
+        if (!plugin.isEnabled()) return;
         if (!checkScheduled.compareAndSet(false, true)) return;
         SchedulerUtil.runTaskLaterAsync(plugin, 20L, () -> {
             checkScheduled.set(false);
-            checkForChanges();
+            if (plugin.isEnabled()) checkForChanges();
         });
     }
 
@@ -611,11 +614,14 @@ public class StudioSyncService {
                                          Map<String, FileEntry> pulled) {
         SchedulerUtil.runTask(plugin, () -> {
             try {
+                MechanicsManager.unloadListeners();
+                MechanicsManager.unregisterTasks();
                 plugin.reloadConfigs();
                 ReloadCommand.reloadRecipes(Bukkit.getConsoleSender());
                 ReloadCommand.reloadHud(Bukkit.getConsoleSender());
                 ReloadCommand.reloadPaintings(Bukkit.getConsoleSender());
                 ReloadCommand.reloadDiscs(Bukkit.getConsoleSender());
+                MechanicsManager.registerNativeMechanics();
                 ReloadCommand.reloadItems(Bukkit.getConsoleSender());
                 ReloadCommand.reloadPack(Bukkit.getConsoleSender());
                 for (Player player : Bukkit.getOnlinePlayers()) {

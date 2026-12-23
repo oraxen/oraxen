@@ -114,7 +114,7 @@ public class JukeboxListener implements Listener {
      * Supports both the new Pack.models system and legacy active_stage.
      */
     @SuppressWarnings("deprecation")
-    private void applyActiveModel(Entity baseEntity, FurnitureMechanic furnitureMechanic, JukeboxBlock jukebox, boolean active) {
+    private static void applyActiveModel(Entity baseEntity, FurnitureMechanic furnitureMechanic, JukeboxBlock jukebox, boolean active) {
         String itemId = furnitureMechanic.getItemID();
         ItemBuilder itemBuilder = OraxenItems.getItemById(itemId);
         if (itemBuilder == null) return;
@@ -140,7 +140,7 @@ public class JukeboxListener implements Listener {
     }
 
     @SuppressWarnings("deprecation")
-    private boolean ejectAndStopDisc(Entity baseEntity, @Nullable Player player) {
+    public static boolean ejectAndStopDisc(Entity baseEntity, @Nullable Player player) {
         PersistentDataContainer pdc = baseEntity.getPersistentDataContainer();
         FurnitureMechanic furnitureMechanic = OraxenFurniture.getFurnitureMechanic(baseEntity);
 

@@ -7,6 +7,7 @@ import io.th0rgal.oraxen.items.ItemUpdater;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.BlockLocation;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureFactory;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureMechanic;
+import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.jukebox.JukeboxListener;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.storage.StorageMechanic;
 import io.th0rgal.oraxen.utils.BlockHelpers;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
@@ -227,13 +228,17 @@ public class OraxenFurniture {
      */
     private static boolean removeFurniture(Entity baseEntity, FurnitureMechanic mechanic,
                                             @Nullable Player player, @Nullable Drop drop, boolean hasBarriers) {
+        if (baseEntity.isDead()) return false;
+
+        StorageMechanic storage = mechanic.getStorage();
+        boolean droppedShulker = storage != null && (storage.isStorage() || storage.isShulker())
+                && storage.dropStorageContent(mechanic, baseEntity);
+        if (mechanic.isJukebox()) JukeboxListener.ejectAndStopDisc(baseEntity, null);
+
         if (player != null) {
             ItemStack itemStack = player.getInventory().getItemInMainHand();
-            if (player.getGameMode() != GameMode.CREATIVE)
+            if (player.getGameMode() != GameMode.CREATIVE && !droppedShulker)
                 (drop != null ? drop : mechanic.getDrop()).furnitureSpawns(baseEntity, itemStack);
-            StorageMechanic storage = mechanic.getStorage();
-            if (storage != null && (storage.isStorage() || storage.isShulker()))
-                storage.dropStorageContent(mechanic, baseEntity);
             baseEntity.getWorld().sendGameEvent(player, GameEvent.BLOCK_DESTROY, baseEntity.getLocation().toVector());
         }
 

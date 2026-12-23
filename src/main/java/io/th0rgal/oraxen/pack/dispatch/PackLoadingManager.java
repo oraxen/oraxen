@@ -1,7 +1,10 @@
 package io.th0rgal.oraxen.pack.dispatch;
 
+import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
+import io.th0rgal.oraxen.utils.VersionUtil;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -93,7 +96,20 @@ public class PackLoadingManager implements Listener {
     }
 
     public void shutdown() {
-        frozenPlayers.values().forEach(LoadingPlayer::restoreFlight);
+        frozenPlayers.values().forEach(loadingPlayer -> {
+            if (loadingPlayer.timeout != null) {
+                loadingPlayer.timeout.cancel();
+                loadingPlayer.timeout = null;
+            }
+            if (Bukkit.getServer() == null || !VersionUtil.isFoliaServer() || Bukkit.isOwnedByCurrentRegion(loadingPlayer.player)) {
+                loadingPlayer.restoreFlight();
+            } else {
+                OraxenPlugin plugin = OraxenPlugin.get();
+                if (plugin != null && plugin.isEnabled()) {
+                    SchedulerUtil.runForEntity(loadingPlayer.player, loadingPlayer::restoreFlight);
+                }
+            }
+        });
         frozenPlayers.clear();
     }
 

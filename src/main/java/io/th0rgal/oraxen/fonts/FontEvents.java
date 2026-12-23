@@ -235,7 +235,7 @@ public class FontEvents implements Listener {
         if (displayName != null) {
             // Restrict player-supplied rename text to the safe cosmetic tag set (style,
             // glyph and shift tags); interaction tags such as <click>/<hover> stay literal.
-            displayName = AdventureUtils.parseSafePlayerInput(displayName);
+            displayName = AdventureUtils.parseSafePlayerInput(displayName, player);
             displayName = replaceUnpermittedGlyphs(player, displayName);
             displayName = replaceGlyphPlaceholders(player, displayName);
         }

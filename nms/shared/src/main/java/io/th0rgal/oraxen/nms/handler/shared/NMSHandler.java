@@ -373,19 +373,21 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
         InteractionHand hand = slot == EquipmentSlot.HAND ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         net.minecraft.world.item.ItemStack nmsStack = CraftItemStack.asNMSCopy(itemStack);
         ServerPlayer serverPlayer = ((CraftPlayer) player).getHandle();
-        BlockHitResult hitResult = getPlayerPOVHitResult(serverPlayer.level(), serverPlayer, ClipContext.Fluid.NONE);
+        // Cast to Entity so bytecode targets Entity#level(): Level instead of ServerPlayer's 1.21.6+ covariant override.
+        Level level = ((Entity) serverPlayer).level();
+        BlockHitResult hitResult = getPlayerPOVHitResult(level, serverPlayer, ClipContext.Fluid.NONE);
         BlockPlaceContext placeContext = new BlockPlaceContext(new UseOnContext(serverPlayer, hand, hitResult));
 
         if (!(nmsStack.getItem() instanceof BlockItem blockItem)) {
             nmsStack.getItem().useOn(new UseOnContext(serverPlayer, hand, hitResult));
             if (!player.isSneaking())
-                serverPlayer.gameMode.useItem(serverPlayer, serverPlayer.level(), nmsStack, hand);
+                serverPlayer.gameMode.useItem(serverPlayer, level, nmsStack, hand);
             return null;
         }
 
         // Shulker-Boxes are DirectionalPlace based unlike other directional-blocks
         if (org.bukkit.Tag.SHULKER_BOXES.isTagged(itemStack.getType())) {
-            placeContext = new DirectionalPlaceContext(serverPlayer.level(), hitResult.getBlockPos(),
+            placeContext = new DirectionalPlaceContext(level, hitResult.getBlockPos(),
                     hitResult.getDirection(), nmsStack, hitResult.getDirection().getOpposite());
         }
 

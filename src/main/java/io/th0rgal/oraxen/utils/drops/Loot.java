@@ -8,6 +8,7 @@ import io.th0rgal.oraxen.compatibilities.provided.mythiccrucible.WrappedCrucible
 import io.th0rgal.oraxen.items.ItemBuilder;
 import io.th0rgal.oraxen.items.ItemUpdater;
 import io.th0rgal.oraxen.utils.OraxenYaml;
+import io.th0rgal.oraxen.utils.PluginUtils;
 import io.th0rgal.oraxen.utils.Utils;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import io.th0rgal.oraxen.utils.wrappers.EnchantmentWrapper;
@@ -102,7 +103,8 @@ public class Loot {
 
         String mmoItemsId = getConfigString("mmoitems_id");
         String mmoItemsType = getConfigString("mmoitems_type");
-        if (mmoItemsId != null && mmoItemsType != null) return MMOItems.plugin.getItem(mmoItemsType, mmoItemsId);
+        if (mmoItemsId != null && mmoItemsType != null && PluginUtils.isEnabled("MMOItems"))
+            return MMOItems.plugin.getItem(mmoItemsType, mmoItemsId);
 
         String ecoItemId = getConfigString("ecoitem");
         if (ecoItemId != null) return new WrappedEcoItem(ecoItemId).build();
