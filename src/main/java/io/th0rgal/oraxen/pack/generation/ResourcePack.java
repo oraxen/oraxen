@@ -1315,11 +1315,10 @@ public class ResourcePack {
         // Remove previous langfiles as these have been migrated in above
         output.removeIf(
                 virtualFile -> virtualLangFiles.stream().anyMatch(v -> v.getPath().equals(virtualFile.getPath())));
-        virtualLangFiles.sort(Comparator.comparing(VirtualFile::getPath));
         output.addAll(virtualLangFiles);
     }
 
-    private static final Set<String> availableLanguageCodes = new HashSet<>(Arrays.asList(
+    private static final Set<String> availableLanguageCodes = new TreeSet<>(Arrays.asList(
             "af_za", "ar_sa", "ast_es", "az_az", "ba_ru",
             "bar", "be_by", "bg_bg", "br_fr", "brb", "bs_ba", "ca_es", "cs_cz",
             "cy_gb", "da_dk", "de_at", "de_ch", "de_de", "el_gr", "en_au", "en_ca",
