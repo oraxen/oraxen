@@ -27,6 +27,9 @@ import static io.th0rgal.oraxen.pack.generation.ResourcePack.writeStringToVirtua
 
 /** Generates pack assets for registered items and their furniture variants. */
 final class ItemAssetGenerator {
+    static final String SHIELD_OVERLAY = "oraxen_shield_26";
+    static final String SHIELD_FOLDER = SHIELD_OVERLAY + "/assets/minecraft/items";
+
     private ItemAssetGenerator() {}
 
     static void generate(boolean multiVersion) {
@@ -121,10 +124,7 @@ final class ItemAssetGenerator {
             // Only 26.1 and later need the mirrored vanilla shield fallback.
             String mirrored = new VanillaItemDefinitionGenerator(
                     material, group, useSelect, includeBothModes, true).toJSON().toString();
-            for (ShaderOverlay overlay : ShaderOverlay.values()) {
-                if (overlay.minFormat() >= ShaderOverlay.V26.minFormat())
-                    writeStringToVirtual(overlay.directory() + "/assets/minecraft/items", generator.getFileName(), mirrored);
-            }
+            writeStringToVirtual(SHIELD_FOLDER, generator.getFileName(), mirrored);
         });
     }
 

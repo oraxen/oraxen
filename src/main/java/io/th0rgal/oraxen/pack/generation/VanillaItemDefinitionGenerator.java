@@ -585,26 +585,21 @@ public class VanillaItemDefinitionGenerator {
         return conditionModel;
     }
 
-    /**
-     * The full transformation object Minecraft 26.1+ requires on the vanilla shield
-     * model. A partial object (scale only) fails to deserialize and renders as the
-     * missing-texture purple block. Mirrors ItemsAdder's verified 26.1+ definition.
-     */
-    private JsonObject createShieldTransformation() {
+    // The client requires both rotations and translation even when only the scale changes.
+    private static JsonObject createShieldTransformation() {
         JsonObject transformation = new JsonObject();
-        JsonArray leftRotation = new JsonArray();
-        leftRotation.add(0.0); leftRotation.add(0.0); leftRotation.add(0.0); leftRotation.add(1.0);
-        transformation.add("left_rotation", leftRotation);
-        JsonArray rightRotation = new JsonArray();
-        rightRotation.add(0.0); rightRotation.add(0.0); rightRotation.add(0.0); rightRotation.add(1.0);
-        transformation.add("right_rotation", rightRotation);
-        JsonArray scale = new JsonArray();
-        scale.add(1.0); scale.add(-1.0); scale.add(-1.0);
-        transformation.add("scale", scale);
-        JsonArray translation = new JsonArray();
-        translation.add(0.0); translation.add(0.0); translation.add(0.0);
-        transformation.add("translation", translation);
+        JsonArray identity = coordinates(0, 0, 0, 1);
+        transformation.add("left_rotation", identity);
+        transformation.add("right_rotation", identity.deepCopy());
+        transformation.add("scale", coordinates(1, -1, -1));
+        transformation.add("translation", coordinates(0, 0, 0));
         return transformation;
+    }
+
+    private static JsonArray coordinates(double... values) {
+        JsonArray array = new JsonArray();
+        for (double value : values) array.add(value);
+        return array;
     }
 
     private JsonObject createVanillaTridentModel(JsonObject baseModel) {

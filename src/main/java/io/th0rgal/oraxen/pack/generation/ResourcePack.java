@@ -644,10 +644,6 @@ public class ResourcePack {
         PackMcmetaUtils.updatePackMcmetaFile(mcmetaPath);
     }
 
-    /**
-     * Updates pack.mcmeta to add shader overlay entries after shaders have been generated.
-     * This must be called after {@link #generateFont()} to ensure overlay directories exist.
-     */
     private void updatePackMcmetaOverlays() {
         if (isMcmetaGenerationDisabled()) {
             return;
@@ -668,7 +664,7 @@ public class ResourcePack {
                 return;
             }
 
-            boolean overlaysChanged = addShaderOverlayEntries(root);
+            boolean overlaysChanged = updateGeneratedOverlayEntries(root);
 
             if (!overlaysChanged) {
                 return;
@@ -679,22 +675,13 @@ public class ResourcePack {
         } catch (Exception e) {
             if (Settings.DEBUG.toBool())
                 Logs.debug(e);
-            Logs.logWarning("Failed to update pack.mcmeta with shader overlays. Keeping existing file.");
+            Logs.logWarning("Failed to update pack.mcmeta with generated overlays. Keeping existing file.");
         }
     }
 
-    /**
-     * Adds overlay entries to pack.mcmeta for cross-version shader compatibility.
-     *
-     * <p>Overlays allow the pack to include different shader formats for different
-     * Minecraft client versions. The client automatically selects the appropriate
-     * overlay based on its pack_format.</p>
-     *
-     * <p>Also expands the base pack's supported format range to cover all overlay
-     * format ranges, so that clients of any supported version see the pack as
-     * compatible.</p>
-     */
-    private boolean addShaderOverlayEntries(JsonObject root) {
+    private record GeneratedOverlay(String directory, int minFormat, int maxFormat) {}
+
+    private boolean updateGeneratedOverlayEntries(JsonObject root) {
         JsonObject overlays;
         if (root.has("overlays")) {
             overlays = root.getAsJsonObject("overlays");
@@ -714,6 +701,7 @@ public class ResourcePack {
                 .map(ShaderOverlay::directory)
                 .collect(java.util.stream.Collectors.toSet()));
         knownDirectories.addAll(LEGACY_SHADER_OVERLAY_DIRECTORIES);
+        knownDirectories.add(ItemAssetGenerator.SHIELD_OVERLAY);
         JsonArray filteredEntries = new JsonArray();
         for (JsonElement element : entries) {
             if (!element.isJsonObject()) {
@@ -731,14 +719,13 @@ public class ResourcePack {
 
         int filteredEntriesSize = entries.size();
 
-        Set<ShaderOverlay> generated = EnumSet.noneOf(ShaderOverlay.class);
-        generated.addAll(textShaderGenerator.getGeneratedOverlays());
-        for (ShaderOverlay overlay : ShaderOverlay.values()) {
-            if (outputFiles.containsKey(overlay.directory() + "/assets/minecraft/items/shield.json"))
-                generated.add(overlay);
-        }
+        List<GeneratedOverlay> generated = new ArrayList<>();
+        for (ShaderOverlay overlay : textShaderGenerator.getGeneratedOverlays())
+            generated.add(new GeneratedOverlay(overlay.directory(), overlay.minFormat(), overlay.maxFormat()));
+        if (outputFiles.containsKey(ItemAssetGenerator.SHIELD_FOLDER + "/shield.json"))
+            generated.add(new GeneratedOverlay(ItemAssetGenerator.SHIELD_OVERLAY, ShaderOverlay.V26.minFormat(), 999));
 
-        for (ShaderOverlay overlay : generated) {
+        for (GeneratedOverlay overlay : generated) {
             JsonObject entry = new JsonObject();
             JsonObject formats = new JsonObject();
             formats.addProperty("min_inclusive", overlay.minFormat());
@@ -764,11 +751,11 @@ public class ResourcePack {
 
         if (Settings.DEBUG.toBool()) {
             if (newEntriesAdded > 0 && entriesRemoved) {
-                Logs.logInfo("Refreshed shader overlay entries in pack.mcmeta");
+                Logs.logInfo("Refreshed overlay entries in pack.mcmeta");
             } else if (newEntriesAdded > 0) {
-                Logs.logInfo("Added <blue>" + newEntriesAdded + "</blue> shader overlay entries to pack.mcmeta");
+                Logs.logInfo("Added <blue>" + newEntriesAdded + "</blue> overlay entries to pack.mcmeta");
             } else {
-                Logs.logInfo("Removed stale shader overlay entries from pack.mcmeta");
+                Logs.logInfo("Removed stale overlay entries from pack.mcmeta");
             }
         }
 
@@ -784,13 +771,13 @@ public class ResourcePack {
      * pre-1.21.9 clients read {@code supported_formats}, while newer clients read
      * {@code min_format}/{@code max_format}.</p>
      */
-    private void expandSupportedFormatsRange(JsonObject root, Set<ShaderOverlay> overlayList) {
+    private void expandSupportedFormatsRange(JsonObject root, List<GeneratedOverlay> overlayList) {
         if (overlayList.isEmpty()) return;
 
         int minOverlayFormat = overlayList.stream()
-                .mapToInt(ShaderOverlay::minFormat).min().orElse(Integer.MAX_VALUE);
+                .mapToInt(GeneratedOverlay::minFormat).min().orElse(Integer.MAX_VALUE);
         int maxOverlayFormat = overlayList.stream()
-                .mapToInt(ShaderOverlay::maxFormat).max().orElse(0);
+                .mapToInt(GeneratedOverlay::maxFormat).max().orElse(0);
 
         JsonObject pack = root.has("pack") && root.get("pack").isJsonObject()
                 ? root.getAsJsonObject("pack") : new JsonObject();
