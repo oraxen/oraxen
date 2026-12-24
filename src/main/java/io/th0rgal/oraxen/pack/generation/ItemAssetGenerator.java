@@ -115,6 +115,16 @@ final class ItemAssetGenerator {
             VanillaItemDefinitionGenerator generator = new VanillaItemDefinitionGenerator(
                     material, group, useSelect, includeBothModes);
             writeStringToVirtual("assets/minecraft/items", generator.getFileName(), generator.toJSON().toString());
+
+            if (material != Material.SHIELD) return;
+
+            // Only 26.1 and later need the mirrored vanilla shield fallback.
+            String mirrored = new VanillaItemDefinitionGenerator(
+                    material, group, useSelect, includeBothModes, true).toJSON().toString();
+            for (ShaderOverlay overlay : ShaderOverlay.values()) {
+                if (overlay.minFormat() >= ShaderOverlay.V26.minFormat())
+                    writeStringToVirtual(overlay.directory() + "/assets/minecraft/items", generator.getFileName(), mirrored);
+            }
         });
     }
 

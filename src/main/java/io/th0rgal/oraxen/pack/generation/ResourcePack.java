@@ -731,7 +731,14 @@ public class ResourcePack {
 
         int filteredEntriesSize = entries.size();
 
-        for (ShaderOverlay overlay : textShaderGenerator.getGeneratedOverlays()) {
+        Set<ShaderOverlay> generated = EnumSet.noneOf(ShaderOverlay.class);
+        generated.addAll(textShaderGenerator.getGeneratedOverlays());
+        for (ShaderOverlay overlay : ShaderOverlay.values()) {
+            if (outputFiles.containsKey(overlay.directory() + "/assets/minecraft/items/shield.json"))
+                generated.add(overlay);
+        }
+
+        for (ShaderOverlay overlay : generated) {
             JsonObject entry = new JsonObject();
             JsonObject formats = new JsonObject();
             formats.addProperty("min_inclusive", overlay.minFormat());
@@ -753,7 +760,7 @@ public class ResourcePack {
         overlays.add("entries", entries);
         root.add("overlays", overlays);
 
-        expandSupportedFormatsRange(root);
+        expandSupportedFormatsRange(root, generated);
 
         if (Settings.DEBUG.toBool()) {
             if (newEntriesAdded > 0 && entriesRemoved) {
@@ -777,8 +784,7 @@ public class ResourcePack {
      * pre-1.21.9 clients read {@code supported_formats}, while newer clients read
      * {@code min_format}/{@code max_format}.</p>
      */
-    private void expandSupportedFormatsRange(JsonObject root) {
-        List<ShaderOverlay> overlayList = textShaderGenerator.getGeneratedOverlays();
+    private void expandSupportedFormatsRange(JsonObject root, Set<ShaderOverlay> overlayList) {
         if (overlayList.isEmpty()) return;
 
         int minOverlayFormat = overlayList.stream()
