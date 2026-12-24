@@ -1587,7 +1587,7 @@ public class ResourcePack {
 
     private void convertGlobalLang(List<VirtualFile> output, JsonObject globalLang) {
         if (globalLang == null) return;
-        Set<VirtualFile> virtualLangFiles = new HashSet<>();
+        List<VirtualFile> virtualLangFiles = new ArrayList<>();
         for (String lang : availableLanguageCodes) {
             JsonObject langJson = new JsonObject();
 
@@ -1610,6 +1610,7 @@ public class ResourcePack {
         // Remove previous langfiles as these have been migrated in above
         output.removeIf(
                 virtualFile -> virtualLangFiles.stream().anyMatch(v -> v.getPath().equals(virtualFile.getPath())));
+        virtualLangFiles.sort(Comparator.comparing(VirtualFile::getPath));
         output.addAll(virtualLangFiles);
     }
 
