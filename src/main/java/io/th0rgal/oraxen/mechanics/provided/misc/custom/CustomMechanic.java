@@ -38,7 +38,7 @@ public class CustomMechanic extends Mechanic {
                             subsection.getBoolean("one_usage", false)
                     ).getListener(getItemID(), subsection.getLong("cooldown"), clickAction);
                 } catch (IllegalArgumentException e) {
-                    Logs.logError("Skipping custom mechanic \"" + subMechanicName + "\" of item " + getItemID() + ". " + e.getMessage());
+                    Logs.logError("Skipping custom mechanic \"<blue>" + subMechanicName + "</blue>\" of item <blue>" + getItemID() + "</blue>. <blue>" + e.getMessage() + "</blue>");
                     return null;
                 }
                 listener.register();

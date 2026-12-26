@@ -3,10 +3,10 @@ package io.th0rgal.oraxen.utils;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.th0rgal.oraxen.OraxenPlugin;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -84,7 +84,7 @@ public final class UpdateChecker implements Listener {
                 notifyOnlinePlayers(availableVersion);
         } catch (Exception exception) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("Failed to fetch the latest Oraxen release: " + exception.getMessage());
+                Logs.logWarning("Failed to fetch the latest Oraxen release because <blue>" + exception.getMessage() + "</blue>");
                 Logs.debug(exception);
             }
         }
@@ -108,20 +108,20 @@ public final class UpdateChecker implements Listener {
     }
 
     private static void sendUpdateMessage(Player player, String version) {
-        player.sendMessage(AdventureUtils.MINI_MESSAGE.deserialize("<prefix>").append(
-                Component.text("Version " + version
-                        + " is available, you are running an outdated version.")));
+        player.sendMessage(MessageStyle.WARNING.prefixed(
+                "Version <version> is available. This server is running an outdated version.",
+                MessageStyle.value("version", version)));
     }
 
     static long intervalMillis(Object value) {
         // Read the raw value: a numeric YAML value (e.g. "interval: 24") is not a String
         long interval = parseIntervalMillis(String.valueOf(value));
         if (interval < 0) {
-            Logs.logWarning("Invalid general.update-checker.interval '" + value + "'; using 24h.");
+            Logs.logWarning("Invalid general.update-checker.interval '<blue>" + value + "</blue>'; using 24h.");
             return DEFAULT_INTERVAL;
         }
         if (interval < MIN_INTERVAL) {
-            Logs.logWarning("general.update-checker.interval '" + value + "' is too short; using the 10m minimum.");
+            Logs.logWarning("general.update-checker.interval '<blue>" + value + "</blue>' is too short; using the 10m minimum.");
             return MIN_INTERVAL;
         }
         return interval;

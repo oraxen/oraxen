@@ -2,11 +2,15 @@ package io.th0rgal.oraxen.configs;
 
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.utils.AdventureUtils;
+import io.th0rgal.oraxen.utils.MessageCopy;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
 import org.jetbrains.annotations.NotNull;
+
+import static io.th0rgal.oraxen.configs.MessageStyle.*;
 
 public enum Message {
 
@@ -113,6 +117,156 @@ public enum Message {
         return path;
     }
 
+    // Keep the shipped YAML as the baseline for detecting generated files on upgrade.
+    // Only style exact defaults in memory, after validation and before resolving placeholders.
+    static void styleDefaults(ConfigurationSection messages, ConfigurationSection bundled, ConfigurationSection english) {
+        for (Message message : values()) {
+            String key = message.path;
+            String template = messages.getString(key);
+            String baseline = bundled.getString(key, english.getString(key));
+            if (template != null && baseline != null && message.matchesBundledDefault(template, baseline))
+                messages.set(key, message.styled(template));
+        }
+    }
+
+    private boolean matchesBundledDefault(String template, String baseline) {
+        return copyMigrated(template).equals(copyMigrated(baseline));
+    }
+
+    private boolean usesSentenceStyle() {
+        return this != PREFIX && this != EXIT_MENU && this != INTRODUCTION_GUIDE;
+    }
+
+    private String copyMigrated(String template) {
+        String text = switch (this) {
+            case INVALID_MATERIAL -> migrateInvalidMaterial(template);
+            case INVALID_BLOCKLOCKER_PROTECTION_TYPE -> migrateInvalidProtectionType(template);
+            case BAD_RECIPE -> migrateAccentValue(template, "<recipe>");
+            case RECIPE_SAVE -> migrateAccentValue(template, "<name>");
+            case LOGFILE_MCLOG_ERROR -> migrateLogfileError(template);
+            case INTRODUCTION_GUIDE -> migrateIntroduction(template);
+            default -> template;
+        };
+        return usesSentenceStyle() ? migrateMessageCopy(text) : text;
+    }
+
+    private static String migrateMessageCopy(String text) {
+        text = MessageCopy.enforce(text);
+        return migrateEnglishCopy(text.replace("resource pack not uploaded", "The resource pack was not uploaded")
+                .replace("resource pack uploaded to", "The resource pack was uploaded to")
+                .replace("resource pack successfully regenerated", "The resource pack was regenerated successfully"));
+    }
+
+    private static String migrateIntroduction(String text) {
+        return text.replace("...</bold>", ".</bold>")
+                .replace("Let's get you started.", "Get started with these resources.");
+    }
+
+    private static String migrateEnglishCopy(String text) {
+        String[][] replacements = {
+                {"You're lacking the permission <b><#43c9fa><permission></#43c9fa></b> to do this", "You do not have the <#43c9fa><permission></#43c9fa> permission"},
+                {"This feature is work in progress", "This feature is still in progress"},
+                {"Please wait Another <#43c9fa><time></#43c9fa> seconds", "Please wait another <#43c9fa><time></#43c9fa> seconds"},
+                {"Automatic upload of the resource pack is enabled, uploading", "The resource pack is being uploaded automatically"},
+                {"Configuration option <#43c9fa><option></#43c9fa> not found, adding it", "The configuration option <#43c9fa><option></#43c9fa> was not found and will be added"},
+                {"Configuration option <#43c9fa><option></#43c9fa> has been marked for removal, removing it", "The configuration option <#43c9fa><option></#43c9fa> has been marked for removal and will be removed"},
+                {"Configurations validation failed, plugin automatically disabled", "Configuration validation failed, so the plugin was disabled automatically"},
+                {"An error occured browsing the zip", "An error occurred while browsing the zip file"},
+                {"The recipe <#43c9fa><recipe></#43c9fa> is invalid, please ensure all its ingredients exist in your config", "The recipe <#43c9fa><recipe></#43c9fa> is invalid. Ensure that all of its ingredients exist in your config"},
+                {"Item <#43c9fa><item></#43c9fa> not found", "The item <#43c9fa><item></#43c9fa> was not found"},
+                {"Plugin <#43c9fa><plugin></#43c9fa> detected, enabling hooks", "The plugin <#43c9fa><plugin></#43c9fa> was detected and its hooks were enabled"},
+                {"Unhooking plugin <#43c9fa><plugin></#43c9fa>", "Hooks for the plugin <#43c9fa><plugin></#43c9fa> were disabled"},
+                {"No item matching <#43c9fa><name></#43c9fa> found. Unable to use <#43c9fa><armor_layer_file></#43c9fa>", "No item matching <#43c9fa><name></#43c9fa> was found, so <#43c9fa><armor_layer_file></#43c9fa> cannot be used"},
+                {"Updating all items in player-inventories", "All items in player inventories are being updated"},
+                {"Updating all placed furniture", "All placed furniture is being updated"},
+                {"Failed to use backup solution with pastebin", "The Pastebin backup could not be used"},
+                {"Toggled <#43c9fa><hud_id></#43c9fa> on", "The HUD <#43c9fa><hud_id></#43c9fa> was toggled on"},
+                {"Toggled <#43c9fa><hud_id></#43c9fa> off", "The HUD <#43c9fa><hud_id></#43c9fa> was toggled off"},
+                {"You cannot change this item's color", "The color of this item cannot be changed"},
+                {"Cannot open stacked backpack", "Stacked backpacks cannot be opened"},
+                {"Now Playing <#43c9fa><disc></#43c9fa>", "Now playing <#43c9fa><disc></#43c9fa>"}
+        };
+        for (String[] replacement : replacements)
+            text = text.replace(replacement[0], replacement[1]);
+        return text;
+    }
+
+    private static String replaceInvalidMaterial(String text, String label, String sentence) {
+        String[] suffixes = {
+                " <minecraft_type>.", " : <minecraft_type>.", ": <minecraft_type>.", "：<minecraft_type>.",
+                " <minecraft_type>", " : <minecraft_type>", ": <minecraft_type>", "：<minecraft_type>"
+        };
+        for (String suffix : suffixes)
+            text = text.replace(label + suffix, sentence);
+        return text;
+    }
+
+    private static String migrateInvalidMaterial(String text) {
+        String value = "\"" + ACCENT.tag + "<minecraft_type></#43c9fa>\"";
+        text = replaceInvalidMaterial(text, "Invalid material", value + " is an invalid material.");
+        text = replaceInvalidMaterial(text, "Neplatný materiál", value + " je neplatný materiál.");
+        text = replaceInvalidMaterial(text, "Matériau invalide", value + " est un matériau invalide.");
+        text = replaceInvalidMaterial(text, "Ungültiges Material", value + " ist ein ungültiges Material.");
+        text = replaceInvalidMaterial(text, "無効な材質", value + "は無効な材質です.");
+        text = replaceInvalidMaterial(text, "잘못된 재질", value + "는 잘못된 재질입니다.");
+        text = replaceInvalidMaterial(text, "Material inválido", value + " é um material inválido.");
+        text = replaceInvalidMaterial(text, "Недопустимый материал", value + " является недопустимым материалом.");
+        text = replaceInvalidMaterial(text, "无效的材质", value + "是无效的材质.");
+        return replaceInvalidMaterial(text, "無效的材質", value + "是無效的材質.");
+    }
+
+    private static String migrateAccentValue(String text, String placeholder) {
+        String value = ACCENT.tag + placeholder + "</#43c9fa>";
+        if (text.contains(value)) return text;
+        text = text.replace("\"" + placeholder + "\"", placeholder)
+                .replace("'" + placeholder + "'", placeholder);
+        return text.replace(placeholder, value);
+    }
+
+    private static String migrateInvalidProtectionType(String text) {
+        String value = ACCENT.tag + "<item></#43c9fa>";
+        if (!text.contains(value))
+            text = text.replace("<item>", value);
+        for (String end : new String[]{"</#e73f34>", "</#fa4943>"}) {
+            if (!text.endsWith(end) || text.endsWith("." + end) || text.endsWith("。" + end)) continue;
+            return text.substring(0, text.length() - end.length()) + "." + end;
+        }
+        return text;
+    }
+
+    private static String fixLogfileGrammar(String text) {
+        return text.replace("attempting to using pastebin", "attempting to use pastebin");
+    }
+
+    private static String migrateLogfileError(String text) {
+        text = fixLogfileGrammar(text);
+        String end = "</#f9f178>";
+        if (!text.endsWith(end) || text.endsWith("." + end) || text.endsWith("。" + end)) return text;
+        return text.substring(0, text.length() - end.length()) + "." + end;
+    }
+
+    private String styled(String template) {
+        String copy = copyMigrated(template);
+        String text = switch (this) {
+            case INTRODUCTION_GUIDE -> copy.replace("<gold>", ACCENT.tag).replace(SUCCESS.tag, INFO.tag);
+            case VERSION -> copy.replace(SUCCESS.tag, INFO.tag);
+            case HUD_TOGGLE_OFF -> copy.replace(ERROR.tag, SUCCESS.tag);
+            // Some translations omit the value colors or spell the count placeholder as a color.
+            case GIVE_PLAYER, GIVE_PLAYERS -> copy.replace("<#count>", "<count>" + SUCCESS.tag)
+                    .replaceAll("(?:<#43c9fa>|<#43fa8c>)?<(player|count|amount)>", ACCENT.tag + "<$1>");
+            default -> copy;
+        };
+        return text.replace("#e73f34", ERROR.hex)
+                .replace("#f9f178", WARNING.hex)
+                .replace("<#fa9343>", WARNING.tag)
+                .replace("<#D5D6D8>", INFO.tag)
+                .replace("<dark_purple>", INFO.tag)
+                .replace("<gradient:#FA7CBB:#F14658>", ERROR.tag)
+                .replace("<#6f737d>", "<gray>")
+                .replace("<#43fa8c>", ACCENT.tag)
+                .replace("<#fa4362>", ACCENT.tag);
+    }
+
     @Override
     public String toString() {
         return OraxenPlugin.get().getConfigsManager().getLanguage().getString(path);
@@ -121,7 +275,7 @@ public enum Message {
     public void send(final CommandSender sender, final TagResolver... placeholders) {
         if (sender == null)
             return;
-        String lang = OraxenPlugin.get().getConfigsManager().getLanguage().getString(path);
+        String lang = toString();
         if (lang == null || lang.isEmpty())
             return;
         AdventureUtils.sendMessage(sender,

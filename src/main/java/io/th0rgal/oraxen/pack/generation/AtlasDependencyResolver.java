@@ -467,7 +467,7 @@ public final class AtlasDependencyResolver {
         return malformedPaths.stream().anyMatch(fullPath::startsWith);
     }
 
-    private static boolean isLikelyVanillaTexture(TextureRef ref) {
+    static boolean isLikelyVanillaTexture(TextureRef ref) {
         return "minecraft".equals(ref.namespace())
                 && (ref.path().startsWith("block/")
                 || ref.path().startsWith("item/")

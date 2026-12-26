@@ -24,7 +24,7 @@ public class MythicMobsCompatibility extends CompatibilityProvider<MythicBukkit>
         String amountRange = MythicMobsDropParser.getAmountRange(lines);
         ItemBuilder builder = OraxenItems.getItemById(itemId);
         if (builder == null) {
-            Logs.logWarning("Skipping MythicMobs drop line with unknown Oraxen item '" + itemId + "': " + line);
+            Logs.logWarning("The MythicMobs drop line <blue>" + line + "</blue> was skipped because the Oraxen item <blue>" + itemId + "</blue> is unknown.");
             return;
         }
 

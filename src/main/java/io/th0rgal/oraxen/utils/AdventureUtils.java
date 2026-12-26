@@ -44,7 +44,8 @@ public class AdventureUtils {
 
     public static final TagResolver OraxenTagResolver = TagResolver.resolver(TagResolver.standard(),
             GlyphTag.RESOLVER, ShiftTag.RESOLVER,
-            TagResolver.resolver("prefix", Tag.selfClosingInserting(MINI_MESSAGE_EMPTY.deserialize(Message.PREFIX.toString())))
+            TagResolver.resolver("prefix", (args, context) ->
+                    Tag.selfClosingInserting(MINI_MESSAGE_EMPTY.deserialize(Message.PREFIX.toString())))
     );
 
     public static final LegacyComponentSerializer LEGACY_SERIALIZER =
@@ -178,7 +179,7 @@ public class AdventureUtils {
         try {
             return Sound.sound(Key.key(sound.trim().toLowerCase(Locale.ROOT)), source, volume, pitch);
         } catch (InvalidKeyException e) {
-            Logs.logWarning("Invalid sound key: " + sound);
+            Logs.logWarning("The sound key <blue>" + sound + "</blue> is invalid.");
             return null;
         }
     }

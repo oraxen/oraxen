@@ -3,9 +3,8 @@ package io.th0rgal.oraxen.commands;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.commands.arguments.OraxenArgument;
 import io.th0rgal.oraxen.configs.Message;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.utils.AdventureUtils;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandMap;
@@ -416,9 +415,8 @@ public class OraxenCommand {
             if (!result.executed()) {
                 String usage = result.syntaxCommand().fullUsage();
                 String commandUsage = "/" + commandLabel + (usage.isBlank() ? "" : " " + usage);
-                AdventureUtils.sendMessage(sender, AdventureUtils.MINI_MESSAGE.deserialize("<prefix> <red>Wrong usage. Use ")
-                        .append(Component.text(commandUsage, NamedTextColor.RED))
-                        .append(AdventureUtils.MINI_MESSAGE.deserialize("<red>.")));
+                AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
+                        "This usage is invalid. Use <usage>.", MessageStyle.value("usage", commandUsage)));
             }
             return true;
         }

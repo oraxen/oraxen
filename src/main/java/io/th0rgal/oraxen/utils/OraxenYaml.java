@@ -1,5 +1,10 @@
 package io.th0rgal.oraxen.utils;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import org.bukkit.configuration.ConfigurationSection;
@@ -13,6 +18,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -21,6 +27,27 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OraxenYaml extends YamlConfiguration {
 
     private static final Map<ConfigurationSection, Map<String, String>> KEY_CACHE = Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static JsonElement toJson(Object value) {
+        if (value instanceof ConfigurationSection section) value = section.getValues(false);
+        return switch (value) {
+            case Map<?, ?> map -> {
+                JsonObject json = new JsonObject();
+                map.forEach((key, child) -> json.add(String.valueOf(key), toJson(child)));
+                yield json;
+            }
+            case List<?> list -> {
+                JsonArray json = new JsonArray(list.size());
+                list.forEach(child -> json.add(toJson(child)));
+                yield json;
+            }
+            case Number number -> new JsonPrimitive(number);
+            case Boolean bool -> new JsonPrimitive(bool);
+            case String text -> new JsonPrimitive(text);
+            case null -> JsonNull.INSTANCE;
+            default -> throw new IllegalArgumentException("Unsupported YAML value " + value.getClass().getSimpleName());
+        };
+    }
 
     @Nullable
     public static ConfigurationSection getConfigurationSection(@Nullable ConfigurationSection section,
@@ -182,8 +209,8 @@ public class OraxenYaml extends YamlConfiguration {
             config.load(file);
             return true;
         } catch (InvalidConfigurationException e) {
-            Logs.logError("Error loading YAML configuration file: " + file.getPath());
-            Logs.logError("Ensure that your config is formatted correctly:");
+            Logs.logError("The YAML configuration file <blue>" + file.getPath() + "</blue> could not be loaded.");
+            Logs.logError("Ensure that your config is formatted correctly.");
             Logs.logWarning(e.getMessage());
             return false;
         } catch (Exception e) {
@@ -199,8 +226,8 @@ public class OraxenYaml extends YamlConfiguration {
             config.load(file);
         } catch (InvalidConfigurationException e) {
             // Handle the exception here (e.g., log the error)
-            Logs.logError("Error loading YAML configuration file: " + file.getName());
-            Logs.logError("Ensure that your config is formatted correctly:");
+            Logs.logError("The YAML configuration file <blue>" + file.getName() + "</blue> could not be loaded.");
+            Logs.logError("Ensure that your config is formatted correctly.");
             Logs.logWarning(e.getMessage());
             // You can choose to do nothing and keep the existing data in the file
             // or provide default values and continue.
@@ -218,8 +245,8 @@ public class OraxenYaml extends YamlConfiguration {
         try {
             config.load(reader);
         } catch (InvalidConfigurationException e) {
-            Logs.logError("Error loading YAML configuration from reader");
-            Logs.logError("Ensure that your config is formatted correctly:");
+            Logs.logError("The YAML configuration from the reader could not be loaded.");
+            Logs.logError("Ensure that your config is formatted correctly.");
             Logs.logWarning(e.getMessage());
         } catch (IOException e) {
             Logs.logError("Failed to read YAML configuration from a reader.");
@@ -235,7 +262,7 @@ public class OraxenYaml extends YamlConfiguration {
             super.load(file);
         } catch (Exception e) {
             // Handle the exception here (e.g., log the error)
-            Logs.logError("Error loading YAML configuration file: " + file.getName());
+            Logs.logError("The YAML configuration file <blue>" + file.getName() + "</blue> could not be loaded.");
             if (Settings.DEBUG.toBool()) Logs.logWarning(e.getMessage());
             // You can choose to do nothing and keep the existing data in the file
             // or provide default values and continue.
@@ -249,7 +276,7 @@ public class OraxenYaml extends YamlConfiguration {
             config.save(file);
         } catch (Exception e) {
             // Handle the exception here (e.g., log the error)
-            Logs.logError("Error saving YAML configuration file: " + file.getName());
+            Logs.logError("The YAML configuration file <blue>" + file.getName() + "</blue> could not be saved.");
             if (Settings.DEBUG.toBool()) Logs.logWarning(e.getMessage());
             // You can choose to do nothing and keep the existing data in the file
             // or provide default values and continue.

@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.configs;
 
+import com.google.gson.JsonObject;
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.glyphs.AnimatedGlyph;
 import io.th0rgal.oraxen.glyphs.Glyph;
@@ -11,6 +12,7 @@ import io.th0rgal.oraxen.items.ItemMigrator;
 import io.th0rgal.oraxen.items.ItemTemplate;
 import io.th0rgal.oraxen.items.ItemValidator;
 import io.th0rgal.oraxen.items.ModelData;
+import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.block.VariationRegistry;
 import io.th0rgal.oraxen.pack.generation.DuplicationHandler;
 import io.th0rgal.oraxen.sounds.SoundConfigMigration;
@@ -31,6 +33,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -93,12 +96,39 @@ public class ConfigsManager {
         return settings != null ? settings : defaultSettings;
     }
 
+    public void saveSetting(String path, Object value) throws IOException {
+        if (settings.getBoolean("general.auto-update.settings", true)) {
+            SettingsFiles.save(settings, getSettingsFile());
+        } else {
+            // An explicit command may change one setting without persisting in-memory migrations.
+            YamlConfiguration disk = SettingsFiles.read(getSettingsFile());
+            disk.set(path, value);
+            SettingsFiles.save(disk, getSettingsFile());
+        }
+    }
+
     public File getSettingsFile() {
         return new File(plugin.getDataFolder(), "settings.yml");
     }
 
+    public boolean isDefaultSetting(String path, String value) {
+        return value.equals(defaultSettings.getString(path));
+    }
+
     public YamlConfiguration getLanguage() {
         return language != null ? language : defaultLanguage;
+    }
+
+    private void styleLanguage() {
+        String name = settings.getString(Settings.PLUGIN_LANGUAGE.getPath(), "english");
+        String resource = "languages/" + name + ".yml";
+        YamlConfiguration bundled = defaultLanguage;
+        if (!name.equals("english") && !name.contains("/") && !name.contains("\\")
+                && plugin.getClass().getClassLoader().getResource(resource) != null)
+            bundled = extractDefault(resource);
+        // A bundled-only load may return the shared English migration baseline.
+        if (language == defaultLanguage) language = extractDefault("languages/english.yml");
+        Message.styleDefaults(language, bundled, defaultLanguage);
     }
 
     public YamlConfiguration getFont() {
@@ -128,12 +158,12 @@ public class ConfigsManager {
     private String extractDefaultYaml(String source) {
         try (InputStream inputStream = plugin.getResource(source)) {
             if (inputStream == null) {
-                Logs.logError("Failed to extract default file: " + source);
+                Logs.logError("Failed to extract the default file <blue>" + source + "</blue>");
                 return "";
             }
             return new String(inputStream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Logs.logError("Failed to extract default file: " + source);
+            Logs.logError("Failed to extract the default file <blue>" + source + "</blue>");
             Logs.debug(e);
             return "";
         }
@@ -141,11 +171,11 @@ public class ConfigsManager {
 
     public void validatesConfig() {
         ResourcesManager tempManager = new ResourcesManager(OraxenPlugin.get());
+        settings = loadSettings(tempManager.extractConfiguration("settings.yml"));
+        Settings.invalidateCache();
         migrateRemovedTextEffectsConfig();
         mechanics = validate(tempManager, "mechanics.yml", defaultMechanics);
         migrateLegacyBlockMechanics();
-        settings = validate(tempManager, "settings.yml", defaultSettings);
-        Settings.invalidateCache();
         font = validate(tempManager, "font.yml", defaultFont);
         hud = validate(tempManager, "hud.yml", defaultHud);
         migrateLegacySoundFile();
@@ -158,16 +188,19 @@ public class ConfigsManager {
         String languageFile = "languages/" + settings.getString(Settings.PLUGIN_LANGUAGE.getPath()) + ".yml";
         if (!new File(plugin.getDataFolder(), languageFile).exists()
                 && plugin.getClass().getClassLoader().getResource(languageFile) == null) {
-            Logs.logWarning("Language file " + languageFile + " does not exist, using languages/english.yml instead.");
+            Logs.logWarning("Language file <blue>" + languageFile + "</blue> does not exist, using languages/english.yml instead.");
             languageFile = "languages/english.yml";
         }
         language = validate(tempManager, languageFile, defaultLanguage);
+
+        styleLanguage();
+        boolean generateDefaults = settings.getBoolean(Settings.GENERATE_DEFAULT_CONFIGS.getPath());
 
         // check itemsFolder
         itemsFolder = new File(plugin.getDataFolder(), "items");
         if (!itemsFolder.exists()) {
             itemsFolder.mkdirs();
-            if (Settings.GENERATE_DEFAULT_CONFIGS.toBool())
+            if (generateDefaults)
                 tempManager.extractConfigsInFolder("items", "yml");
         }
 
@@ -175,7 +208,7 @@ public class ConfigsManager {
         glyphsFolder = new File(plugin.getDataFolder(), "glyphs");
         if (!glyphsFolder.exists()) {
             glyphsFolder.mkdirs();
-            if (Settings.GENERATE_DEFAULT_CONFIGS.toBool())
+            if (generateDefaults)
                 tempManager.extractConfigsInFolder("glyphs", "yml");
             else
                 tempManager.extractConfiguration("glyphs/interface.yml");
@@ -185,7 +218,7 @@ public class ConfigsManager {
         schematicsFolder = new File(plugin.getDataFolder(), "schematics");
         if (!schematicsFolder.exists()) {
             schematicsFolder.mkdirs();
-            if (Settings.GENERATE_DEFAULT_CONFIGS.toBool())
+            if (generateDefaults)
                 tempManager.extractConfigsInFolder("schematics", "schem");
         }
 
@@ -206,9 +239,9 @@ public class ConfigsManager {
                 if (!content.contains(LEGACY_DISCORD_INVITE)) continue;
                 java.nio.file.Files.writeString(languageFile.toPath(),
                         content.replace(LEGACY_DISCORD_INVITE, CURRENT_DISCORD_INVITE));
-                Logs.logSuccess("Updated outdated Discord invite in languages/" + languageFile.getName());
+                Logs.logSuccess("Updated outdated Discord invite in languages/<blue>" + languageFile.getName() + "</blue>");
             } catch (IOException e) {
-                Logs.logError("Failed to update Discord invite in languages/" + languageFile.getName());
+                Logs.logError("Failed to update Discord invite in languages/<blue>" + languageFile.getName() + "</blue>");
                 Logs.debug(e);
             }
         }
@@ -277,14 +310,38 @@ public class ConfigsManager {
         }
     }
 
+    private YamlConfiguration loadSettings(File file) {
+        YamlConfiguration config;
+        try {
+            config = SettingsFiles.read(file);
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Could not load Oraxen settings", exception);
+        }
+
+        String before = config.saveToString();
+        SettingsUpdater.migrateBeforeDefaults(config);
+        SettingsMigration.refreshBundledComments(config, defaultSettings);
+        updateDefaultKeys("settings.yml", config, defaultSettings);
+        removeObsoleteKeys(config);
+        if (!config.getBoolean("general.auto-update.settings", true)) return config;
+
+        try {
+            SettingsFiles.migrateIntroductionMarker(config, plugin.getDataFolder());
+            if (!before.equals(config.saveToString())) SettingsFiles.save(config, file);
+        } catch (IOException exception) {
+            Logs.logError("Could not save the settings migration. Using the updated settings in memory.");
+            Logs.debug(exception);
+        }
+        return config;
+    }
+
     private YamlConfiguration validate(ResourcesManager resourcesManager, String configName,
             YamlConfiguration defaultConfiguration) {
         File configurationFile = resourcesManager.extractConfiguration(configName);
         YamlConfiguration configuration = OraxenYaml.loadConfiguration(configurationFile);
-        boolean updated = configName.equals("settings.yml") && SettingsUpdater.migrateBeforeDefaults(configuration);
         boolean miningConfigMigrated = configName.equals("mechanics.yml")
                 && MiningConfigMigration.migrateFactory(configuration);
-        updated |= miningConfigMigrated;
+        boolean updated = miningConfigMigrated;
         updated |= updateDefaultKeys(configName, configuration, defaultConfiguration);
         updated |= removeObsoleteKeys(configuration);
 
@@ -294,7 +351,7 @@ public class ConfigsManager {
                     MigrationBackups.moveToMigrated(plugin.getDataFolder(), configurationFile);
                 configuration.save(configurationFile);
             } catch (IOException e) {
-                Logs.logError("Failed to save updated configuration file: " + configurationFile.getName());
+                Logs.logError("Failed to save the updated configuration file <blue>" + configurationFile.getName() + "</blue>");
                 Logs.debug(e);
             }
         return configuration;
@@ -303,13 +360,16 @@ public class ConfigsManager {
     private boolean updateDefaultKeys(String configName, YamlConfiguration configuration,
             YamlConfiguration defaultConfiguration) {
         boolean updated = false;
+        boolean isSettings = configName.equals("settings.yml");
+        boolean hasReceive = isSettings && configuration.contains("pack.receive");
         for (String key : defaultConfiguration.getKeys(true)) {
-            if (!skippedYamlKeys.stream().filter(key::startsWith).toList().isEmpty())
+            if (isSettings && (key.startsWith("inventory.layout") || (hasReceive && key.startsWith("pack.receive.loaded"))))
                 continue;
             Object currentValue = configuration.get(key);
             if (currentValue == null) {
                 updated = true;
-                Message.UPDATING_CONFIG.log(AdventureUtils.tagResolver("option", key));
+                if (!configName.equals("settings.yml") || configuration.getBoolean("general.auto-update.settings", true))
+                    Message.UPDATING_CONFIG.log(AdventureUtils.tagResolver("option", key));
                 if (configName.equals("settings.yml"))
                     YamlCommentCopier.setWithComments(configuration, defaultConfiguration, key, defaultSettingsYaml);
                 else
@@ -349,11 +409,6 @@ public class ConfigsManager {
         return updated;
     }
 
-    // Skip optional keys and subkeys
-    private final List<String> skippedYamlKeys = List.of(
-            "inventory.layout",
-            "utils.armor-equip-event-bypass");
-
     private final List<String> removedYamlKeys = List.of(
             "armorpotioneffects",
             "ConfigsTools.error_item.injectID");
@@ -374,6 +429,7 @@ public class ConfigsManager {
      * Holds parsing state for glyph configuration processing.
      */
     private static class GlyphParseContext {
+        final GlyphTemplates templates = new GlyphTemplates();
         final Map<String, Character> charPerGlyph = new HashMap<>();
         final Set<Integer> usedCodepoints = new HashSet<>();
         final List<String> invalidAscentGlyphs = new ArrayList<>();
@@ -409,7 +465,7 @@ public class ConfigsManager {
         GlyphParseOutput output = new GlyphParseOutput();
         GlyphParseContext ctx = new GlyphParseContext();
 
-        collectExistingCodepoints(glyphFiles, ctx);
+        indexGlyphs(glyphFiles, ctx);
         parseAllGlyphFiles(glyphFiles, output, ctx);
         logInvalidGlyphAscents(ctx);
 
@@ -440,6 +496,7 @@ public class ConfigsManager {
 
             YamlConfiguration configuration = OraxenYaml.loadConfiguration(file);
             GlyphFileParseResult result = parseAllGlyphsFromFile(file, configuration, output, ctx);
+            ctx.templates.removeInheritedValues();
             saveConfigIfChanged(file, configuration, result.fileChanged, result.forceSave);
         }
     }
@@ -454,8 +511,9 @@ public class ConfigsManager {
 
         for (String key : configuration.getKeys(false)) {
             ConfigurationSection glyphSection = configuration.getConfigurationSection(key);
-            if (glyphSection == null)
+            if (glyphSection == null || ctx.templates.isTemplateOnly(key, glyphSection))
                 continue;
+            ctx.templates.apply(key, glyphSection);
 
             // Check for reference glyph
             if (ReferenceGlyph.isReferenceGlyph(glyphSection)) {
@@ -463,7 +521,7 @@ public class ConfigsManager {
                     ReferenceGlyph refGlyph = new ReferenceGlyph(key, glyphSection);
                     output.referenceGlyphs.add(refGlyph);
                 } catch (IllegalArgumentException e) {
-                    Logs.logError("Failed to parse reference glyph '" + key + "': " + e.getMessage());
+                    Logs.logError("Failed to parse reference glyph '<blue>" + key + "</blue>' because <blue>" + e.getMessage() + "</blue>");
                 }
                 continue;
             }
@@ -475,7 +533,7 @@ public class ConfigsManager {
                     collectInvalidGlyphAscent(animGlyph.getName(), animGlyph.getAscent(), animGlyph.getHeight(), file, ctx);
                     output.animatedGlyphs.add(animGlyph);
                 } catch (IllegalArgumentException e) {
-                    Logs.logError("Failed to parse animated glyph '" + key + "': " + e.getMessage());
+                    Logs.logError("Failed to parse animated glyph '<blue>" + key + "</blue>' because <blue>" + e.getMessage() + "</blue>");
                 }
                 continue;
             }
@@ -500,7 +558,7 @@ public class ConfigsManager {
         List<Glyph> output = new ArrayList<>();
         GlyphParseContext ctx = new GlyphParseContext();
 
-        collectExistingCodepoints(glyphFiles, ctx);
+        indexGlyphs(glyphFiles, ctx);
         parseGlyphFiles(glyphFiles, output, ctx);
         logInvalidGlyphAscents(ctx);
 
@@ -526,8 +584,8 @@ public class ConfigsManager {
             return;
 
         MiniMessage miniMessage = MiniMessage.miniMessage();
-        ctx.invalidAscentGlyphs.add("- <#529ced>" + miniMessage.escapeTags(name)
-                + "</#529ced> in <#529ced>" + miniMessage.escapeTags(path) + "</#529ced>");
+        ctx.invalidAscentGlyphs.add("- <accent>" + miniMessage.escapeTags(name)
+                + "</accent> in <accent>" + miniMessage.escapeTags(path) + "</accent>");
     }
 
     private void logInvalidGlyphAscents(GlyphParseContext ctx) {
@@ -542,15 +600,16 @@ public class ConfigsManager {
     }
 
     /**
-     * First pass: collects all existing codepoints from glyph files.
+     * Index templates and codepoints before resolving references across files.
      */
-    private void collectExistingCodepoints(List<File> glyphFiles, GlyphParseContext ctx) {
+    private void indexGlyphs(List<File> glyphFiles, GlyphParseContext ctx) {
         for (File file : glyphFiles) {
             YamlConfiguration configuration = OraxenYaml.loadConfiguration(file);
             for (String key : configuration.getKeys(false)) {
                 ConfigurationSection glyphSection = configuration.getConfigurationSection(key);
                 if (glyphSection == null)
                     continue;
+                ctx.templates.index(key, glyphSection);
                 collectCodepointsFromSection(key, glyphSection, ctx);
             }
         }
@@ -598,6 +657,7 @@ public class ConfigsManager {
         for (File file : glyphFiles) {
             YamlConfiguration configuration = OraxenYaml.loadConfiguration(file);
             GlyphFileParseResult result = parseGlyphsFromFile(file, configuration, output, ctx);
+            ctx.templates.removeInheritedValues();
             saveConfigIfChanged(file, configuration, result.fileChanged, result.forceSave);
         }
     }
@@ -614,8 +674,9 @@ public class ConfigsManager {
 
         for (String key : configuration.getKeys(false)) {
             ConfigurationSection glyphSection = configuration.getConfigurationSection(key);
-            if (glyphSection == null)
+            if (glyphSection == null || ctx.templates.isTemplateOnly(key, glyphSection))
                 continue;
+            ctx.templates.apply(key, glyphSection);
 
             GlyphParseResult result = createGlyph(key, glyphSection, ctx);
             collectInvalidGlyphAscent(result.glyph, file, ctx);
@@ -690,13 +751,10 @@ public class ConfigsManager {
             if (Settings.DISABLE_AUTOMATIC_GLYPH_CODE.toBool()) {
                 // Cache for future reloads within this server session
                 GRID_GLYPH_UNICODE_CACHE.put(key, unicodeRows);
-                Logs.logWarning("Grid glyph '" + key + "' has no 'char' list defined but " +
-                        Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() + " is enabled.");
+                Logs.logWarning("Grid glyph '<blue>" + key + "</blue>' has no 'char' list defined but <blue>" + Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() + "</blue> is enabled.");
                 Logs.logWarning(
                         "Characters will be preserved within this server session, but will change on server restart.");
-                Logs.logWarning("To ensure consistent characters across restarts, either disable " +
-                        Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() +
-                        " or manually add a 'char' list to this glyph's configuration.", true);
+                Logs.logWarning("To ensure consistent characters across restarts, either disable <blue>" + Settings.DISABLE_AUTOMATIC_GLYPH_CODE.getPath() + "</blue> or manually add a 'char' list to this glyph's configuration.", true);
             } else {
                 setConfiguredUnicodeRows(section, unicodeRows);
                 fileChanged = true;
@@ -743,7 +801,7 @@ public class ConfigsManager {
             try {
                 configuration.save(file);
             } catch (IOException e) {
-                Logs.logWarning("Failed to save updated glyph file: " + file.getName());
+                Logs.logWarning("Failed to save the updated glyph file <blue>" + file.getName() + "</blue>");
                 Logs.debug(e);
             }
         }
@@ -887,7 +945,7 @@ public class ConfigsManager {
             persistFallbackItemConfig(fallback, itemConfig);
             Settings.invalidateCache();
             try {
-                getSettings().save(getSettingsFile());
+                if (Settings.KEEP_UP_TO_DATE.toBool()) SettingsFiles.save(getSettings(), getSettingsFile());
             } catch (IOException e) {
                 Logs.debug(e);
             }
@@ -899,33 +957,32 @@ public class ConfigsManager {
     }
 
     public void assignAllUsedModelDatas() {
-        migrateFurnitureConfigs();
-        Map<Material, Map<Integer, String>> assignedModelDatas = new HashMap<>();
-        for (File file : getItemFiles())
-            assignUsedModelData(file, assignedModelDatas);
-    }
-
-    private void migrateFurnitureConfigs() {
         Map<File, YamlConfiguration> configurations = new LinkedHashMap<>();
         List<ConfigurationSection> items = new ArrayList<>();
+        Map<String, ConfigurationSection> templates = new HashMap<>();
         for (File file : getItemFiles()) {
             if (file == null || !file.exists()) continue;
             YamlConfiguration configuration = OraxenYaml.loadConfiguration(file);
             configurations.put(file, configuration);
             for (String key : configuration.getKeys(false)) {
                 ConfigurationSection item = configuration.getConfigurationSection(key);
-                if (item != null) items.add(item);
+                if (item == null) continue;
+                items.add(item);
+                if (item.isBoolean("template")) templates.put(key, item);
             }
         }
         Set<ConfigurationSection> updated = FurnitureConfigMigration.migrateBarriers(items);
         for (Map.Entry<File, YamlConfiguration> entry : configurations.entrySet())
             if (updated.stream().anyMatch(item -> item.getRoot() == entry.getValue()))
                 saveUpdatedItemConfig(entry.getKey(), entry.getValue(), true);
+
+        // Reserve IDs before building items, including children whose material comes from another file.
+        Map<Material, Map<Integer, ModelSignature>> assignedModelDatas = new HashMap<>();
+        configurations.forEach((file, config) -> assignUsedModelData(file, config, templates, assignedModelDatas));
     }
 
-    private void assignUsedModelData(File file, Map<Material, Map<Integer, String>> assignedModelDatas) {
-        if (!file.exists()) return;
-        YamlConfiguration configuration = OraxenYaml.loadConfiguration(file);
+    private void assignUsedModelData(File file, YamlConfiguration configuration,
+            Map<String, ConfigurationSection> templates, Map<Material, Map<Integer, ModelSignature>> assignedModelDatas) {
         boolean fileChanged = false;
         boolean migrationBackupRequired = false;
         for (String key : configuration.getKeys(false)) {
@@ -935,7 +992,11 @@ public class ConfigsManager {
             fileChanged |= migrator.configUpdated();
             migrationBackupRequired |= migrator.blockConfigMigrated();
             VariationRegistry.preReserveFromItemSection(itemSection);
-            fileChanged |= assignItemModelData(file, key, itemSection, assignedModelDatas);
+            ConfigurationSection pack = itemSection.getConfigurationSection("pack");
+            if (pack == null || !pack.isInt("custom_model_data")) continue;
+            ConfigurationSection template = itemSection.isString("template") ? templates.get(itemSection.getString("template")) : null;
+            ConfigurationSection effective = template == null ? itemSection : ItemLoader.mergeTemplate(template, itemSection);
+            fileChanged |= assignItemModelData(file, key, pack, effective, assignedModelDatas);
         }
         if (!fileChanged) return;
         try {
@@ -943,44 +1004,54 @@ public class ConfigsManager {
                 MigrationBackups.moveToMigrated(plugin.getDataFolder(), file);
             configuration.save(file);
         } catch (IOException e) {
-            Logs.logWarning("Failed to save updated item file: " + file.getName());
+            Logs.logWarning("Failed to save the updated item file <blue>" + file.getName() + "</blue>");
             Logs.debug(e);
         }
     }
 
-    private boolean assignItemModelData(File file, String key, ConfigurationSection itemSection,
-            Map<Material, Map<Integer, String>> assignedModelDatas) {
-        ConfigurationSection packSection = itemSection.getConfigurationSection("pack");
-        Material material = OraxenYaml.getMaterial(itemSection.getString("material", ""));
-        if (packSection == null || material == null) return false;
-        int modelData = packSection.getInt("custom_model_data", -1);
-        String model = getItemModelFromConfigurationSection(packSection);
-        if (modelData == -1) return false;
-        Map<Integer, String> materialModels = assignedModelDatas.get(material);
-        if (materialModels != null && materialModels.containsKey(modelData)) {
-            if (materialModels.get(modelData).equals(model)) return false;
-            return handleConflictingModelData(file, key, packSection, material, modelData);
+    private record ModelSignature(String legacyModel, JsonObject model) {
+        static ModelSignature from(ConfigurationSection item) {
+            ConfigurationSection pack = OraxenYaml.getConfigurationSection(item, "pack");
+            String legacyModel = pack.getString("model", "");
+            if (legacyModel.isEmpty() && pack.getBoolean("generate_model", false))
+                legacyModel = item.getName();
+
+            ConfigurationSection appearance = OraxenYaml.getConfigurationSection(item, "appearance");
+            JsonObject definition = appearance != null && AppearanceMode.shouldUseNumericDispatch()
+                    ? OraxenMeta.parseAppearance(appearance) : null;
+            return new ModelSignature(legacyModel, definition == null ? null : definition.getAsJsonObject("model"));
         }
-        assignedModelDatas.computeIfAbsent(material, k -> new HashMap<>()).put(modelData, model);
-        ModelData.DATAS.computeIfAbsent(material, k -> new HashMap<>()).put(key, modelData);
+    }
+
+    private boolean assignItemModelData(File file, String key, ConfigurationSection packSection,
+            ConfigurationSection effective, Map<Material, Map<Integer, ModelSignature>> assignedModelDatas) {
+        Material material = OraxenYaml.getMaterial(effective.getString("material", ""));
+        if (material == null) material = Material.PAPER;
+        int modelData = packSection.getInt("custom_model_data", -1);
+        if (modelData == -1) return false;
+        ModelSignature signature = ModelSignature.from(effective);
+        ModelSignature previous = assignedModelDatas.computeIfAbsent(material, k -> new HashMap<>())
+                .putIfAbsent(modelData, signature);
+        if (previous != null && !previous.equals(signature))
+            return handleConflictingModelData(file, key, packSection, material, modelData);
+        ModelData.DATAS.computeIfAbsent(material, k -> new HashMap<>()).put("@reserved/" + key, modelData);
         return false;
     }
 
     private boolean handleConflictingModelData(File file, String key, ConfigurationSection packSection,
             Material material, int modelData) {
-        Logs.logError("CustomModelData " + modelData
-                + " is already assigned to another item with this material but different model");
+        Logs.logError("CustomModelData <blue>" + modelData + "</blue> is already assigned to another item with this material but different model");
         if (file.getAbsolutePath().equals(DuplicationHandler.getDuplicateItemFile(material).getAbsolutePath())
                 && Settings.RETAIN_CUSTOM_MODEL_DATA.toBool()) {
-            Logs.logWarning("Due to " + Settings.RETAIN_CUSTOM_MODEL_DATA.getPath() + " being enabled,");
-            Logs.logWarning("the model data will not removed from " + file.getName() + ": " + key + ".");
+            Logs.logWarning("Due to <blue>" + Settings.RETAIN_CUSTOM_MODEL_DATA.getPath() + "</blue> being enabled,");
+            Logs.logWarning("The model data for <blue>" + key + "</blue> will not be removed from <blue>" + file.getName() + "</blue>.");
             Logs.logWarning("There will still be a conflict which you need to solve yourself.");
             Logs.logWarning(
                     "Either reset the CustomModelData of this item, or change the CustomModelData of the conflicting item.",
                     true);
             return false;
         }
-        Logs.logWarning("Removing custom model data from " + file.getName() + ": " + key, true);
+        Logs.logWarning("Removing the custom model data for <blue>" + key + "</blue> from <blue>" + file.getName() + "</blue>.", true);
         packSection.set("custom_model_data", null);
         return true;
     }
@@ -1009,14 +1080,6 @@ public class ConfigsManager {
             if (configUpdated) saveUpdatedItemConfig(file, configuration, blockConfigMigrated);
         }
         ItemTemplate.replaceAll(templates);
-    }
-
-    private String getItemModelFromConfigurationSection(ConfigurationSection packSection) {
-        String model = packSection.getString("model", "");
-        if (model.isEmpty() && packSection.getBoolean("generate_model", false)) {
-            model = packSection.getParent().getName();
-        }
-        return model;
     }
 
     public Map<String, ItemBuilder> parseItemConfig(File itemFile, ItemBuilder errorItem) {
@@ -1062,7 +1125,7 @@ public class ConfigsManager {
         try {
             return itemLoader.load();
         } catch (Exception e) {
-            Logs.logError("ERROR BUILDING ITEM \"" + itemKey + "\"");
+            Logs.logError("ERROR BUILDING ITEM \"<blue>" + itemKey + "</blue>\"");
             if (Settings.DEBUG.toBool()) {
                 Logs.debug(e);
             } else {

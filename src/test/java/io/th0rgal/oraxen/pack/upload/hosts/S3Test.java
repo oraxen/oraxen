@@ -181,7 +181,7 @@ class S3Test {
         assertEquals(url, provider.getPackURL());
         assertEquals(hash, provider.getOriginalSHA1());
         assertEquals(uuid, provider.getPackUUID());
-        logs.verify(() -> Logs.logError("S3 resource pack upload failed (HTTP 403)."));
+        logs.verify(() -> Logs.logError("S3 resource pack upload failed (HTTP <blue>403</blue>)."));
     }
 
     @Test

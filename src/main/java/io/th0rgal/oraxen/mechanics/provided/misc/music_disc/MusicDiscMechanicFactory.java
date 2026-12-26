@@ -30,9 +30,9 @@ public class MusicDiscMechanicFactory extends MechanicFactory {
     public Mechanic parse(ConfigurationSection section) {
         Mechanic mechanic = new MusicDiscMechanic(this, section);
         if (VersionUtil.atOrAbove("1.21")) {
-            Logs.logWarning(mechanic.getItemID() + " is using deprecated Music-Disc-Mechanic...");
-            Logs.logWarning("It is heavily advised to swap to the new `jukeboxPlayable`-property on 1.21+ servers...");
-            Logs.logWarning("Requires a datapack aswell which Oraxen does not handle at the moment...");
+            Logs.logWarning("The item <blue>" + mechanic.getItemID() + "</blue> uses the deprecated music disc mechanic.");
+            Logs.logWarning("Use the new `jukeboxPlayable` property on 1.21+ servers.");
+            Logs.logWarning("This mechanic requires a datapack, which Oraxen does not currently handle.");
         }
         addToImplemented(mechanic);
         return mechanic;

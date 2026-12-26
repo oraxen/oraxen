@@ -58,8 +58,7 @@ public class PackMerger {
         Set<PackOverride> overrides = Boolean.TRUE.equals(Settings.DEBUG.toBool()) ? new LinkedHashSet<>() : null;
         List<VirtualFile> result = buildFiles(overrides);
         if (overrides != null) for (PackOverride override : overrides) {
-            Logs.logInfo("[Debug] Resource pack override '" + logLabel(override.path()) + "' from '"
-                    + logLabel(override.previous()) + "' replaced by '" + logLabel(override.replacement()) + "'.");
+            Logs.logInfo("[Debug] Resource pack override '<blue>" + logLabel(override.path()) + "</blue>' from '<blue>" + logLabel(override.previous()) + "</blue>' replaced by '<blue>" + logLabel(override.replacement()) + "</blue>'.");
         }
         return result;
     }
@@ -82,7 +81,7 @@ public class PackMerger {
             Map<String, byte[]> entries = readEntries(pack);
             importEntries(entries, includeIcon, true, pack.getName());
         } catch (IOException | IllegalArgumentException exception) {
-            Logs.logError("Failed to import resource pack " + pack.getName());
+            Logs.logError("Failed to import resource pack <blue>" + pack.getName() + "</blue>");
             Logs.debug(exception);
         }
     }
@@ -274,12 +273,12 @@ public class PackMerger {
                             else if (file.getPath().matches("assets/[^/]+/models/item/.+\\.json"))
                                 entries.put(file.getPath(), ItemModelMerger.mergeLegacy(high, low, file.getPath()).toString().getBytes(StandardCharsets.UTF_8));
                         } catch (RuntimeException exception) {
-                            Logs.logWarning("Failed to merge duplicate item resource " + file.getPath() + ". Keeping the higher priority file.");
+                            Logs.logWarning("Failed to merge duplicate item resource <blue>" + file.getPath() + "</blue>. Keeping the higher priority file.");
                         }
                     }
                 }
             } catch (IOException exception) {
-                Logs.logError("Failed to read resource " + file.getPath());
+                Logs.logError("Failed to read resource <blue>" + file.getPath() + "</blue>");
                 Logs.debug(exception);
             }
         }
@@ -463,7 +462,7 @@ public class PackMerger {
                             merged = sources == null || !combined.equals(high);
                         }
                     } catch (RuntimeException exception) {
-                        Logs.logWarning("Failed to merge duplicate item resource " + path + ". Keeping the higher priority file.");
+                        Logs.logWarning("Failed to merge duplicate item resource <blue>" + path + "</blue>. Keeping the higher priority file.");
                     }
                 }
             }
@@ -536,7 +535,7 @@ public class PackMerger {
                 }
             } catch (RuntimeException exception) {
                 String path = group.iterator().next();
-                Logs.logWarning("Failed to merge core shader " + path + ". Keeping the higher priority file.");
+                Logs.logWarning("Failed to merge core shader <blue>" + path + "</blue>. Keeping the higher priority file.");
                 Logs.debug(exception);
             }
         }

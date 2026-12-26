@@ -61,15 +61,15 @@ public class SchemaGenerator {
             JsonObject schema = SchemaReconciler.reconcile(previous, generated).getAsJsonObject();
 
             if (previous != null && SchemaReconciler.semanticallyEquals(previous, schema)) {
-                Logs.logInfo("Schema is already up to date: " + outputFile.getAbsolutePath());
+                Logs.logInfo("The schema at <blue>" + outputFile.getAbsolutePath() + "</blue> is already up to date.");
                 return true;
             }
 
             Files.writeString(outputFile.toPath(), SchemaReconciler.serialize(schema));
-            Logs.logSuccess("Schema generated: " + outputFile.getAbsolutePath());
+            Logs.logSuccess("The schema was generated at <blue>" + outputFile.getAbsolutePath() + "</blue>");
             return true;
         } catch (IOException e) {
-            Logs.logError("Failed to write schema: " + e.getMessage());
+            Logs.logError("Failed to write schema because <blue>" + e.getMessage() + "</blue>");
             return false;
         }
     }
@@ -85,7 +85,7 @@ public class SchemaGenerator {
                 return null;
             return JsonParser.parseString(Files.readString(outputFile.toPath())).getAsJsonObject();
         } catch (IOException | RuntimeException e) {
-            Logs.logWarning("Could not read the previous schema, regenerating from scratch: " + e.getMessage());
+            Logs.logWarning("Could not read the previous schema, regenerating from scratch because <blue>" + e.getMessage() + "</blue>");
             return null;
         }
     }
@@ -525,6 +525,8 @@ public class SchemaGenerator {
 
         // template
         addProperty(properties, "template", "string", "Template item ID to inherit from", false, null, null);
+        addProperty(properties, "appearance", "object", "Vanilla item definition or direct model with a type",
+                false, null, "1.21.4+");
 
         // excludeFromInventory / excludeFromCommands
         addProperty(properties, "excludeFromInventory", "boolean", "Exclude from /oraxen inventory", false, null, null);

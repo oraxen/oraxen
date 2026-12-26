@@ -1,9 +1,10 @@
 package io.th0rgal.oraxen.commands;
 
 import io.th0rgal.oraxen.OraxenPlugin;
-import io.th0rgal.oraxen.commands.arguments.*;
 import io.th0rgal.oraxen.api.OraxenBlocks;
 import io.th0rgal.oraxen.api.OraxenFurniture;
+import io.th0rgal.oraxen.commands.arguments.*;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureMechanic;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
@@ -40,11 +41,12 @@ public class AdminCommand {
                 .executesPlayer((player, args) -> {
                     String id = (String) args.get("block");
                     if (!OraxenBlocks.isOraxenBlock(id)) {
-                        AdventureUtils.sendMessage(player, AdventureUtils.MINI_MESSAGE.deserialize("<prefix> <red>Unknown block <white>" + id + "<red>."));
+                        AdventureUtils.sendMessage(player, MessageStyle.ERROR.prefixed(
+                                "The block <id> is unknown.", MessageStyle.value("id", id)));
                     } else {
                         Location loc = (Location) args.getOptional("location").orElse(player.getLocation());
                         String type = (String) args.get("type");
-                        int radius = clampRadius(player, (int) args.getOptional("radius").orElse(1));
+                        int radius = clampRadius(player, (int) args.getOptional("radius").orElse(0));
                         boolean isRandom = (boolean) args.getOptional("random").orElse(false);
                         if (type == null) return;
                         performEdits(getTargetLocations(loc, radius, isRandom), target -> {
@@ -73,7 +75,8 @@ public class AdminCommand {
                     assert type != null;
                     String id = (String) args.getOrDefault("furniture", "");
                     if (!isValidFurnitureTarget(type, id))
-                        AdventureUtils.sendMessage(player, AdventureUtils.MINI_MESSAGE.deserialize("<prefix> <red>Unknown furniture <white>" + id + "<red>."));
+                        AdventureUtils.sendMessage(player, MessageStyle.ERROR.prefixed(
+                                "The furniture <id> is unknown.", MessageStyle.value("id", id)));
                     else {
                         Location loc = (Location) args.getOptional("location").orElse(player.getLocation());
                         int radius = clampRadius(player, (int) args.getOptional("radius").orElse(0));
@@ -136,8 +139,8 @@ public class AdminCommand {
 
     private int clampRadius(org.bukkit.entity.Player player, int radius) {
         if (radius > MAX_RADIUS) {
-            AdventureUtils.sendMessage(player, AdventureUtils.MINI_MESSAGE.deserialize(
-                    "<prefix> <red>Radius capped to <white>" + MAX_RADIUS + "<red>."));
+            AdventureUtils.sendMessage(player, MessageStyle.WARNING.prefixed(
+                    "The radius was capped to <limit>.", MessageStyle.value("limit", MAX_RADIUS)));
             return MAX_RADIUS;
         }
         return radius;

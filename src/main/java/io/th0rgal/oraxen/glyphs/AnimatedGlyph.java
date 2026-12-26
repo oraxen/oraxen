@@ -181,8 +181,7 @@ public class AnimatedGlyph {
                     "Animated glyph '" + glyphName + "' must specify 'animation.frames' > 0");
         }
         if (frameCount > MAX_FRAMES) {
-            Logs.logWarning("Animated glyph '" + glyphName + "' has " + frameCount +
-                    " frames, but only " + MAX_FRAMES + " are supported. Extra frames will be ignored.");
+            Logs.logWarning("Animated glyph '<blue>" + glyphName + "</blue>' has <blue>" + frameCount + "</blue> frames, but only <blue>" + MAX_FRAMES + "</blue> are supported. Extra frames will be ignored.");
             this.frameCount = MAX_FRAMES;
         }
 
@@ -255,7 +254,7 @@ public class AnimatedGlyph {
         frameCodepoints.clear();
         for (int i = 0; i < frameCount; i++) {
             if (nextCodepoint > MAX_CODEPOINT) {
-                Logs.logError("Animated glyph codepoint overflow! Too many animation frames defined.");
+                Logs.logError("Animated glyph codepoint overflow. Too many animation frames defined.");
                 Logs.logWarning("Consider reducing total animation frames across all animated glyphs.");
                 break;
             }
@@ -454,7 +453,7 @@ public class AnimatedGlyph {
      */
     public JsonObject toFontJson() {
         if (!processed || spriteSheetPath == null) {
-            Logs.logWarning("Animated glyph '" + name + "' not processed, cannot generate font JSON");
+            Logs.logWarning("Animated glyph '<blue>" + name + "</blue>' not processed, cannot generate font JSON");
             return null;
         }
 

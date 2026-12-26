@@ -233,7 +233,7 @@ public final class VariationRegistry {
                 }
             }
         } catch (Exception e) {
-            Logs.logWarning("Failed to load allocated_variations.yml: " + e.getMessage());
+            Logs.logWarning("Failed to load allocated_variations.yml because <blue>" + e.getMessage() + "</blue>");
         }
     }
 
@@ -255,7 +255,7 @@ public final class VariationRegistry {
             }
             yaml.save(file);
         } catch (IOException e) {
-            Logs.logWarning("Failed to save allocated_variations.yml: " + e.getMessage());
+            Logs.logWarning("Failed to save allocated_variations.yml because <blue>" + e.getMessage() + "</blue>");
         }
     }
 

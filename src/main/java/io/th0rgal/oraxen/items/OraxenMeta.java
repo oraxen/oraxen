@@ -1,6 +1,8 @@
 package io.th0rgal.oraxen.items;
 
+import com.google.gson.JsonObject;
 import io.th0rgal.oraxen.configs.Settings;
+import io.th0rgal.oraxen.utils.OraxenYaml;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.apache.commons.io.FilenameUtils;
@@ -14,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 public class OraxenMeta {
+
+    static final List<String> ITEM_PROPERTIES = List.of("oversized_in_gui", "hand_animation_on_swap", "swap_animation_scale");
 
     private Integer customModelData;
     private String modelName;
@@ -33,9 +37,11 @@ public class OraxenMeta {
     private List<String> layers;
     private Map<String, String> layersMap;
     private String parentModel;
-    private String generatedModelPath;
+    private String generatedModelPath = "";
+    private JsonObject itemDefinition;
     private boolean generate_model;
     private boolean hasPackInfos = false;
+    private boolean hasLegacyModel;
     private boolean excludedFromInventory = false;
     private boolean excludedFromCommands = false;
     private boolean noUpdate = false;
@@ -146,6 +152,9 @@ public class OraxenMeta {
 
         // If not specified, check if a model or texture is set
         this.generate_model = section.getBoolean("generate_model", modelName == null || modelName.isEmpty());
+        // A pack section may exist only to persist an appearance's numeric ID.
+        hasLegacyModel = generate_model || section.isString("model") || section.contains("textures")
+                || !OraxenYaml.isConfigurationSection(section.getParent(), "appearance");
         this.generatedModelPath = section.getString("generated_model_path", "");
         this.parentModel = section.getString("parent_model", "item/generated");
 
@@ -173,9 +182,8 @@ public class OraxenMeta {
         }
 
         if (generate_model && modelName != null && !modelName.matches("^[a-z0-9-_/]+$")) {
-            Logs.logWarning("Item " + section.getParent().getName()
-                    + " is set to generate a model, but ItemID does not adhere to [a-z0-9-_]!");
-            Logs.logWarning("This will generate a malformed model!");
+            Logs.logWarning("Item <blue>" + section.getParent().getName() + "</blue> is set to generate a model, but ItemID does not adhere to [a-z0-9-_].");
+            Logs.logWarning("This will generate a malformed model.");
         }
 
     }
@@ -208,7 +216,47 @@ public class OraxenMeta {
     }
 
     public boolean hasPackInfos() {
-        return hasPackInfos;
+        return hasPackInfos || itemDefinition != null;
+    }
+
+    void setAppearance(ConfigurationSection appearance) {
+        itemDefinition = parseAppearance(appearance);
+    }
+
+    @Nullable
+    public static JsonObject parseAppearance(ConfigurationSection appearance) {
+        boolean shorthand = appearance.contains("type");
+        Object type = appearance.get(shorthand ? "type" : "model.type");
+        if (!(type instanceof String name) || name.isBlank()) {
+            Logs.logWarning("Ignoring " + appearance.getCurrentPath() + ". Expected type or model.type.");
+            return null;
+        }
+
+        JsonObject definition;
+        try {
+            definition = OraxenYaml.toJson(appearance).getAsJsonObject();
+        } catch (IllegalArgumentException e) {
+            Logs.logWarning("Ignoring " + appearance.getCurrentPath() + ". " + e.getMessage());
+            return null;
+        }
+        if (shorthand) {
+            JsonObject model = definition;
+            definition = new JsonObject();
+            definition.add("model", model);
+            for (String key : ITEM_PROPERTIES)
+                if (model.has(key)) definition.add(key, model.remove(key));
+        }
+        return definition;
+    }
+
+    @Nullable
+    public JsonObject getItemDefinition() {
+        return itemDefinition;
+    }
+
+    // '@' is illegal in resource locations, so a pack.model can never alias an appearance.
+    String modelDataKey(String itemId) {
+        return itemDefinition == null ? modelName : "@appearance/" + itemId;
     }
 
     public OraxenMeta setCustomModelData(Integer customModelData) {
@@ -223,6 +271,7 @@ public class OraxenMeta {
 
     public OraxenMeta setModelName(String modelName) {
         this.modelName = modelName;
+        this.hasLegacyModel = modelName != null;
         return this;
     }
 
@@ -237,6 +286,10 @@ public class OraxenMeta {
 
     public String getModelName() {
         return modelName;
+    }
+
+    public boolean hasLegacyModel() {
+        return hasLegacyModel && modelName != null;
     }
 
     public boolean hasGuiModel() {

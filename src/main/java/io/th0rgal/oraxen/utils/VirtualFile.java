@@ -43,7 +43,7 @@ public class VirtualFile implements Comparable<VirtualFile> {
         try {
             return inputStreamSupplier != null ? inputStreamSupplier.get() : inputStream;
         } catch (UncheckedIOException exception) {
-            Logs.logWarning("Failed to open " + getPath() + ": " + exception.getMessage());
+            Logs.logWarning("Failed to open <blue>" + getPath() + "</blue> because <blue>" + exception.getMessage() + "</blue>");
             return null;
         }
     }
@@ -91,7 +91,7 @@ public class VirtualFile implements Comparable<VirtualFile> {
                 inputStream = new ByteArrayInputStream(fontContent.getBytes(StandardCharsets.UTF_8));
             return JsonParser.parseString(fontContent);
         } catch (Exception e) {
-            Logs.logError(FilenameUtils.getName(getPath()) + " was empty");
+            Logs.logError("<blue>" + FilenameUtils.getName(getPath()) + "</blue> was empty");
             return null;
         }
     }

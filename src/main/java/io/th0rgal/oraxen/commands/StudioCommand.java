@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.commands;
 
 import io.th0rgal.oraxen.OraxenPlugin;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.studio.StudioSyncService;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import org.bukkit.command.CommandSender;
@@ -78,13 +79,13 @@ public class StudioCommand {
         if (studio == null) return;
         boolean hasSecret = !studio.getSecret().isEmpty();
         boolean wsConnected = studio.isWebSocketConnected();
-        String wsState = wsConnected ? "<#55ffa4>connected" : (hasSecret ? "<#facc43>configured (connecting)" : "<#fa4943>not connected");
+        String wsState = wsConnected ? "<success>connected" : (hasSecret ? "<warning>configured (connecting)" : "<error>not connected");
         String workspaceInfo = studio.getConnectedWorkspaceId().isEmpty()
                 ? ""
-                : " <gray>(workspace: <#43c9fa>" + studio.getConnectedWorkspaceName() + "</#43c9fa>)";
-        String msg = "<prefix><#529ced>Oraxen Studio: " + wsState + workspaceInfo
-                + " <gray>| URL: <#43c9fa>" + studio.getStudioBaseUrl()
-                + "</#43c9fa> | Last rev: <#43fa8c>#" + studio.getLastSyncedRevision();
-        AdventureUtils.sendMessage(sender, AdventureUtils.MINI_MESSAGE.deserialize(msg));
+                : " for the workspace <accent>" + studio.getConnectedWorkspaceName() + "</accent>";
+        String msg = "<prefix><info>Oraxen Studio is " + wsState + "<info>" + workspaceInfo
+                + ". The Studio URL is <accent>" + studio.getStudioBaseUrl()
+                + "</accent>, and the last synced revision is <accent>#" + studio.getLastSyncedRevision() + "</accent>.";
+        AdventureUtils.sendMessage(sender, MessageStyle.parse(msg));
     }
 }

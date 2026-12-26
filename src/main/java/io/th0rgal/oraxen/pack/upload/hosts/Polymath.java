@@ -61,8 +61,8 @@ public class Polymath implements HostingProvider {
             }
 
             if (jsonOutput.has("error"))
-                Logs.logError("Error: " + jsonOutput.get("error").getAsString());
-            Logs.logError("Response: " + jsonOutput);
+                Logs.logError("The upload failed because <blue>" + jsonOutput.get("error").getAsString() + "</blue>.");
+            Logs.logError("The server response was <blue>" + jsonOutput + "</blue>.");
             Logs.logError("The resource pack has not been uploaded to the server. Usually this is due to an excessive size.");
             return false;
             }

@@ -1,36 +1,36 @@
 general:
   prefix: "<gradient:#9055FF:#13E2DA>Oraxen <gray>| "
-  no_permission: "<prefix><#fa4943>You're lacking the permission <b><permission></b> to do this!"
-  work_in_progress: "<prefix><#facc43>This feature is work in progress!"
-  not_player: "<prefix><#fa4943>This can only be done as a player!"
-  cooldown: "<prefix><#facc43>Please wait Another <time> seconds!"
-  reload: "<prefix><#55ffa4>Successfully reloaded <reloaded>."
+  no_permission: "<prefix><#fa4943>You do not have the <#43c9fa><permission></#43c9fa> permission."
+  work_in_progress: "<prefix><#facc43>This feature is still in progress."
+  not_player: "<prefix><#fa4943>This can only be done as a player."
+  cooldown: "<prefix><#facc43>Please wait another <#43c9fa><time></#43c9fa> seconds."
+  reload: "<prefix><#55ffa4>Successfully reloaded <#43c9fa><reloaded></#43c9fa>."
   recipe_reload_requires_restart: "<prefix><#facc43>Restart the Folia server to apply recipe changes. Recipes were not reloaded."
-  registry_reload_requires_restart: "<prefix><#facc43>Restart the Folia server to apply <registry> changes. They were not reloaded."
-  pack_uploading: "<prefix><#D5D6D8>Automatic upload of the resource pack is enabled, uploading..."
-  pack_not_uploaded: "<prefix><#fa4943>Resourcepack not uploaded"
-  pack_uploaded: "<prefix><#55ffa4>Resourcepack uploaded to <#43c9fa><url></#43c9fa> in <delay>ms."
-  pack_regenerated: "<prefix><#55ffa4>Resourcepack successfully regenerated"
-  updating_config: '<prefix><#facc43>Configuration option "<option>" not found, adding it!'
-  removing_config: '<prefix><#facc43>Configuration option "<option>" has been marked for removal, removing it!'
-  configs_validation_failed: "<prefix><#fa4943>Configurations validation failed, plugin automatically disabled!"
-  repaired_items: "<prefix><#55ffa4><amount> item(s) were successfully repaired!"
-  cannot_be_repaired: "<prefix><#fa4943>This item cannot be repaired!"
-  cannot_be_repaired_invalid: "<prefix><#fa4943>You need to hold a valid Item in your hand!"
-  updated_items: "<prefix><#55ffa4><amount> item(s) were successfully updated for <player>!"
-  zip_browse_error: "<prefix><#fa4943>An error occured browsing the zip"
-  bad_recipe: '<prefix><#fa4943>The recipe "<recipe>" is invalid, please ensure all its ingredients exist in your config'
-  item_not_found: '<prefix><#fa4943>Item "<item>" not found'
-  plugin_hooks: '<prefix><#55ffa4>Plugin "<plugin>" detected, enabling hooks'
-  plugin_unhooks: '<prefix><#55ffa4>Unhooking plugin "<plugin>"'
-  not_enough_exp: "<prefix><#fa4943>You need more experience to do this"
-  not_enough_space: "<prefix><#fa4943>You need more space to place this furniture"
+  registry_reload_requires_restart: "<prefix><#facc43>Restart the Folia server to apply <#43c9fa><registry></#43c9fa> changes. They were not reloaded."
+  pack_uploading: "<prefix><#D5D6D8>The resource pack is being uploaded automatically."
+  pack_not_uploaded: "<prefix><#fa4943>The resource pack was not uploaded."
+  pack_uploaded: "<prefix><#55ffa4>The resource pack was uploaded to <#43c9fa><url></#43c9fa> in <#43c9fa><delay></#43c9fa>ms."
+  pack_regenerated: "<prefix><#55ffa4>The resource pack was regenerated successfully."
+  updating_config: '<prefix><#facc43>The configuration option <#43c9fa><option></#43c9fa> was not found and will be added.'
+  removing_config: '<prefix><#facc43>The configuration option <#43c9fa><option></#43c9fa> has been marked for removal and will be removed.'
+  configs_validation_failed: "<prefix><#fa4943>Configuration validation failed, so the plugin was disabled automatically."
+  repaired_items: "<prefix><#55ffa4><#43c9fa><amount></#43c9fa> item(s) were successfully repaired."
+  cannot_be_repaired: "<prefix><#fa4943>This item cannot be repaired."
+  cannot_be_repaired_invalid: "<prefix><#fa4943>You need to hold a valid Item in your hand."
+  updated_items: "<prefix><#55ffa4><#43c9fa><amount></#43c9fa> item(s) were successfully updated for <#43c9fa><player></#43c9fa>."
+  zip_browse_error: "<prefix><#fa4943>An error occurred while browsing the zip file."
+  bad_recipe: '<prefix><#fa4943>The recipe <#43c9fa><recipe></#43c9fa> is invalid. Ensure that all of its ingredients exist in your config.'
+  item_not_found: '<prefix><#fa4943>The item <#43c9fa><item></#43c9fa> was not found.'
+  plugin_hooks: '<prefix><#55ffa4>The plugin <#43c9fa><plugin></#43c9fa> was detected and its hooks were enabled.'
+  plugin_unhooks: '<prefix><#55ffa4>Hooks for the plugin <#43c9fa><plugin></#43c9fa> were disabled.'
+  not_enough_exp: "<prefix><#fa4943>You need more experience to do this."
+  not_enough_space: "<prefix><#fa4943>You need more space to place this furniture."
   exit_menu: "<gradient:#FA7CBB:#F14658>Exit"
-  no_emojis: "<prefix><#fa4943>No emojis found"
+  no_emojis: "<prefix><#fa4943>No emojis found."
   introduction_guide: |-
 
-    <gold><bold>Welcome to Oraxen...</bold>
-    <#55ffa4>Oraxen loaded successfully for the first time. Let's get you started.
+    <gold><bold>Welcome to Oraxen.</bold>
+    <#55ffa4>Oraxen loaded successfully for the first time. Get started with these resources.
     <dark_gray> » <#55ffa4>To remove the <#43c9fa>default branding</#43c9fa>, run <#43c9fa>/oraxen remove-branding<#55ffa4>.
     <dark_gray> » <#55ffa4>To remove the <#43c9fa>default assets</#43c9fa>, run <#43c9fa>/oraxen remove-defaults<#55ffa4>.
     <dark_gray> » <#55ffa4>Most questions can be answered in the documentation at <#43c9fa>https://docs.oraxen.com/</#43c9fa><#55ffa4> and <#43c9fa>https://docs.oraxen.com</#43c9fa><#55ffa4>.
@@ -42,69 +42,69 @@ logs:
   # Error messages: <prefix><#e73f34>message</#e73f34>
   # Warning messages: <prefix><#f9f178>message</#f9f178>
 
-  loaded: "<prefix><#55ffa4>Successfully loaded on <os>"
-  unloaded: "<prefix><#55ffa4>Successfully unloaded"
-  no_armor_item: "<prefix><#fa4943>No item matching <name> found. Unable to use <armor_layer_file>"
-  duplicate_armor_color: "<prefix><#fa4943><first_armor_prefix> armor set uses the same color as <second_armor_prefix> with a different texture"
-  datapack_generated: "<prefix><#facc43>Generated <datapack_name> datapack. A server restart is required for this feature to work."
-  invalid_material: "<prefix><#e73f34>Invalid material: <minecraft_type></#e73f34>"
-  io_error_add_pack_file: "<prefix><#e73f34>Failed to add file <file> to the resource pack</#e73f34>"
+  loaded: "<prefix><#55ffa4>Successfully loaded on <#43c9fa><os></#43c9fa>."
+  unloaded: "<prefix><#55ffa4>Successfully unloaded."
+  no_armor_item: "<prefix><#fa4943>No item matching <#43c9fa><name></#43c9fa> was found, so <#43c9fa><armor_layer_file></#43c9fa> cannot be used."
+  duplicate_armor_color: "<prefix><#fa4943><#43c9fa><first_armor_prefix></#43c9fa> armor set uses the same color as <#43c9fa><second_armor_prefix></#43c9fa> with a different texture."
+  datapack_generated: "<prefix><#facc43>Generated <#43c9fa><datapack_name></#43c9fa> datapack. A server restart is required for this feature to work."
+  invalid_material: "<prefix><#e73f34>\"<#43c9fa><minecraft_type></#43c9fa>\" is an invalid material.</#e73f34>"
+  io_error_add_pack_file: "<prefix><#e73f34>Failed to add file <#43c9fa><file></#43c9fa> to the resource pack.</#e73f34>"
   missing_logs: "<prefix><#e73f34>Failed to read latest.log, is it missing?</#e73f34>"
-  logfile_dumped: "<prefix><#55ffa4>Logfile has been dumped to: <uri></#55ffa4>"
-  logfile_mclog_error: "<prefix><#f9f178>Failed to upload logfile to mclo.gs, attempting to using pastebin</#f9f178>"
-  logfile_pastebin_error: "<prefix><#f9f178>Failed to use backup solution with pastebin</#f9f178>"
-  updating_user_items: "<prefix><#529ced>Updating all items in player-inventories...</#529ced>"
-  updating_placed_furnitures: "<prefix><#529ced>Updating all placed furniture...</#529ced>"
-  invalid_blocklocker_protection_type: "<prefix><#e73f34>Invalid protection type for BlockLocker mechanic in item <item></#e73f34>"
+  logfile_dumped: "<prefix><#55ffa4>Logfile has been dumped to <#43c9fa><uri></#43c9fa>.</#55ffa4>"
+  logfile_mclog_error: "<prefix><#f9f178>Failed to upload logfile to mclo.gs, attempting to use pastebin.</#f9f178>"
+  logfile_pastebin_error: "<prefix><#f9f178>The Pastebin backup could not be used.</#f9f178>"
+  updating_user_items: "<prefix><#529ced>All items in player inventories are being updated.</#529ced>"
+  updating_placed_furnitures: "<prefix><#529ced>All placed furniture is being updated.</#529ced>"
+  invalid_blocklocker_protection_type: "<prefix><#e73f34>Invalid protection type for BlockLocker mechanic in item <#43c9fa><item></#43c9fa>.</#e73f34>"
   mmoitems:
-    not_installed: "<prefix><#e73f34>MMOItems is not installed</#e73f34>"
-    loading_item_failed: "<prefix><#e73f34>Failed to load MMOItem <item></#e73f34>"
-    missing_template: "<prefix><#e73f34>Template does not exist</#e73f34>"
-    missing_item: "<prefix><#e73f34>Item does not exist</#e73f34>"
-    missing_plugin: "<prefix><#e73f34>MMOItems is not installed</#e73f34>"
+    not_installed: "<prefix><#e73f34>MMOItems is not installed.</#e73f34>"
+    loading_item_failed: "<prefix><#e73f34>Failed to load MMOItem <#43c9fa><item></#43c9fa>.</#e73f34>"
+    missing_template: "<prefix><#e73f34>Template does not exist.</#e73f34>"
+    missing_item: "<prefix><#e73f34>Item does not exist.</#e73f34>"
+    missing_plugin: "<prefix><#e73f34>MMOItems is not installed.</#e73f34>"
   mythiccrucible:
-    loading_item_failed: "<prefix><#e73f34>Failed to load MythicCrucible item <item></#e73f34>"
-    missing_plugin: "<prefix><#e73f34>MythicCrucible is not installed</#e73f34>"
+    loading_item_failed: "<prefix><#e73f34>Failed to load MythicCrucible item <#43c9fa><item></#43c9fa>.</#e73f34>"
+    missing_plugin: "<prefix><#e73f34>MythicCrucible is not installed.</#e73f34>"
 
 command:
   recipe:
     no_builder: "<prefix><#fa4943>Please create a recipe first."
-    no_furnace: "<prefix><#fa4943>This option is only available for Furnace Recipes!"
-    no_name: "<prefix><#fa4943>Please <gradient:#FA7CBB:#F14658>specify a name for the recipe!"
-    no_recipes: "<prefix><#fa4943>There are no recipes to show!"
-    no_item: "<prefix><#fa4943>Please specify an item!"
-    save: "<prefix><#55ffa4>Recipe '<name>' saved successfully!"
+    no_furnace: "<prefix><#fa4943>This option is only available for Furnace Recipes."
+    no_name: "<prefix><#fa4943>Please <gradient:#FA7CBB:#F14658>specify a name for the recipe."
+    no_recipes: "<prefix><#fa4943>There are no recipes to show."
+    no_item: "<prefix><#fa4943>Please specify an item."
+    save: "<prefix><#55ffa4>Recipe <#43c9fa><name></#43c9fa> saved successfully."
 
   give:
-    player: "<prefix><#55ffa4>You gave <#43c9fa><player><#55ffa4> <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>!"
-    players: "<prefix><#55ffa4>You gave <#43c9fa><count><#55ffa4> players <#43fa8c><amount><#6f737d> × <#fa4362><item><#55ffa4>!"
+    player: "<prefix><#55ffa4>You gave <#43c9fa><player><#55ffa4> <#43c9fa><amount><#6f737d> × <#43c9fa><item><#55ffa4>."
+    players: "<prefix><#55ffa4>You gave <#43c9fa><count><#55ffa4> players <#43c9fa><amount><#6f737d> × <#43c9fa><item><#55ffa4>."
     invalid_amount: "<prefix><#fa4943>Amount must be greater than 0."
 
   totem_animation:
     success: "<prefix><#55ffa4>Played totem animation for <#43c9fa><player><#55ffa4> with <#43c9fa><item><#55ffa4>."
 
   dye:
-    success: "<prefix><#55ffa4>You successfully changed the color of this item!"
-    wrong_color: "<prefix><#fa4943>Color not recognized, try a hexadecimal color like #FFFFFF!"
-    failed: "<prefix><#fa4943>You cannot change this item's color!"
+    success: "<prefix><#55ffa4>You successfully changed the color of this item."
+    wrong_color: "<prefix><#fa4943>Color not recognized, try a hexadecimal color like #FFFFFF."
+    failed: "<prefix><#fa4943>The color of this item cannot be changed."
 
   hud:
-    no_hud: "<prefix><#fa4943>There is no HUD by the name '<hud_id>'!"
-    toggle_on: "<prefix><#55ffa4>Toggled '<hud_id>' on!"
-    toggle_off: "<prefix><#fa4943>Toggled '<hud_id>' off!"
+    no_hud: "<prefix><#fa4943>There is no HUD by the name <#43c9fa><hud_id></#43c9fa>."
+    toggle_on: "<prefix><#55ffa4>The HUD <#43c9fa><hud_id></#43c9fa> was toggled on."
+    toggle_off: "<prefix><#fa4943>The HUD <#43c9fa><hud_id></#43c9fa> was toggled off."
 
-  debug.toggle: "<prefix><#55ffa4>Debug mode is now <#43fa8c><state><#55ffa4>."
-  version: "<prefix><#55ffa4>You are running on Oraxen version <#43fa8c><version><#55ffa4>."
+  debug.toggle: "<prefix><#55ffa4>Debug mode is now <#43c9fa><state><#55ffa4>."
+  version: "<prefix><#55ffa4>You are running on Oraxen version <#43c9fa><version><#55ffa4>."
   remove_branding:
-    success: "<prefix><#55ffa4>Oraxen branding removed from <#43fa8c><files><#55ffa4> language file(s). Disabled default assets and the welcome sound. Run <#43c9fa>/oraxen reload all<#55ffa4> to regenerate the pack and configs."
+    success: "<prefix><#55ffa4>Oraxen branding removed from <#43c9fa><files><#55ffa4> language file(s). Disabled default assets and the welcome sound. Run <#43c9fa>/oraxen reload all<#55ffa4> to regenerate the pack and configs."
     failed: "<prefix><#fa4943>Failed to remove Oraxen branding. Check the console for details."
     confirm: "<prefix><#fa9343>This will rewrite pack language files. Run <#43c9fa>/oraxen remove-branding confirm<#fa9343> to proceed."
   remove_defaults:
-    success: "<prefix><#55ffa4>Removed <#43fa8c><files><#55ffa4> default file(s) and <#43fa8c><sounds><#55ffa4> bundled sound definition(s) from sounds.yml. Disabled default configs, default assets and the welcome sound. Required glyphs were kept. Run <#43c9fa>/oraxen reload all<#55ffa4> to regenerate the pack and configs."
-    failed: "<prefix><#fa4943>Removed <#43fa8c><deleted><#fa4943> default file(s) and <#43fa8c><sounds><#fa4943> bundled sound definition(s), but <#43fa8c><failed><#fa4943> cleanup operation(s) failed. Check the console for details."
+    success: "<prefix><#55ffa4>Removed <#43c9fa><files><#55ffa4> default file(s) and <#43c9fa><sounds><#55ffa4> bundled sound definition(s) from sounds.yml. Disabled default configs, default assets and the welcome sound. Required glyphs were kept. Run <#43c9fa>/oraxen reload all<#55ffa4> to regenerate the pack and configs."
+    failed: "<prefix><#fa4943>Removed <#43c9fa><deleted><#fa4943> default file(s) and <#43c9fa><sounds><#fa4943> bundled sound definition(s), but <#43c9fa><failed><#fa4943> cleanup operation(s) failed. Check the console for details."
     confirm: "<prefix><#fa9343>This will permanently delete default items, recipes, glyphs, models and textures shipped with Oraxen, remove unchanged bundled sound definitions and delete unused bundled sound files. Run <#43c9fa>/oraxen remove-defaults confirm<#fa9343> to proceed."
 
 mechanics:
-  not_enough_exp: "<prefix><#fa4943>You need more experience to do this"
-  backpack_stacked: "<prefix><#fa4943>Cannot open stacked backpack"
-  jukebox_now_playing: "<dark_purple>Now Playing <disc>"
+  not_enough_exp: "<prefix><#fa4943>You need more experience to do this."
+  backpack_stacked: "<prefix><#fa4943>Stacked backpacks cannot be opened."
+  jukebox_now_playing: "<dark_purple>Now playing <#43c9fa><disc></#43c9fa>."

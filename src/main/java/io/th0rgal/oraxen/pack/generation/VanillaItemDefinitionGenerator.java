@@ -58,6 +58,8 @@ public class VanillaItemDefinitionGenerator {
     private final PredicatesGenerator predicatesHelper;
     private final boolean useSelect;
     private final boolean includeBothModes;
+    /** Adds the mirrored scale vanilla shields require on Minecraft 26.1+ (overlay-only). */
+    private final boolean flipShield;
 
     private VanillaItemDefinitionGenerator(Material material) {
         this.material = material;
@@ -65,6 +67,7 @@ public class VanillaItemDefinitionGenerator {
         this.predicatesHelper = null;
         this.useSelect = false;
         this.includeBothModes = false;
+        this.flipShield = false;
     }
 
     public static JsonObject createVanillaFallback(Material material) {
@@ -129,13 +132,29 @@ public class VanillaItemDefinitionGenerator {
         this(material, items, new PredicatesGenerator(material, items), useSelect, includeBothModes);
     }
 
+    /**
+     * @param flipShield when true, shield special models receive the mirrored scale
+     *                   required by Minecraft 26.1+. Used only for 26.x overlay copies.
+     */
+    public VanillaItemDefinitionGenerator(@NotNull Material material, @NotNull List<ItemBuilder> items,
+            boolean useSelect, boolean includeBothModes, boolean flipShield) {
+        this(material, items, new PredicatesGenerator(material, items), useSelect, includeBothModes, flipShield);
+    }
+
     VanillaItemDefinitionGenerator(@NotNull Material material, @NotNull List<ItemBuilder> items,
             @NotNull PredicatesGenerator predicatesHelper, boolean useSelect, boolean includeBothModes) {
+        this(material, items, predicatesHelper, useSelect, includeBothModes, false);
+    }
+
+    VanillaItemDefinitionGenerator(@NotNull Material material, @NotNull List<ItemBuilder> items,
+            @NotNull PredicatesGenerator predicatesHelper, boolean useSelect, boolean includeBothModes,
+            boolean flipShield) {
         this.material = material;
         this.items = new ArrayList<>(items);
         this.predicatesHelper = predicatesHelper;
         this.useSelect = useSelect;
         this.includeBothModes = includeBothModes;
+        this.flipShield = flipShield;
         sortItemsForMode();
     }
 
@@ -412,6 +431,9 @@ public class VanillaItemDefinitionGenerator {
      * handling.
      */
     private JsonObject createItemModel(OraxenMeta meta) {
+        JsonObject definition = meta.getItemDefinition();
+        if (definition != null) return definition.getAsJsonObject("model");
+
         JsonObject baseModel = createModelObject(meta.getModelName());
 
         // Add tints for dyeable/potion materials
@@ -559,7 +581,25 @@ public class VanillaItemDefinitionGenerator {
         conditionModel.add("on_false", baseModel);
         // Shield blocking state also needs special model type for proper rendering
         conditionModel.add("on_true", createSpecialModelObject("minecraft:item/shield_blocking", "minecraft:shield"));
+        if (flipShield) conditionModel.add("transformation", createShieldTransformation());
         return conditionModel;
+    }
+
+    // The client requires both rotations and translation even when only the scale changes.
+    private static JsonObject createShieldTransformation() {
+        JsonObject transformation = new JsonObject();
+        JsonArray identity = coordinates(0, 0, 0, 1);
+        transformation.add("left_rotation", identity);
+        transformation.add("right_rotation", identity.deepCopy());
+        transformation.add("scale", coordinates(1, -1, -1));
+        transformation.add("translation", coordinates(0, 0, 0));
+        return transformation;
+    }
+
+    private static JsonArray coordinates(double... values) {
+        JsonArray array = new JsonArray();
+        for (double value : values) array.add(value);
+        return array;
     }
 
     private JsonObject createVanillaTridentModel(JsonObject baseModel) {
@@ -789,7 +829,7 @@ public class VanillaItemDefinitionGenerator {
         JsonObject modelType = new JsonObject();
         modelType.addProperty("type", specialType);
         specialObj.add("model", modelType);
-        
+
         return specialObj;
     }
 

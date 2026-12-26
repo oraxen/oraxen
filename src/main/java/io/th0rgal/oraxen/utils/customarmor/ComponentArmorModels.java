@@ -105,9 +105,8 @@ public class ComponentArmorModels {
             EquippableComponent equippable = meta.getEquippable();
             if (equippable.getModel() == null) {
                 if (!Settings.CUSTOM_ARMOR_COMPONENT_ASSIGN.toBool()) {
-                    Logs.logWarning("Item " + itemId + " does not have an equippable-component configured properly.");
-                    Logs.logWarning("Oraxen has been configured to use Components for custom-armor due to "
-                            + Settings.CUSTOM_ARMOR_TYPE.getPath() + " setting");
+                    Logs.logWarning("Item <blue>" + itemId + "</blue> does not have an equippable-component configured properly.");
+                    Logs.logWarning("Oraxen has been configured to use Components for custom-armor due to <blue>" + Settings.CUSTOM_ARMOR_TYPE.getPath() + "</blue> setting");
                     Logs.logWarning("Custom Armor will not work unless an equippable-component is set.", true);
                     skippedArmorType.add(armorPrefix);
                 } else {
@@ -119,9 +118,8 @@ public class ComponentArmorModels {
                     itemBuilder.setEquippableComponent(equippable);
 
                     itemBuilder.save();
-                    Logs.logWarning("Item " + itemId + " does not have an equippable-component set.");
-                    Logs.logInfo("Configured Components.equippable.model to %s for %s".formatted(modelKey.toString(),
-                            itemId), true);
+                    Logs.logWarning("Item <blue>" + itemId + "</blue> does not have an equippable-component set.");
+                    Logs.logInfo("The equippable model for <blue>" + itemId + "</blue> was configured as <blue>" + modelKey + "</blue>.", true);
                 }
             }
         }

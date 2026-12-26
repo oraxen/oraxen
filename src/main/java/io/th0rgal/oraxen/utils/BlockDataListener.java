@@ -53,6 +53,15 @@ public final class BlockDataListener implements Listener {
         if (event.getTo() != event.getBlock().getType()) remove(event.getBlock());
     }
 
+    // Filter before the break listeners and vanilla block triggers, even on servers without ExplosionResult.
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onWindCharge(EntityExplodeEvent event) {
+        String type = event.getEntityType().name();
+        if (type.equals("WIND_CHARGE") || type.equals("BREEZE_WIND_CHARGE")) {
+            event.blockList().removeIf(OraxenBlocks::isOraxenBlock);
+        }
+    }
+
     // Explosions like wind charges only trigger or keep the blocks in their list
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {

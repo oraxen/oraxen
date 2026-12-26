@@ -82,7 +82,7 @@ public class S3 implements HostingProvider {
         try {
             validateConfiguration();
         } catch (IllegalArgumentException ex) {
-            Logs.logError("Invalid pack.upload.s3 configuration: " + ex.getMessage());
+            Logs.logError("The pack.upload.s3 configuration is invalid because <blue>" + ex.getMessage() + "</blue>.");
             return false;
         }
         try {
@@ -108,10 +108,10 @@ public class S3 implements HostingProvider {
             packLink = link;
             return true;
         } catch (S3Exception ex) {
-            Logs.logError("S3 resource pack upload failed (HTTP " + ex.statusCode() + ").");
+            Logs.logError("S3 resource pack upload failed (HTTP <blue>" + ex.statusCode() + "</blue>).");
         } catch (IllegalArgumentException | SdkException | IOException | NoSuchAlgorithmException ex) {
             // SDK exception messages may contain signed URLs or credentials; do not log them.
-            Logs.logError("S3 resource pack upload failed (" + ex.getClass().getSimpleName() + ").");
+            Logs.logError("S3 resource pack upload failed (<blue>" + ex.getClass().getSimpleName() + "</blue>).");
         }
         return false;
     }
@@ -157,7 +157,7 @@ public class S3 implements HostingProvider {
                     sign();
                 } catch (IllegalArgumentException | SdkException ex) {
                     // SDK exception messages may contain signed URLs or credentials; do not log them.
-                    Logs.logError("S3 resource pack download URL renewal failed (" + ex.getClass().getSimpleName() + ").");
+                    Logs.logError("S3 resource pack download URL renewal failed (<blue>" + ex.getClass().getSimpleName() + "</blue>).");
                 }
             }
             return url;

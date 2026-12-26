@@ -318,8 +318,7 @@ class TextShaderGenerator {
             deleteLegacyTextShaderVariants(shaderPath);
 
             if (Settings.DEBUG.toBool()) {
-                Logs.logSuccess("Generated text shaders for " + target.displayName()
-                        + " (shader " + getShaderVersion(target) + ")" + (pathPrefix.isEmpty() ? "" : " [overlay]"));
+                Logs.logSuccess("Text shaders for <blue>" + target.displayName() + "</blue> were generated for shader <blue>" + getShaderVersion(target) + "</blue>" + (pathPrefix.isEmpty() ? "" : " as an overlay") + ".");
             }
             return;
         }
@@ -337,8 +336,7 @@ class TextShaderGenerator {
                 shouldWriteJson);
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logSuccess("Generated text shaders for " + target.displayName()
-                    + " (shader " + getShaderVersion(target) + ")" + (pathPrefix.isEmpty() ? "" : " [overlay]"));
+            Logs.logSuccess("Text shaders for <blue>" + target.displayName() + "</blue> were generated for shader <blue>" + getShaderVersion(target) + "</blue>" + (pathPrefix.isEmpty() ? "" : " as an overlay") + ".");
         }
     }
 

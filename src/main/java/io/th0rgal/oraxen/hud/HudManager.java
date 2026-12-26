@@ -112,19 +112,19 @@ public class HudManager {
     public void enableHud(final Player player, Hud hud) {
         if (hud == null) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] HUD is null for player " + player.getName());
+                Logs.logWarning("[HUD] HUD is null for player <blue>" + player.getName() + "</blue>");
             }
             return;
         }
         if (hud.getDisplayText() == null) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] HUD display text is null for player " + player.getName());
+                Logs.logWarning("[HUD] HUD display text is null for player <blue>" + player.getName() + "</blue>");
             }
             return;
         }
         if (!getHudState(player)) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] HUD is disabled for player " + player.getName());
+                Logs.logWarning("[HUD] HUD is disabled for player <blue>" + player.getName() + "</blue>");
             }
             return;
         }
@@ -132,7 +132,7 @@ public class HudManager {
         String hudDisplay = parsedHudDisplays.get(hud);
         if (hudDisplay == null) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] No parsed HUD display found for HUD with text: " + hud.getDisplayText());
+                Logs.logWarning("No parsed HUD display was found for the HUD text <blue>" + hud.getDisplayText() + "</blue>.");
             }
             return;
         }
@@ -144,7 +144,7 @@ public class HudManager {
             player.sendActionBar(component);
         } catch (Exception e) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] Failed to send actionbar: " + e.getMessage());
+                Logs.logWarning("[HUD] Failed to send actionbar because <blue>" + e.getMessage() + "</blue>");
                 Logs.debug(e);
             }
         }
@@ -199,13 +199,13 @@ public class HudManager {
             final ConfigurationSection hudSection = section.getConfigurationSection(hudName);
             if (hudSection == null || hudSection.getKeys(false).isEmpty()) {
                 if (Settings.DEBUG.toBool()) {
-                    Logs.logWarning("[HUD] Skipping empty HUD: " + hudName);
+                    Logs.logWarning("The HUD <blue>" + hudName + "</blue> was skipped because it is empty.");
                 }
                 continue;
             }
             String displayText = hudSection.getString("display_text");
             if (displayText == null || displayText.isBlank()) {
-                Logs.logWarning("[HUD] Skipping HUD without display_text: " + hudName);
+                Logs.logWarning("The HUD <blue>" + hudName + "</blue> was skipped because it has no display_text.");
                 continue;
             }
             huds.put(hudName, (new Hud(

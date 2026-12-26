@@ -80,7 +80,7 @@ public class PackMcmetaUtils {
             String content = Files.readString(mcmetaPath, StandardCharsets.UTF_8);
             return JsonParser.parseString(content).getAsJsonObject();
         } catch (Exception e) {
-            Logs.logWarning("Failed to read existing pack.mcmeta: " + e.getMessage());
+            Logs.logWarning("Failed to read existing pack.mcmeta because <blue>" + e.getMessage() + "</blue>");
             return null;
         }
     }
@@ -90,7 +90,7 @@ public class PackMcmetaUtils {
             Files.writeString(mcmetaPath, GSON.toJson(mcmeta), StandardCharsets.UTF_8);
             return true;
         } catch (IOException e) {
-            Logs.logWarning("Failed to write pack.mcmeta: " + e.getMessage());
+            Logs.logWarning("Failed to write pack.mcmeta because <blue>" + e.getMessage() + "</blue>");
             return false;
         }
     }
@@ -180,8 +180,7 @@ public class PackMcmetaUtils {
             return parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
         } catch (Exception exception) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("PackMcmetaUtils.readVirtualFileJsonObject failed for "
-                        + file.getPath() + ": " + exception.getMessage());
+                Logs.logWarning("PackMcmetaUtils.readVirtualFileJsonObject failed for <blue>" + file.getPath() + "</blue> because <blue>" + exception.getMessage() + "</blue>");
             }
             return null;
         }

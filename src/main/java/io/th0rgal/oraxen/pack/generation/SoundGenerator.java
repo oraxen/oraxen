@@ -48,7 +48,7 @@ class SoundGenerator {
                             soundElement.getAsJsonObject()));
                 }
             } catch (IOException e) {
-                Logs.logError("Failed to read imported sounds file " + soundFile.getPath());
+                Logs.logError("Failed to read imported sounds file <blue>" + soundFile.getPath() + "</blue>");
                 Logs.debug(e);
                 continue;
             }

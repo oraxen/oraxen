@@ -3,7 +3,9 @@ package io.th0rgal.oraxen.items;
 import io.th0rgal.oraxen.compatibilities.provided.ecoitems.WrappedEcoItem;
 import io.th0rgal.oraxen.compatibilities.provided.mmoitems.WrappedMMOItem;
 import io.th0rgal.oraxen.compatibilities.provided.mythiccrucible.WrappedCrucibleItem;
+import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.OraxenYaml;
+import io.th0rgal.oraxen.utils.VersionUtil;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -63,6 +65,9 @@ public final class ItemLoader {
                 : null;
         if (mergedPackSection != null)
             oraxenMeta.setPackInfos(mergedPackSection);
+        ConfigurationSection appearance = OraxenYaml.getConfigurationSection(mergedSection, "appearance");
+        if (appearance != null && supportsItemDefinitions())
+            oraxenMeta.setAppearance(appearance);
 
         // Only an explicitly configured custom_model_data on the item itself is registered.
         // Template children deliberately do not inherit the template's number, otherwise every
@@ -70,7 +75,11 @@ public final class ItemLoader {
         final ConfigurationSection packSection = section.getConfigurationSection("pack");
         if (packSection != null && packSection.isInt("custom_model_data"))
             MODEL_DATAS_BY_ID.put(section.getName(),
-                    new ModelData(type, oraxenMeta.getModelName(), packSection.getInt("custom_model_data")));
+                    new ModelData(type, oraxenMeta.modelDataKey(section.getName()), packSection.getInt("custom_model_data")));
+    }
+
+    public static boolean supportsItemDefinitions() {
+        return VersionUtil.atOrAbove("1.21.4") || Settings.MULTI_VERSION_PACKS.toBool();
     }
 
     public boolean usesMMOItems() {
@@ -126,10 +135,20 @@ public final class ItemLoader {
         if (section == null || templateItem == null || templateItem.section == null)
             return section;
 
+        return mergeTemplate(templateItem.mergeWithTemplateSection(), section);
+    }
+
+    public static ConfigurationSection mergeTemplate(ConfigurationSection template, ConfigurationSection section) {
         final ConfigurationSection merged = new YamlConfiguration().createSection(section.getName());
-        final ConfigurationSection templateMerged = templateItem.mergeWithTemplateSection();
-        if (templateMerged != null)
-            OraxenYaml.copyConfigurationSection(templateMerged, merged);
+        OraxenYaml.copyConfigurationSection(template, merged);
+        ConfigurationSection inherited = OraxenYaml.getConfigurationSection(merged, "appearance");
+        ConfigurationSection child = OraxenYaml.getConfigurationSection(section, "appearance");
+        // A complete model replaces the entire tree, even when the two sides use different syntax.
+        if (inherited != null && child != null && (child.contains("type") || child.contains("model.type"))) {
+            for (String key : inherited.getKeys(false))
+                if (!OraxenMeta.ITEM_PROPERTIES.contains(key)) inherited.set(key, null);
+            OraxenYaml.invalidateKeyCache(inherited);
+        }
         OraxenYaml.copyConfigurationSection(section, merged);
         merged.set("injectId", true);
         OraxenYaml.invalidateKeyCache(merged);

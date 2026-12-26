@@ -66,7 +66,7 @@ public class EntityUtils {
                 return regionAccessor.spawn(location, clazz, consumer::accept);
             return LegacySpawner.spawn(regionAccessor, location, clazz, consumer);
         } catch (RuntimeException e) {
-            Logs.logWarning("Failed to spawn " + clazz.getSimpleName() + ": " + e.getMessage());
+            Logs.logWarning("Failed to spawn <blue>" + clazz.getSimpleName() + "</blue> because <blue>" + e.getMessage() + "</blue>");
             Logs.debug(e);
         }
         return null;

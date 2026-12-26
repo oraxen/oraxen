@@ -9,7 +9,6 @@ import io.th0rgal.oraxen.configs.ConfigsManager;
 import io.th0rgal.oraxen.configs.Message;
 import io.th0rgal.oraxen.configs.ResourcesManager;
 import io.th0rgal.oraxen.configs.Settings;
-import io.th0rgal.oraxen.configs.SettingsUpdater;
 import io.th0rgal.oraxen.fonts.FontManager;
 import io.th0rgal.oraxen.hopper.OraxenHopper;
 import io.th0rgal.oraxen.introduction.IntroductionGuide;
@@ -116,8 +115,6 @@ public class OraxenPlugin extends JavaPlugin {
         AntiGriefLib.setDebug(Settings.DEBUG.toBool());
         AntiGriefLib.init(this);
 
-        if (Settings.KEEP_UP_TO_DATE.toBool())
-            new SettingsUpdater().handleSettingsUpdate();
         initializePacketAdapter();
 
         Bukkit.getPluginManager().registerEvents(new CustomArmorListener(), this);
@@ -144,7 +141,7 @@ public class OraxenPlugin extends JavaPlugin {
         // Auto-update Paper config for block updates (noteblock, tripwire, chorus)
         var updatedSettings = PaperConfigUpdater.ensureAllBlockUpdatesDisabled();
         if (!updatedSettings.isEmpty()) {
-            Logs.logSuccess("Auto-updated paper-global.yml: enabled " + String.join(", ", updatedSettings) + " (restart required)");
+            Logs.logSuccess("The paper-global.yml settings <blue>" + String.join(", ", updatedSettings) + "</blue> were enabled automatically. A restart is required.");
         }
 
         resourcePack = new ResourcePack();
@@ -289,8 +286,11 @@ public class OraxenPlugin extends JavaPlugin {
     }
 
     public void reloadConfigs() {
-        configsManager = new ConfigsManager(this);
-        configsManager.validatesConfig();
+        ConfigsManager next = new ConfigsManager(this);
+        // On first enable, validation messages need the bundled language defaults.
+        if (configsManager == null) configsManager = next;
+        next.validatesConfig();
+        configsManager = next;
         resourceManager = new ResourcesManager(this);
         Settings.invalidateCache();
         if (updateChecker != null) updateChecker.start();

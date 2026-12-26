@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.utils.armorequipevent;
 
+import io.th0rgal.oraxen.utils.BlockHelpers;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event.Result;
@@ -30,7 +31,7 @@ public class ArmorListener implements Listener {
     private final List<Material> blockedMaterials;
 
     public ArmorListener(List<String> blockedMaterialNames) {
-        this.blockedMaterials = blockedMaterialNames.stream()
+        this.blockedMaterials = blockedMaterialNames == null ? null : blockedMaterialNames.stream()
                 .map(Material::getMaterial)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toList());
@@ -111,11 +112,10 @@ public class ArmorListener implements Listener {
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
 
         Player player = event.getPlayer();
-        if (!event.useInteractedBlock().equals(Result.DENY)) {
-            if (event.getClickedBlock() != null && event.getAction() == Action.RIGHT_CLICK_BLOCK && !player.isSneaking()) {// Having both of these checks is useless, might as well do it though.
-                // Some blocks have actions when you right click them which stops the client from equipping the armor in hand.
-                if (blockedMaterials.contains(event.getClickedBlock().getType())) return;
-            }
+        var block = event.getClickedBlock();
+        if (block != null && !player.isSneaking() && event.useInteractedBlock() != Result.DENY) {
+            if (blockedMaterials == null ? BlockHelpers.isInteractable(block) : blockedMaterials.contains(block.getType()))
+                return;
         }
 
         EntityEquipment equipment = player.getEquipment();

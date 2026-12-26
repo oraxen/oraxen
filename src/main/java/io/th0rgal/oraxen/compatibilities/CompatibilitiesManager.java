@@ -47,7 +47,7 @@ public class CompatibilitiesManager {
                 return true;
             }
         } catch (final InstantiationException | IllegalAccessException | NoSuchMethodException | InvocationTargetException e) {
-            Logs.logWarning("Failed to enable compatibility for " + pluginName);
+            Logs.logWarning("Failed to enable compatibility for <blue>" + pluginName + "</blue>");
             Logs.debug(e);
             return false;
         }
@@ -64,7 +64,7 @@ public class CompatibilitiesManager {
             Message.PLUGIN_UNHOOKS.log(AdventureUtils.tagResolver("plugin", pluginName));
             return true;
         } catch (final Exception e) {
-            Logs.logWarning("Failed to disable compatibility for " + pluginName);
+            Logs.logWarning("Failed to disable compatibility for <blue>" + pluginName + "</blue>");
             Logs.debug(e);
             return false;
         }
@@ -78,7 +78,7 @@ public class CompatibilitiesManager {
                 return !tryEnable || enableCompatibility(compatibilityPluginName);
             }
         } catch (final Exception e) {
-            Logs.logWarning("Failed to add compatibility for " + compatibilityPluginName);
+            Logs.logWarning("Failed to add compatibility for <blue>" + compatibilityPluginName + "</blue>");
             Logs.debug(e);
             return false;
         }

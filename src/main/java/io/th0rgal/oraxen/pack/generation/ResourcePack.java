@@ -2,9 +2,6 @@ package io.th0rgal.oraxen.pack.generation;
 
 import com.google.gson.*;
 import io.th0rgal.oraxen.OraxenPlugin;
-import io.th0rgal.oraxen.api.OraxenItems;
-import io.th0rgal.oraxen.api.OraxenFurniture;
-import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureMechanic;
 import io.th0rgal.oraxen.api.events.OraxenPackGeneratedEvent;
 import io.th0rgal.oraxen.configs.AppearanceMode;
 import io.th0rgal.oraxen.configs.ResourcesManager;
@@ -16,8 +13,6 @@ import io.th0rgal.oraxen.fonts.Font;
 import io.th0rgal.oraxen.fonts.FontManager;
 import io.th0rgal.oraxen.glyphs.Glyph;
 import io.th0rgal.oraxen.glyphs.ShiftProvider;
-import io.th0rgal.oraxen.items.ItemBuilder;
-import io.th0rgal.oraxen.items.OraxenMeta;
 import io.th0rgal.oraxen.pack.upload.UploadManager;
 import io.th0rgal.oraxen.utils.*;
 import io.th0rgal.oraxen.utils.customarmor.ComponentArmorModels;
@@ -28,7 +23,6 @@ import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.key.Key;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.bukkit.Material;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 
@@ -86,7 +80,7 @@ public class ResourcePack {
                 && CompatibilitiesManager.getActiveCompatibility("ModelEngine") instanceof ModelEngineCompatibility compatibility) {
             var packReady = compatibility.getPackReady();
             if (!packReady.isDone()) {
-                Logs.logInfo("Awaiting ModelEngine resource pack...");
+                Logs.logInfo("Oraxen is waiting for the ModelEngine resource pack.");
                 packReady.copy().orTimeout(300, TimeUnit.SECONDS).whenComplete((ignored, exception) -> {
                     if (shutdownRequested || !OraxenPlugin.get().isEnabled()) {
                         finishGeneration();
@@ -116,12 +110,12 @@ public class ResourcePack {
         try {
             if (multiVersionEnabled) {
                 if (isSelfHost) {
-                    Logs.logError("Multi-version packs are incompatible with self-host upload!");
+                    Logs.logError("Multi-version packs are incompatible with self-host upload.");
                     Logs.logError("SelfHost can only serve one file at /pack.zip");
                     Logs.logError("Falling back to single-pack mode for this generation");
                     multiVersionEnabled = false;
                 } else if (!Settings.UPLOAD.toBool()) {
-                    Logs.logWarning("Multi-version packs require upload to be enabled!");
+                    Logs.logWarning("Multi-version packs require upload to be enabled.");
                     Logs.logWarning("Falling back to single-pack mode for this generation");
                     multiVersionEnabled = false;
                 }
@@ -165,7 +159,7 @@ public class ResourcePack {
             packWorker.submit(() -> {
                 try {
                     if (shutdownRequested) return;
-                    generateAsyncSafeItemAssets();
+                    ItemAssetGenerator.generate(multiVersionResolved);
                     if (shutdownRequested) return;
                     SchedulerUtil.runTask(() -> continueSinglePackGenerationOnMain(packWorker));
                 } catch (Exception exception) {
@@ -219,7 +213,7 @@ public class ResourcePack {
         }
         try {
             handleCustomArmor(output);
-            applyArmorStandModelOverrides(output);
+            ItemAssetGenerator.applyArmorStandModelOverrides(output);
             Collections.sort(output);
             submitAsyncPostProcessing(packWorker, output, resolveModelEngineFolder());
         } catch (Exception exception) {
@@ -271,6 +265,7 @@ public class ResourcePack {
                     UnprotectedPackWriter.writeConfigured(output, packFolder);
                     PackObfuscator.obfuscate(output);
                     PackPipeline.sparsifyGeneratedOverlays(output, mergedImportOverlayEntries);
+                    TextureScrambler.applyIfEnabled(output, PlatformCapabilities.currentVersion());
                     if (shutdownRequested) return;
                     boolean written = ZipUtils.writeZipFile(packFile, output);
                     if (shutdownRequested) return;
@@ -341,7 +336,7 @@ public class ResourcePack {
     }
 
     private void handleGenerationFailure(ExecutorService packWorker, String phase, Exception exception) {
-        Logs.logError("Failed during " + phase + ", keeping the previous pack");
+        Logs.logError("Failed during <blue>" + phase + "</blue>, keeping the previous pack");
         Logs.debug(exception);
         packWorker.shutdown();
         // Reset directly — do not rely on scheduler which may be unavailable during shutdown
@@ -381,9 +376,9 @@ public class ResourcePack {
             return false;
 
         if (Settings.HIDE_SCOREBOARD_NUMBERS.toBool() && PluginUtils.isEnabled("HappyHUD")) {
-            Logs.logError("HappyHUD detected with hide_scoreboard_numbers enabled!");
+            Logs.logError("HappyHUD detected with hide_scoreboard_numbers enabled.");
             Logs.logWarning(
-                    "Recommend following this guide for compatibility: https://docs.oraxen.com/compatibility/happyhud");
+                    "Follow the compatibility guide at https://docs.oraxen.com/compatibility/happyhud.");
         }
 
         if (!isMcmetaGenerationDisabled()) {
@@ -399,9 +394,9 @@ public class ResourcePack {
         try {
             int removed = LegacyArmorTextures.cleanExtractedDefaults(packFolder.toPath());
             if (removed > 0)
-                Logs.logInfo("Removed " + removed + " unchanged legacy armor textures from the pack folder.");
+                Logs.logInfo("Removed <blue>" + removed + "</blue> unchanged legacy armor textures from the pack folder.");
         } catch (IOException e) {
-            Logs.logWarning("Failed to clean legacy armor textures. " + e.getMessage());
+            Logs.logWarning("Failed to clean legacy armor textures. <blue>" + e.getMessage() + "</blue>");
         }
     }
 
@@ -413,10 +408,10 @@ public class ResourcePack {
             try {
                 FileUtils.deleteDirectory(legacyOverlayDirectory);
                 if (Settings.DEBUG.toBool()) {
-                    Logs.logInfo("Removed legacy shader overlay directory: " + directory);
+                    Logs.logInfo("The legacy shader overlay directory <blue>" + directory + "</blue> was removed.");
                 }
             } catch (IOException e) {
-                Logs.logWarning("Failed to remove legacy shader overlay directory " + directory + ": " + e.getMessage());
+                Logs.logWarning("Failed to remove legacy shader overlay directory <blue>" + directory + "</blue> because <blue>" + e.getMessage() + "</blue>");
             }
         }
     }
@@ -432,7 +427,7 @@ public class ResourcePack {
             return new ArrayList<>();
         }
 
-        generateAsyncSafeItemAssets();
+        ItemAssetGenerator.generate(multiVersionResolved);
         return generateBaseAssets();
     }
 
@@ -448,114 +443,10 @@ public class ResourcePack {
 
         List<VirtualFile> output = new ArrayList<>(outputFiles.values());
         collectPackFiles(output);
-        applyArmorStandModelOverrides(output);
+        ItemAssetGenerator.applyArmorStandModelOverrides(output);
         postProcessOutput(output);
 
         return output;
-    }
-
-    private void applyArmorStandModelOverrides(List<VirtualFile> output) {
-        Map<String, org.bukkit.util.Vector> scaleByModelPath = new LinkedHashMap<>();
-
-        for (Map.Entry<String, ItemBuilder> entry : getRenderItems().entrySet()) {
-            ItemBuilder item = entry.getValue();
-            if (!item.hasOraxenMeta()) continue;
-
-            OraxenMeta meta = item.getOraxenMeta();
-            if (!meta.hasPackInfos() || !meta.hasArmorStandHeadScale()) continue;
-
-            String modelFilePath = meta.getModelPath() + "/" + meta.getModelName() + ".json";
-            org.bukkit.util.Vector newScale = meta.getArmorStandHeadScale();
-            org.bukkit.util.Vector existingScale = scaleByModelPath.get(modelFilePath);
-
-            if (existingScale != null && !sameScale(existingScale, newScale)) {
-                Logs.logWarning("Multiple armor-stand furniture items target the same model with different scale values: " + modelFilePath);
-                Logs.logWarning("Using the latest configured scale from item <gold>" + entry.getKey(), true);
-            }
-
-            scaleByModelPath.put(modelFilePath, newScale);
-        }
-
-        if (scaleByModelPath.isEmpty()) return;
-
-        for (VirtualFile virtualFile : output) {
-            org.bukkit.util.Vector scale = scaleByModelPath.get(virtualFile.getPath());
-            if (scale == null) continue;
-
-            JsonObject modelJson = virtualFile.toJsonObject();
-            if (modelJson == null) continue;
-
-            ModelGenerator.applyHeadScale(modelJson, scale);
-            InputStream previousStream = virtualFile.getInputStream();
-            if (previousStream != null) {
-                try {
-                    previousStream.close();
-                } catch (IOException ignored) {
-                }
-            }
-            virtualFile.setInputStream(new ByteArrayInputStream(modelJson.toString().getBytes(StandardCharsets.UTF_8)));
-        }
-    }
-
-    private boolean sameScale(org.bukkit.util.Vector first, org.bukkit.util.Vector second) {
-        return Double.compare(first.getX(), second.getX()) == 0
-                && Double.compare(first.getY(), second.getY()) == 0
-                && Double.compare(first.getZ(), second.getZ()) == 0;
-    }
-
-    private void generateAsyncSafeItemAssets() {
-        final Map<Material, Map<String, ItemBuilder>> texturedItems = extractTexturedItems();
-        generateItemAppearanceAssets(texturedItems);
-    }
-
-    /**
-     * Generates item appearance assets (predicates, item definitions, model definitions)
-     * based on the server version and appearance mode configuration.
-     */
-    private void generateItemAppearanceAssets(Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        final boolean is1_21_4Plus = VersionUtil.atOrAbove("1.21.4");
-
-        // Whether 1.21.4+ clients will consume this pack: either we are running on
-        // such a server, or we are emitting a multi-version pack that targets them.
-        final boolean targets1_21_4Plus = is1_21_4Plus || multiVersionResolved;
-
-        if (targets1_21_4Plus) {
-            // In multi-version mode, model definitions must always be generated regardless
-            // of server version because some target pack versions serve 1.21.4+ clients.
-            if (is1_21_4Plus) {
-                AppearanceMode.validateAndLogWarnings();
-            }
-
-            // Multi-version mode always needs model definitions (some target pack
-            // versions serve 1.21.4+ clients regardless of server version).
-            // For non-multi-version 1.21.4+, honor the user's item_properties toggle
-            // so explicitly disabling that appearance system suppresses the
-            // assets/oraxen/items/*.json output as it did pre-#1812.
-            if (multiVersionResolved || AppearanceMode.isItemPropertiesEnabled()) {
-                generateModelDefinitions(filterForItemModel(texturedItems));
-            }
-
-            // In multi-version mode, 1.21.4+ targets ALWAYS need vanilla item definitions
-            // as a fallback for clients that cannot use legacy CMD predicates. Otherwise,
-            // honor the AppearanceMode toggle.
-            if (multiVersionResolved || AppearanceMode.shouldGenerateVanillaItemDefinitions()) {
-                boolean useSelect = AppearanceMode.shouldUseSelectForVanillaItemDefs();
-                boolean includeBothModes = AppearanceMode.shouldUseBothDispatchModes();
-                generateVanillaItemDefinitions(filterForModelData(texturedItems), useSelect, includeBothModes);
-            }
-        }
-
-        if (is1_21_4Plus) {
-            // Multi-version mode ALWAYS needs predicates because older target clients (1.20-1.21.3)
-            // cannot use item definitions and rely solely on legacy predicate model overrides.
-            // Uses the resolved flag (not the raw setting) to respect single-pack fallback.
-            if (AppearanceMode.shouldGenerateLegacyPredicates() || multiVersionResolved) {
-                generatePredicates(filterForModelData(texturedItems));
-            }
-        } else {
-            // On 1.21.3- servers, predicates are the primary (or only) item appearance system.
-            generatePredicates(filterForModelData(texturedItems));
-        }
     }
 
     /** Generates non-item assets: fonts, shaders, scoreboard tweaks, and armor. */
@@ -692,7 +583,7 @@ public class ResourcePack {
         try {
             return PackOutputLocation.resolve(packFolder, Settings.PACK_LOCATION.getValue());
         } catch (IOException | InvalidPathException exception) {
-            Logs.logWarning("Invalid pack.generation.location, using the default resource pack location.");
+            Logs.logWarning("Invalid pack.output.location, using the default resource pack location.");
             Logs.debug(exception);
             return PackOutputLocation.defaultFile(packFolder);
         }
@@ -720,7 +611,7 @@ public class ResourcePack {
             file.setInputStream(new ByteArrayInputStream(content));
             return HashUtils.sha256(content);
         } catch (IOException | IllegalStateException e) {
-            Logs.logWarning("Failed to hash " + file.getPath() + " while filtering generated shaders: " + e.getMessage());
+            Logs.logWarning("Failed to hash <blue>" + file.getPath() + "</blue> while filtering generated shaders because <blue>" + e.getMessage() + "</blue>");
             return "";
         }
     }
@@ -753,10 +644,6 @@ public class ResourcePack {
         PackMcmetaUtils.updatePackMcmetaFile(mcmetaPath);
     }
 
-    /**
-     * Updates pack.mcmeta to add shader overlay entries after shaders have been generated.
-     * This must be called after {@link #generateFont()} to ensure overlay directories exist.
-     */
     private void updatePackMcmetaOverlays() {
         if (isMcmetaGenerationDisabled()) {
             return;
@@ -777,7 +664,7 @@ public class ResourcePack {
                 return;
             }
 
-            boolean overlaysChanged = addShaderOverlayEntries(root);
+            boolean overlaysChanged = updateGeneratedOverlayEntries(root);
 
             if (!overlaysChanged) {
                 return;
@@ -788,22 +675,13 @@ public class ResourcePack {
         } catch (Exception e) {
             if (Settings.DEBUG.toBool())
                 Logs.debug(e);
-            Logs.logWarning("Failed to update pack.mcmeta with shader overlays. Keeping existing file.");
+            Logs.logWarning("Failed to update pack.mcmeta with generated overlays. Keeping existing file.");
         }
     }
 
-    /**
-     * Adds overlay entries to pack.mcmeta for cross-version shader compatibility.
-     *
-     * <p>Overlays allow the pack to include different shader formats for different
-     * Minecraft client versions. The client automatically selects the appropriate
-     * overlay based on its pack_format.</p>
-     *
-     * <p>Also expands the base pack's supported format range to cover all overlay
-     * format ranges, so that clients of any supported version see the pack as
-     * compatible.</p>
-     */
-    private boolean addShaderOverlayEntries(JsonObject root) {
+    private record GeneratedOverlay(String directory, int minFormat, int maxFormat) {}
+
+    private boolean updateGeneratedOverlayEntries(JsonObject root) {
         JsonObject overlays;
         if (root.has("overlays")) {
             overlays = root.getAsJsonObject("overlays");
@@ -823,6 +701,7 @@ public class ResourcePack {
                 .map(ShaderOverlay::directory)
                 .collect(java.util.stream.Collectors.toSet()));
         knownDirectories.addAll(LEGACY_SHADER_OVERLAY_DIRECTORIES);
+        knownDirectories.add(ItemAssetGenerator.SHIELD_OVERLAY);
         JsonArray filteredEntries = new JsonArray();
         for (JsonElement element : entries) {
             if (!element.isJsonObject()) {
@@ -840,7 +719,13 @@ public class ResourcePack {
 
         int filteredEntriesSize = entries.size();
 
-        for (ShaderOverlay overlay : textShaderGenerator.getGeneratedOverlays()) {
+        List<GeneratedOverlay> generated = new ArrayList<>();
+        for (ShaderOverlay overlay : textShaderGenerator.getGeneratedOverlays())
+            generated.add(new GeneratedOverlay(overlay.directory(), overlay.minFormat(), overlay.maxFormat()));
+        if (outputFiles.containsKey(ItemAssetGenerator.SHIELD_FOLDER + "/shield.json"))
+            generated.add(new GeneratedOverlay(ItemAssetGenerator.SHIELD_OVERLAY, ShaderOverlay.V26.minFormat(), 999));
+
+        for (GeneratedOverlay overlay : generated) {
             JsonObject entry = new JsonObject();
             JsonObject formats = new JsonObject();
             formats.addProperty("min_inclusive", overlay.minFormat());
@@ -862,15 +747,15 @@ public class ResourcePack {
         overlays.add("entries", entries);
         root.add("overlays", overlays);
 
-        expandSupportedFormatsRange(root);
+        expandSupportedFormatsRange(root, generated);
 
         if (Settings.DEBUG.toBool()) {
             if (newEntriesAdded > 0 && entriesRemoved) {
-                Logs.logInfo("Refreshed shader overlay entries in pack.mcmeta");
+                Logs.logInfo("Refreshed overlay entries in pack.mcmeta");
             } else if (newEntriesAdded > 0) {
-                Logs.logInfo("Added " + newEntriesAdded + " shader overlay entries to pack.mcmeta");
+                Logs.logInfo("Added <blue>" + newEntriesAdded + "</blue> overlay entries to pack.mcmeta");
             } else {
-                Logs.logInfo("Removed stale shader overlay entries from pack.mcmeta");
+                Logs.logInfo("Removed stale overlay entries from pack.mcmeta");
             }
         }
 
@@ -886,14 +771,13 @@ public class ResourcePack {
      * pre-1.21.9 clients read {@code supported_formats}, while newer clients read
      * {@code min_format}/{@code max_format}.</p>
      */
-    private void expandSupportedFormatsRange(JsonObject root) {
-        List<ShaderOverlay> overlayList = textShaderGenerator.getGeneratedOverlays();
+    private void expandSupportedFormatsRange(JsonObject root, List<GeneratedOverlay> overlayList) {
         if (overlayList.isEmpty()) return;
 
         int minOverlayFormat = overlayList.stream()
-                .mapToInt(ShaderOverlay::minFormat).min().orElse(Integer.MAX_VALUE);
+                .mapToInt(GeneratedOverlay::minFormat).min().orElse(Integer.MAX_VALUE);
         int maxOverlayFormat = overlayList.stream()
-                .mapToInt(ShaderOverlay::maxFormat).max().orElse(0);
+                .mapToInt(GeneratedOverlay::maxFormat).max().orElse(0);
 
         JsonObject pack = root.has("pack") && root.get("pack").isJsonObject()
                 ? root.getAsJsonObject("pack") : new JsonObject();
@@ -975,64 +859,6 @@ public class ResourcePack {
         resourcesManager.extractFileIfTrue(entry, isSuitable);
     }
 
-    private Map<String, ItemBuilder> getRenderItems() {
-        Map<String, ItemBuilder> items = new LinkedHashMap<>();
-        for (Map.Entry<String, ItemBuilder> entry : OraxenItems.getEntries()) {
-            items.put(entry.getKey(), entry.getValue());
-            FurnitureMechanic furniture = OraxenFurniture.getFurnitureMechanic(entry.getKey());
-            if (furniture != null)
-                items.putAll(furniture.getAppearanceRenderItems(entry.getValue().getType()));
-        }
-        return items;
-    }
-
-    private Map<Material, Map<String, ItemBuilder>> extractTexturedItems() {
-        final Map<Material, Map<String, ItemBuilder>> texturedItems = new HashMap<>();
-        for (final Map.Entry<String, ItemBuilder> entry : getRenderItems().entrySet()) {
-            final String itemId = entry.getKey();
-            final ItemBuilder item = entry.getValue();
-            OraxenMeta oraxenMeta = item.getOraxenMeta();
-            if (item.hasOraxenMeta() && oraxenMeta.hasPackInfos()) {
-                String modelName = oraxenMeta.getModelName() + ".json";
-                String modelPath = oraxenMeta.getModelPath();
-                if (oraxenMeta.shouldGenerateModel()) {
-                    writeStringToVirtual(modelPath, modelName, new ModelGenerator(oraxenMeta).getJson().toString());
-                }
-                final Map<String, ItemBuilder> items = texturedItems.computeIfAbsent(item.getType(),
-                        k -> new LinkedHashMap<>());
-
-                // Insert in order of CustomModelData
-                List<Map.Entry<String, ItemBuilder>> sortedItems = new ArrayList<>(items.entrySet());
-                int insertIndex = 0;
-                Integer newCmd = Optional.ofNullable(oraxenMeta.getCustomModelData()).orElse(0);
-
-                for (Map.Entry<String, ItemBuilder> existingEntry : sortedItems) {
-                    Integer existingCmd = Optional
-                            .ofNullable(existingEntry.getValue().getOraxenMeta().getCustomModelData()).orElse(0);
-                    if (existingCmd > newCmd)
-                        break;
-                    insertIndex++;
-                }
-
-                // Rebuild map in correct order
-                Map<String, ItemBuilder> newItems = new LinkedHashMap<>();
-                for (int i = 0; i < sortedItems.size(); i++) {
-                    if (i == insertIndex) {
-                        newItems.put(itemId, item);
-                    }
-                    Map.Entry<String, ItemBuilder> existingEntry = sortedItems.get(i);
-                    newItems.put(existingEntry.getKey(), existingEntry.getValue());
-                }
-                if (insertIndex >= sortedItems.size()) {
-                    newItems.put(itemId, item);
-                }
-
-                texturedItems.put(item.getType(), newItems);
-            }
-        }
-        return texturedItems;
-    }
-
     @SafeVarargs
     public final void addModifiers(String groupName, final Consumer<File>... modifiers) {
         packModifiers.compute(groupName, (key, existing) -> {
@@ -1067,121 +893,6 @@ public class ResourcePack {
                 folder.mkdirs();
     }
 
-    private void generatePredicates(final Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        for (final Map.Entry<Material, Map<String, ItemBuilder>> texturedItemsEntry : texturedItems.entrySet()) {
-            final Material entryMaterial = texturedItemsEntry.getKey();
-            final PredicatesGenerator predicatesGenerator = new PredicatesGenerator(entryMaterial,
-                    new ArrayList<>(texturedItemsEntry.getValue().values()));
-            final String[] vanillaModelPath = (predicatesGenerator.getVanillaModelName(entryMaterial) + ".json")
-                    .split("/");
-            writeStringToVirtual("assets/minecraft/models/" + vanillaModelPath[0], vanillaModelPath[1],
-                    predicatesGenerator.toJSON().toString());
-        }
-    }
-
-    /**
-     * Generates vanilla item model definitions (assets/minecraft/items/*.json) for 1.21.4+.
-     *
-     * @param texturedItems    the items to generate definitions for
-     * @param useSelect        true for {@code minecraft:select} on strings (MODEL_DATA_IDS),
-     *                         false for {@code minecraft:range_dispatch} on floats (MODEL_DATA_FLOAT_LEGACY)
-     * @param includeBothModes if true, generates both select (strings) AND range_dispatch (floats)
-     *                         dispatchers for maximum compatibility with external plugins
-     */
-    private void generateVanillaItemDefinitions(final Map<Material, Map<String, ItemBuilder>> texturedItems,
-            boolean useSelect, boolean includeBothModes) {
-        for (final Map.Entry<Material, Map<String, ItemBuilder>> texturedItemsEntry : texturedItems.entrySet()) {
-            final Material material = texturedItemsEntry.getKey();
-            final List<ItemBuilder> items = new ArrayList<>(texturedItemsEntry.getValue().values());
-
-            final VanillaItemDefinitionGenerator generator = new VanillaItemDefinitionGenerator(
-                    material, items, useSelect, includeBothModes);
-            writeStringToVirtual("assets/minecraft/items", generator.getFileName(),
-                    generator.toJSON().toString());
-        }
-    }
-
-    private void generateModelDefinitions(final Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        for (final Map.Entry<Material, Map<String, ItemBuilder>> materialEntry : texturedItems.entrySet()) {
-            for (final Map.Entry<String, ItemBuilder> entry : materialEntry.getValue().entrySet()) {
-                Material key = materialEntry.getKey();
-
-                String itemId = entry.getKey();
-                ItemBuilder texturedItem = entry.getValue();
-                OraxenMeta oraxenMeta = texturedItem.getOraxenMeta();
-                if (oraxenMeta.hasPackInfos()) {
-                    // Generate the main item model definition
-                    final ModelDefinitionGenerator modelDefinitionGenerator = new ModelDefinitionGenerator(oraxenMeta,
-                            key);
-                    writeStringToVirtual("assets/oraxen/items/", itemId + ".json",
-                            modelDefinitionGenerator.toJSON().toString());
-
-                    // Generate additional model definitions from Pack.models
-                    // These are registered as oraxen:<itemId>/<key> -> modelPath
-                    if (oraxenMeta.hasAdditionalModels()) {
-                        for (Map.Entry<String, String> modelEntry : oraxenMeta.getAdditionalModels().entrySet()) {
-                            String modelKey = modelEntry.getKey();
-                            String modelPath = modelEntry.getValue();
-                            String additionalDefinitionId = itemId + "/" + modelKey;
-                            String additionalDefinition = createSimpleModelDefinition(modelPath);
-                            writeStringToVirtual("assets/oraxen/items/", additionalDefinitionId + ".json",
-                                    additionalDefinition);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Creates a simple model definition JSON for additional models.
-     * Used by Pack.models to register model aliases.
-     */
-    private String createSimpleModelDefinition(String modelPath) {
-        com.google.gson.JsonObject root = new com.google.gson.JsonObject();
-        com.google.gson.JsonObject model = new com.google.gson.JsonObject();
-        model.addProperty("type", "minecraft:model");
-        model.addProperty("model", modelPath);
-        root.add("model", model);
-        return root.toString();
-    }
-
-    private Map<Material, Map<String, ItemBuilder>> filterForItemModel(
-            Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        Map<Material, Map<String, ItemBuilder>> filtered = new HashMap<>();
-        for (Map.Entry<Material, Map<String, ItemBuilder>> materialEntry : texturedItems.entrySet()) {
-            Map<String, ItemBuilder> filteredItems = new LinkedHashMap<>();
-            for (Map.Entry<String, ItemBuilder> entry : materialEntry.getValue().entrySet()) {
-                OraxenMeta meta = entry.getValue().getOraxenMeta();
-                if (meta != null && !meta.isExcludedFromItemModel()) {
-                    filteredItems.put(entry.getKey(), entry.getValue());
-                }
-            }
-            if (!filteredItems.isEmpty()) {
-                filtered.put(materialEntry.getKey(), filteredItems);
-            }
-        }
-        return filtered;
-    }
-
-    private Map<Material, Map<String, ItemBuilder>> filterForModelData(
-            Map<Material, Map<String, ItemBuilder>> texturedItems) {
-        Map<Material, Map<String, ItemBuilder>> filtered = new HashMap<>();
-        for (Map.Entry<Material, Map<String, ItemBuilder>> materialEntry : texturedItems.entrySet()) {
-            Map<String, ItemBuilder> filteredItems = new LinkedHashMap<>();
-            for (Map.Entry<String, ItemBuilder> entry : materialEntry.getValue().entrySet()) {
-                OraxenMeta meta = entry.getValue().getOraxenMeta();
-                if (meta != null && !meta.isExcludedFromPredicates()) {
-                    filteredItems.put(entry.getKey(), entry.getValue());
-                }
-            }
-            if (!filteredItems.isEmpty()) {
-                filtered.put(materialEntry.getKey(), filteredItems);
-            }
-        }
-        return filtered;
-    }
-
     private void generateFont() {
         FontManager fontManager = OraxenPlugin.get().getFontManager();
         if (!fontManager.autoGenerate)
@@ -1191,8 +902,7 @@ public class ResourcePack {
         for (final Glyph glyph : fontManager.getBaseGlyphs()) {
             if (glyph.hasBitmap()) continue;
             if (glyph.hasMissingTexture(packFolder.toPath())) {
-                Logs.logWarning("The texture specified for " + glyph.getName()
-                        + " does not exist. Using the placeholder glyph texture.");
+                Logs.logWarning("The texture specified for <blue>" + glyph.getName() + "</blue> does not exist. Using the placeholder glyph texture.");
                 glyph.setTexture("required/exit_icon");
             }
             JsonObject glyphJson = glyph.toJson();
@@ -1202,8 +912,7 @@ public class ResourcePack {
             FontManager.GlyphBitMap glyphBitMap = bitmapEntry.getValue();
             FontManager.GlyphBitMap effectiveGlyphBitMap = glyphBitMap;
             if (Glyph.isMissingTexture(glyphBitMap.texture(), packFolder.toPath())) {
-                Logs.logWarning("The texture specified for bitmap " + bitmapEntry.getKey()
-                        + " does not exist. Using the placeholder glyph texture.");
+                Logs.logWarning("The texture specified for bitmap <blue>" + bitmapEntry.getKey() + "</blue> does not exist. Using the placeholder glyph texture.");
                 effectiveGlyphBitMap = new FontManager.GlyphBitMap("required/exit_icon.png", glyphBitMap.rows(),
                         glyphBitMap.columns(), glyphBitMap.ascent(), glyphBitMap.height());
             }
@@ -1286,7 +995,7 @@ public class ResourcePack {
         // reload.
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Processing " + animatedGlyphs.size() + " animated glyphs...");
+            Logs.logInfo("Oraxen is processing <blue>" + animatedGlyphs.size() + "</blue> animated glyphs.");
         }
 
         for (AnimatedGlyph animGlyph : animatedGlyphs) {
@@ -1302,15 +1011,14 @@ public class ResourcePack {
         File textureFile = animGlyph.getTextureFile(packFolder.toPath());
 
         if (!textureFile.exists()) {
-            Logs.logWarning("Sprite sheet not found for animated glyph '" + animGlyph.getName() + "': "
-                    + textureFile.getPath());
+            Logs.logWarning("The sprite sheet for the animated glyph <blue>" + animGlyph.getName() + "</blue> was not found at <blue>" + textureFile.getPath() + "</blue>.");
             return;
         }
 
         try {
             BufferedImage image = ImageIO.read(textureFile);
             if (image == null) {
-                Logs.logError("Failed to read sprite sheet for: " + animGlyph.getName());
+                Logs.logError("The sprite sheet for <blue>" + animGlyph.getName() + "</blue> could not be read.");
                 return;
             }
 
@@ -1335,14 +1043,13 @@ public class ResourcePack {
             } else {
                 frameWidthPx = Math.max(1, sheetWidth / frameCount);
                 frameHeightPx = sheetHeight;
-                Logs.logWarning("Sprite sheet '" + animGlyph.getName() + "' has non-divisible dimensions; " +
-                        "reset advance may be approximate.");
+                Logs.logWarning("Sprite sheet '<blue>" + animGlyph.getName() + "</blue>' has non-divisible dimensions; " + "reset advance may be approximate.");
             }
 
             animGlyph.setProcessed(spriteSheetPath, frameWidthPx, frameHeightPx);
             generateAnimationFont(animGlyph, providersByFont);
         } catch (IOException e) {
-            Logs.logError("Failed to process sprite sheet for: " + animGlyph.getName());
+            Logs.logError("The sprite sheet for <blue>" + animGlyph.getName() + "</blue> could not be processed.");
             Logs.debug(e);
         }
     }
@@ -1358,8 +1065,7 @@ public class ResourcePack {
         boolean heightDiv = imageHeight % frameCount == 0;
 
         if (!heightDiv && !widthDiv) {
-            Logs.logWarning("Sprite sheet dimensions (" + imageWidth + "x" + imageHeight +
-                    ") are not divisible by frame count (" + frameCount + ") for: " + animGlyph.getName());
+            Logs.logWarning("The sprite sheet dimensions <blue>" + imageWidth + "</blue>x<blue>" + imageHeight + "</blue> for <blue>" + animGlyph.getName() + "</blue> are not divisible by the frame count <blue>" + frameCount + "</blue>.");
         }
 
         boolean vertical = heightDiv && (!widthDiv || imageHeight >= imageWidth);
@@ -1368,7 +1074,7 @@ public class ResourcePack {
         if (vertical && heightDiv) {
             return convertVerticalToHorizontalStrip(animGlyph, image, frameCount);
         } else if (!horizontal) {
-            Logs.logWarning("Unable to determine sprite sheet orientation for: " + animGlyph.getName());
+            Logs.logWarning("The sprite sheet orientation for <blue>" + animGlyph.getName() + "</blue> could not be determined.");
         }
         return image;
     }
@@ -1380,7 +1086,7 @@ public class ResourcePack {
         int frameHeight = image.getHeight() / frameCount;
         int frameWidth = image.getWidth();
         if (frameHeight <= 0) {
-            Logs.logWarning("Invalid frame height for animated glyph '" + animGlyph.getName() + "'");
+            Logs.logWarning("Invalid frame height for animated glyph '<blue>" + animGlyph.getName() + "</blue>'");
             return null;
         }
 
@@ -1439,8 +1145,7 @@ public class ResourcePack {
             fontJson.getAsJsonArray("providers").forEach(provider ->
                     fontProviders(providersByFont, animGlyph.getAnimationFont()).add(provider));
             if (Settings.DEBUG.toBool()) {
-                Logs.logSuccess("Generated animation font for: " + animGlyph.getName() +
-                        " (" + animGlyph.getFrameCount() + " frames @ " + animGlyph.getFps() + " fps)");
+                Logs.logSuccess("The animation font for <blue>" + animGlyph.getName() + "</blue> was generated with <blue>" + animGlyph.getFrameCount() + "</blue> frames at <blue>" + animGlyph.getFps() + "</blue> fps.");
             }
         }
     }
@@ -1485,7 +1190,7 @@ public class ResourcePack {
         if (file.exists()) {
             file.delete();
             if (Settings.DEBUG.toBool()) {
-                Logs.logInfo("Deleted stale file from disk: " + virtualPath);
+                Logs.logInfo("The stale file <blue>" + virtualPath + "</blue> was deleted from disk.");
             }
         }
     }
@@ -1496,7 +1201,7 @@ public class ResourcePack {
             ImageIO.write(image, "png", outputStream);
             addOutputFiles(new VirtualFile(folder, name, new ByteArrayInputStream(outputStream.toByteArray())));
         } catch (IOException e) {
-            Logs.logError("Failed to write generated texture: " + folder + "/" + name);
+            Logs.logError("The generated texture <blue>" + folder + "</blue>/<blue>" + name + "</blue> could not be written.");
             if (Settings.DEBUG.toBool()) {
                 Logs.logWarning("Failed to generate or copy a resource pack texture.");
                 Logs.debug(e);
@@ -1570,7 +1275,7 @@ public class ResourcePack {
     }
 
     private JsonObject loadGlobalLang() {
-        if (Settings.DEBUG.toBool()) Logs.logInfo("Converting global lang file to individual language files...");
+        if (Settings.DEBUG.toBool()) Logs.logInfo("The global language file is being converted to individual language files.");
         File globalLangFile = new File(packFolder, "lang/global.json");
         if (!globalLangFile.exists())
             OraxenPlugin.get().saveResource("pack/lang/global.json", false);
@@ -1579,7 +1284,7 @@ public class ResourcePack {
             String content = Files.readString(globalLangFile.toPath(), StandardCharsets.UTF_8);
             return content.isBlank() ? null : JsonParser.parseString(content).getAsJsonObject();
         } catch (IOException | IllegalStateException | JsonParseException e) {
-            Logs.logWarning("Failed to read " + globalLangFile.getPath() + " as a JSON object, skipping global lang conversion");
+            Logs.logWarning("Failed to read <blue>" + globalLangFile.getPath() + "</blue> as a JSON object, skipping global lang conversion");
             Logs.debug(e);
             return null;
         }
@@ -1587,7 +1292,7 @@ public class ResourcePack {
 
     private void convertGlobalLang(List<VirtualFile> output, JsonObject globalLang) {
         if (globalLang == null) return;
-        Set<VirtualFile> virtualLangFiles = new HashSet<>();
+        List<VirtualFile> virtualLangFiles = new ArrayList<>();
         for (String lang : availableLanguageCodes) {
             JsonObject langJson = new JsonObject();
 
@@ -1613,7 +1318,7 @@ public class ResourcePack {
         output.addAll(virtualLangFiles);
     }
 
-    private static final Set<String> availableLanguageCodes = new HashSet<>(Arrays.asList(
+    private static final Set<String> availableLanguageCodes = new TreeSet<>(Arrays.asList(
             "af_za", "ar_sa", "ast_es", "az_az", "ba_ru",
             "bar", "be_by", "bg_bg", "br_fr", "brb", "bs_ba", "ca_es", "cs_cz",
             "cy_gb", "da_dk", "de_at", "de_ch", "de_de", "el_gr", "en_au", "en_ca",

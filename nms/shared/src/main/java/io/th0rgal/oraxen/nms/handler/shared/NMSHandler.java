@@ -1,10 +1,5 @@
 package io.th0rgal.oraxen.nms.handler.shared;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonNull;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.JsonOps;
 import io.netty.channel.ChannelDuplexHandler;
@@ -17,6 +12,7 @@ import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.items.ItemBuilder;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.noteblock.NoteBlockMechanicFactory;
 import io.th0rgal.oraxen.utils.BlockHelpers;
+import io.th0rgal.oraxen.utils.OraxenYaml;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -72,7 +68,6 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.block.CraftBlock;
@@ -486,28 +481,7 @@ public class NMSHandler implements io.th0rgal.oraxen.nms.NMSHandler {
     }
 
     static <T> DataResult<T> decodeComponent(DataComponentType<T> type, Object value, RegistryAccess registries) {
-        return type.codecOrThrow().parse(NmsAccessors.registryOps(JsonOps.INSTANCE, registries), yamlToJson(value));
-    }
-
-    static JsonElement yamlToJson(Object value) {
-        if (value instanceof ConfigurationSection section) value = section.getValues(false);
-        return switch (value) {
-            case Map<?, ?> map -> {
-                JsonObject json = new JsonObject();
-                map.forEach((key, child) -> json.add(String.valueOf(key), yamlToJson(child)));
-                yield json;
-            }
-            case List<?> list -> {
-                JsonArray json = new JsonArray(list.size());
-                list.forEach(child -> json.add(yamlToJson(child)));
-                yield json;
-            }
-            case Number number -> new JsonPrimitive(number);
-            case Boolean bool -> new JsonPrimitive(bool);
-            case String text -> new JsonPrimitive(text);
-            case null -> JsonNull.INSTANCE;
-            default -> throw new IllegalArgumentException("Unsupported YAML value " + value.getClass().getSimpleName());
-        };
+        return type.codecOrThrow().parse(NmsAccessors.registryOps(JsonOps.INSTANCE, registries), OraxenYaml.toJson(value));
     }
 
     @Override

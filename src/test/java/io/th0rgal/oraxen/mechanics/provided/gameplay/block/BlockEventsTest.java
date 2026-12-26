@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,6 +31,31 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 class BlockEventsTest {
+
+    @Test
+    void furnitureAppearanceUsesScalarPathsAndActionFilters() throws Exception {
+        YamlConfiguration config = new YamlConfiguration();
+        config.loadFromString("""
+                events:
+                  - trigger: click
+                    type: RIGHT
+                    actions:
+                      - appearance: 'custom:block/lamp_on'
+                        condition: 'player.hasPermission("myserver.furniture.use")'
+                        cooldown: 1s
+                  - trigger: place
+                    actions:
+                      - appearance: 'custom:block/lamp_on'
+                        condition: 'false'
+                      - appearance: ['custom:block/lamp_off', 'custom:block/lamp_on', 'custom:block/lamp_dim']
+                """);
+        BlockEvents events = new BlockEvents(config, "lamp", "furniture.events");
+        assertEquals(List.of("custom:block/lamp_on", "custom:block/lamp_off", "custom:block/lamp_dim"), events.appearanceModels());
+        var displayed = new java.util.ArrayList<List<String>>();
+        assertFalse(events.run(null, Action.LEFT_CLICK_BLOCK, displayed::add));
+        assertTrue(events.runPlace(null, displayed::add));
+        assertEquals(List.of(List.of("custom:block/lamp_off", "custom:block/lamp_on", "custom:block/lamp_dim")), displayed);
+    }
 
     @Test
     void cooldownAppliesOnlyToItsAction() {
@@ -86,7 +112,7 @@ class BlockEventsTest {
             events.run(player, Action.RIGHT_CLICK_BLOCK);
 
             verify(player, never()).performCommand("say blocked");
-            logs.verify(() -> Logs.logWarning("Invalid furniture.events cooldown 'soon' in test; blocking action."));
+            logs.verify(() -> Logs.logWarning("Invalid <blue>furniture.events</blue> cooldown '<blue>soon</blue>' in <blue>test</blue>; blocking action."));
         }
     }
 
@@ -313,13 +339,13 @@ class BlockEventsTest {
             bukkit.when(() -> Bukkit.isOwnedByCurrentRegion(player)).thenReturn(true);
             BlockEvents events = new BlockEvents(config, "test", "furniture.events");
 
-            logs.verify(() -> Logs.logWarning("Failed to compile Java action in furniture.events of test; skipping action."));
+            logs.verify(() -> Logs.logWarning("Failed to compile Java action in <blue>furniture.events</blue> of <blue>test</blue>; skipping action."));
             verify(logger).warning(argThat((String message) -> message.contains("Line 2")));
-            logs.verify(() -> Logs.logWarning("Java action in furniture.events of test cannot be combined with another action type; skipping action."));
-            logs.verify(() -> Logs.logWarning("Invalid Java action in furniture.events of test; expected a non-blank string."), times(2));
+            logs.verify(() -> Logs.logWarning("Java action in <blue>furniture.events</blue> of <blue>test</blue> cannot be combined with another action type; skipping action."));
+            logs.verify(() -> Logs.logWarning("Invalid Java action in <blue>furniture.events</blue> of <blue>test</blue>; expected a non-blank string."), times(2));
 
             assertTrue(events.run(player, Action.RIGHT_CLICK_BLOCK));
-            logs.verify(() -> Logs.logWarning("Failed to run Java action in furniture.events of test."));
+            logs.verify(() -> Logs.logWarning("Failed to run Java action in <blue>furniture.events</blue> of <blue>test</blue>."));
             verify(logger).warning("java.lang.IllegalStateException: script failed");
             verify(player, never()).giveExp(10);
             verify(player, never()).performCommand("say mixed");

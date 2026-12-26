@@ -42,8 +42,7 @@ public class VectorUtils {
         String path = section.getCurrentPath();
         if (path == null || path.isEmpty()) path = key;
         else path += "." + key;
-        Logs.logWarning("Invalid furniture vector at " + path + ". Expected X,Y,Z"
-                + (allowUniformScale ? " or a number for uniform scale" : "") + "; using the default.");
+        Logs.logWarning("The furniture vector at <blue>" + path + "</blue> is invalid. Expected X,Y,Z" + (allowUniformScale ? " or a number for uniform scale" : "") + ". Using the default.");
         return null;
     }
 

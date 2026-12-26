@@ -102,7 +102,7 @@ public class SelfHost implements HostingProvider {
 
             httpServer.start();
             started = true;
-            Logs.logSuccess("Self-hosted resource pack server started on " + host + ":" + port);
+            Logs.logSuccess("Self-hosted resource pack server started on <blue>" + host + ":" + port + "</blue>");
         } finally {
             if (!started) {
                 closeServer();

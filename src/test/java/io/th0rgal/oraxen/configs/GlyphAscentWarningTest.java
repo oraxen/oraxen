@@ -72,8 +72,8 @@ class GlyphAscentWarningTest {
                 assertEquals(1, output.animatedGlyphs().size());
                 logs.verify(() -> Logs.logError(warning));
                 logs.verify(() -> Logs.logWarning(guidance));
-                logs.verify(() -> Logs.logWarning("- <#529ced>invalid</#529ced> in <#529ced>glyphs/first.yml</#529ced>"));
-                logs.verify(() -> Logs.logWarning("- <#529ced>animated</#529ced> in <#529ced>glyphs/nested/second.yml</#529ced>"));
+                logs.verify(() -> Logs.logWarning("- <accent>invalid</accent> in <accent>glyphs/first.yml</accent>"));
+                logs.verify(() -> Logs.logWarning("- <accent>animated</accent> in <accent>glyphs/nested/second.yml</accent>"));
                 logs.verifyNoMoreInteractions();
                 logs.clearInvocations();
             }
@@ -101,7 +101,7 @@ class GlyphAscentWarningTest {
             assertEquals(1, manager.parseGlyphConfigs().size());
             logs.verify(() -> Logs.logError(warning));
             logs.verify(() -> Logs.logWarning(guidance));
-            logs.verify(() -> Logs.logWarning("- <#529ced>invalid</#529ced> in <#529ced>glyphs/legacy.yml</#529ced>"));
+            logs.verify(() -> Logs.logWarning("- <accent>invalid</accent> in <accent>glyphs/legacy.yml</accent>"));
             logs.verifyNoMoreInteractions();
         }
     }
@@ -151,8 +151,8 @@ class GlyphAscentWarningTest {
                 assertEquals(3, output.size());
                 logs.verify(() -> Logs.logError(warning));
                 logs.verify(() -> Logs.logWarning(guidance));
-                logs.verify(() -> Logs.logWarning("- <#529ced>inherited</#529ced> in <#529ced>font.yml (bitmaps.icons)</#529ced>"));
-                logs.verify(() -> Logs.logWarning("- <#529ced>missing</#529ced> in <#529ced>glyphs/bitmap.yml</#529ced>"));
+                logs.verify(() -> Logs.logWarning("- <accent>inherited</accent> in <accent>font.yml (bitmaps.icons)</accent>"));
+                logs.verify(() -> Logs.logWarning("- <accent>missing</accent> in <accent>glyphs/bitmap.yml</accent>"));
                 logs.verifyNoMoreInteractions();
                 logs.clearInvocations();
             }

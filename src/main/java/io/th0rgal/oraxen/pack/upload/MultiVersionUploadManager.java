@@ -69,7 +69,7 @@ public class MultiVersionUploadManager {
         }
 
         if (isSelfHost()) {
-            Logs.logError("SelfHost is incompatible with multi-version packs!");
+            Logs.logError("SelfHost is incompatible with multi-version packs.");
             return;
         }
 
@@ -91,7 +91,7 @@ public class MultiVersionUploadManager {
                 final PackVersionManager vm = versionManager;
                 SchedulerUtil.runTask(() -> distributePacksToPlayers(vm, sendToPlayers, contentChanged));
             } catch (Exception e) {
-                Logs.logError("Failed to upload and send multi-version packs: " + e.getMessage());
+                Logs.logError("Failed to upload and send multi-version packs because <blue>" + e.getMessage() + "</blue>");
                 Logs.debug(e);
             }
         });
@@ -136,7 +136,7 @@ public class MultiVersionUploadManager {
      */
     private UploadSummary uploadAllVersions(PackVersionManager versionManager) {
         Collection<PackVersion> versions = versionManager.getAllVersions();
-        Logs.logInfo("Uploading " + versions.size() + " pack versions...");
+        Logs.logInfo("Uploading <blue>" + versions.size() + "</blue> pack versions.");
 
         Map<String, String> currentSHA1s = new HashMap<>();
         HostingProvider firstProvider = HostingProviderFactory.createHostingProvider(false);
@@ -166,7 +166,7 @@ public class MultiVersionUploadManager {
                     currentSHA1s.put(packVersion.getMinecraftVersion(), sha1Hex);
                 }
             } catch (Exception e) {
-                Logs.logError("Failed to upload pack for " + packVersion.getMinecraftVersion() + ": " + e.getMessage());
+                Logs.logError("Failed to upload pack for <blue>" + packVersion.getMinecraftVersion() + "</blue> because <blue>" + e.getMessage() + "</blue>");
                 if (Settings.DEBUG.toBool()) {
                     Logs.debug(e);
                 }
@@ -185,7 +185,7 @@ public class MultiVersionUploadManager {
         }
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Multi-version pack content " + (anyChanged ? "changed" : "unchanged"));
+            Logs.logInfo("Multi-version pack content <blue>" + (anyChanged ? "changed" : "unchanged") + "</blue>");
         }
 
         return new UploadSummary(false, anyChanged);
@@ -194,8 +194,8 @@ public class MultiVersionUploadManager {
     private void keepPreviousUpload(PackVersion packVersion) {
         PackVersion previous = lastUploads.get(packVersion.getMinecraftVersion());
         if (previous != null) packVersion.copyUploadFrom(previous);
-        Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion()
-                + " because its pack failed to build" + (packVersion.getPackURL() != null ? ", keeping the previous download URL" : ""));
+        String recovery = packVersion.getPackURL() != null ? " The previous download URL was kept." : "";
+        Logs.logWarning("The pack upload for Minecraft <blue>" + packVersion.getMinecraftVersion() + "</blue> was skipped because its pack failed to build." + recovery);
     }
 
     private VersionUploadResult uploadPackVersion(PackVersion packVersion, HostingProvider provider) throws IOException {
@@ -206,11 +206,11 @@ public class MultiVersionUploadManager {
             packVersion.setPackSHA1(null);
             packVersion.setPackUUID(null);
             lastUploads.remove(packVersion.getMinecraftVersion());
-            Logs.logWarning("Skipped pack upload for Minecraft " + packVersion.getMinecraftVersion() + ", cancelled by a plugin");
+            Logs.logWarning("Skipped pack upload for Minecraft <blue>" + packVersion.getMinecraftVersion() + "</blue>, cancelled by a plugin");
             return VersionUploadResult.CANCELLED;
         }
         if (cancelled) return VersionUploadResult.ABORTED;
-        Logs.logInfo("Uploading pack for Minecraft " + packVersion.getMinecraftVersion() + "...");
+        Logs.logInfo("Uploading the pack for Minecraft <blue>" + packVersion.getMinecraftVersion() + "</blue>.");
 
         // Upload pack (provider calculates SHA-1 internally)
         boolean success = provider.uploadPack(packVersion.getPackFile(), packVersion.getMinecraftVersion());
@@ -235,7 +235,7 @@ public class MultiVersionUploadManager {
         OraxenPackUploadEvent uploadEvent = new OraxenPackUploadEvent(snapshot);
         SchedulerUtil.runTask(uploadEvent::callEvent);
 
-        Logs.logSuccess("  Uploaded: " + packVersion.getMinecraftVersion() + " -> " + urlSource.get());
+        Logs.logSuccess("The pack for Minecraft <blue>" + packVersion.getMinecraftVersion() + "</blue> was uploaded to <blue>" + urlSource.get() + "</blue>.");
         return VersionUploadResult.UPLOADED;
     }
 

@@ -36,7 +36,8 @@ public final class ArmorEquipEvent extends PlayerEvent implements Cancellable {
     }
 
     private static List<String> getBlockedMaterialNames() {
-        return Settings.ARMOR_EQUIP_EVENT_BYPASS.toStringList();
+        Settings bypass = Settings.ARMOR_EQUIP_EVENT_BYPASS;
+        return bypass.getValue() instanceof List<?> ? bypass.toStringList() : null;
     }
 
     public static ArmorEquipEvent OraxenHatEquipEvent(Player player, ItemStack oldArmorPiece, ItemStack newArmorPiece) {

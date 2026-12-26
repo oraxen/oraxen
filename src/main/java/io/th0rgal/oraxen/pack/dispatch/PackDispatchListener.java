@@ -41,14 +41,14 @@ public final class PackDispatchListener implements Listener {
             try {
                 future.get(PackSender.getPreJoinTimeoutMillis(), TimeUnit.MILLISECONDS);
             } catch (TimeoutException e) {
-                Logs.logWarning("Timed out while waiting for pre-join resource pack callback for " + uuid);
+                Logs.logWarning("Timed out while waiting for pre-join resource pack callback for <blue>" + uuid + "</blue>");
                 future.cancel(true);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                Logs.logWarning("Interrupted while waiting for pre-join resource pack callback for " + uuid);
+                Logs.logWarning("Interrupted while waiting for pre-join resource pack callback for <blue>" + uuid + "</blue>");
                 future.cancel(true);
             } catch (ExecutionException e) {
-                Logs.logWarning("Pre-join resource pack dispatch failed for " + uuid + ": " + e.getMessage());
+                Logs.logWarning("Pre-join resource pack dispatch failed for <blue>" + uuid + "</blue> because <blue>" + e.getMessage() + "</blue>");
                 future.cancel(true);
             } finally {
                 futures.remove(uuid, future);
@@ -78,7 +78,7 @@ public final class PackDispatchListener implements Listener {
                 Thread.currentThread().interrupt();
                 future.cancel(true);
             } catch (ExecutionException e) {
-                Logs.logWarning("Reconfiguration pack dispatch failed: " + e.getMessage());
+                Logs.logWarning("Reconfiguration pack dispatch failed because <blue>" + e.getMessage() + "</blue>");
                 future.cancel(true);
             }
         } finally {

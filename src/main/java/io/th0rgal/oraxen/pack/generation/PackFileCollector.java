@@ -86,7 +86,7 @@ class PackFileCollector {
     }
 
     static Map<String, Set<String>> verifyPackFormatting(List<VirtualFile> output) {
-        if (Settings.DEBUG.toBool()) Logs.logInfo("Verifying formatting for textures and models...");
+        if (Settings.DEBUG.toBool()) Logs.logInfo("The texture and model formatting is being verified.");
         Map<String, List<VirtualFile>> textures = new LinkedHashMap<>();
         Map<String, Set<String>> texturePaths = new LinkedHashMap<>();
         Map<String, Set<String>> mcmeta = new LinkedHashMap<>();
@@ -155,8 +155,7 @@ class PackFileCollector {
                             // Overlay snapshots repeat base models, so report each texture problem once.
                             if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
                                 if (reportedTextures.add(path + " " + element))
-                                    Logs.logWarning("Found invalid texture-path inside model-file <blue>"
-                                            + model.getPath() + "</blue>: " + element);
+                                    Logs.logWarning("The texture path <blue>" + element + "</blue> in the model file <blue>" + model.getPath() + "</blue> is invalid.");
                                 addMalformed(malformedFiles, assetPath, path);
                                 continue;
                             }
@@ -165,9 +164,8 @@ class PackFileCollector {
                             if (isMissingTexture(jsonTexture,
                                     texturePaths.getOrDefault(layer.getKey(), Collections.emptySet()))) {
                                 if (reportedTextures.add(path + " " + element)) {
-                                    Logs.logWarning("Found invalid texture-path inside model-file <blue>"
-                                            + model.getPath() + "</blue>: " + jsonTexture);
-                                    Logs.logWarning("Verify that you have a texture in said path.", true);
+                                    Logs.logWarning("The texture path <blue>" + jsonTexture + "</blue> in the model file <blue>" + model.getPath() + "</blue> is invalid.");
+                                    Logs.logWarning("Verify that a texture exists at that path.", true);
                                 }
                                 addMalformed(malformedFiles, assetPath, path);
                             }
@@ -280,7 +278,7 @@ class PackFileCollector {
             output.add(new VirtualFile(parentPath, file.getName(), fis));
         } catch (IOException e) {
             output.forEach(VirtualFile::closeUnreadInput);
-            Logs.logError("Failed to read " + relativePath);
+            Logs.logError("Failed to read <blue>" + relativePath + "</blue>");
             throw new UncheckedIOException(e);
         }
     }

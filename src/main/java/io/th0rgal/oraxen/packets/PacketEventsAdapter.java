@@ -12,12 +12,12 @@ import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
-import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.packets.packetevents.InventoryPacketListener;
 import io.th0rgal.oraxen.packets.packetevents.ScoreboardPacketListener;
 import io.th0rgal.oraxen.packets.packetevents.TitlePacketListener;
 import io.th0rgal.oraxen.utils.SnapshotVersion;
 import io.th0rgal.oraxen.utils.VersionUtil;
+import io.th0rgal.oraxen.utils.logs.Logs;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -49,7 +49,7 @@ public class PacketEventsAdapter implements PacketAdapter {
     @Override
     public void registerInventoryListener() {
         if(inventoryPacketListener!= null) {
-            OraxenPlugin.get().getLogger().severe("[PacketEventsAdapter]: Inventory Listener is already registered!");
+            Logs.logError("The PacketEvents inventory listener is already registered.");
             return;
         }
         inventoryPacketListener = register(new InventoryPacketListener(), PacketListenerPriority.NORMAL);
@@ -65,7 +65,7 @@ public class PacketEventsAdapter implements PacketAdapter {
     @Override
     public void registerTitleListener() {
         if(titlePacketListener != null) {
-            OraxenPlugin.get().getLogger().severe("[PacketEventsAdapter]: Title Listener is already registered!");
+            Logs.logError("The PacketEvents title listener is already registered.");
             return;
         }
         titlePacketListener = register(new TitlePacketListener(), PacketListenerPriority.NORMAL);

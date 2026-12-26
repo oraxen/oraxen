@@ -2,6 +2,7 @@ package io.th0rgal.oraxen.commands;
 
 import io.th0rgal.oraxen.OraxenPlugin;
 import io.th0rgal.oraxen.configs.Message;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.glyphs.Glyph;
 import io.th0rgal.oraxen.utils.AdventureUtils;
@@ -9,7 +10,6 @@ import net.kyori.adventure.inventory.Book;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,11 +42,11 @@ public class GlyphCommand {
                     for (int start = 0; start < shown; start += EMOJIS_PER_PAGE) {
                         Component page = Component.empty();
                         for (Glyph emoji : emojis.subList(start, Math.min(start + EMOJIS_PER_PAGE, shown))) {
-                            Component hover = Component.text(String.join("\n", emoji.getPlaceholders()));
+                            Component hover = Component.text(String.join("\n", emoji.getPlaceholders()), MessageStyle.ACCENT.color);
                             if (!onlyShowPermissable) {
                                 hover = hover.append(emoji.hasPermission(player)
-                                        ? Component.text("\nPermitted.", NamedTextColor.GREEN)
-                                        : Component.text("\nNo Permission.", NamedTextColor.RED));
+                                        ? Component.text("\nPermitted.", MessageStyle.SUCCESS.color)
+                                        : Component.text("\nNo permission.", MessageStyle.ERROR.color));
                             }
 
                             page = page.append(AdventureUtils.MINI_MESSAGE.deserialize("<glyph:" + emoji.getName() + ">")

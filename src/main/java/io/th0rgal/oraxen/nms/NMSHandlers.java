@@ -24,9 +24,9 @@ public class NMSHandlers {
             if (handler == null) {
                 setup();
                 if (handler instanceof NMSHandler.EmptyNMSHandler && Settings.DEBUG.toBool()) {
-                    Logs.logError("Failed to setup NMS handler for server version: " + Bukkit.getVersion());
-                    Logs.logError("Supported versions: " + VersionUtil.supportedVersions());
-                    Logs.logError("Current server implements Paper: " + VersionUtil.isPaperServer());
+                    Logs.logError("No NMS handler is available for server version <blue>" + Bukkit.getVersion() + "</blue>.");
+                    Logs.logError("The supported versions are <blue>" + VersionUtil.supportedVersions() + "</blue>.");
+                    Logs.logError("Paper API detection returned <blue>" + VersionUtil.isPaperServer() + "</blue>.");
                     Logs.logError("NMS features will be disabled or limited.");
                 }
             }
@@ -44,8 +44,8 @@ public class NMSHandlers {
 
         version = Bukkit.getMinecraftVersion();
         if (!VersionUtil.supportsNmsHandler()) {
-            Logs.logWarning("Oraxen's NMS handler is unsupported on " + version + "; requires Paper 1.21.2+.");
-            Logs.logWarning("NMS features will be disabled or limited...");
+            Logs.logWarning("Oraxen's NMS handler is unsupported on <blue>" + version + "</blue>; requires Paper 1.21.2+.");
+            Logs.logWarning("NMS features will be disabled or limited.");
             handler = new NMSHandler.EmptyNMSHandler();
             return;
         }
@@ -55,8 +55,8 @@ public class NMSHandlers {
             handler = (NMSHandler) Class.forName(handlerClass)
                     .getConstructor().newInstance();
             if (Settings.DEBUG.toBool()) {
-                Logs.logSuccess("Version " + version + " has been detected.");
-                Logs.logInfo("Oraxen will use " + handlerClass + ".");
+                Logs.logSuccess("Version <blue>" + version + "</blue> has been detected.");
+                Logs.logInfo("Oraxen will use <blue>" + handlerClass + "</blue>.");
             }
             // Configuration/reconfiguration events are unavailable before Paper 1.21.7.
             if (VersionUtil.atOrAbove("1.21.7")) {
@@ -64,7 +64,7 @@ public class NMSHandlers {
                 packDispatchListenerRegistered = true;
             }
         } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
-            Logs.logWarning("Failed to load guarded NMS handler; NMS features will be disabled...");
+            Logs.logWarning("Failed to load the guarded NMS handler. NMS features will be disabled.");
             Logs.debug(e);
             handler = new NMSHandler.EmptyNMSHandler();
         }

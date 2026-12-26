@@ -37,8 +37,7 @@ public final class ItemMechanics {
             final MechanicFactory factory = MechanicsManager.getMechanicFactory(mechanicID);
             if (factory == null) {
                 if (LEGACY_BLOCK_MECHANIC_IDS.contains(mechanicID.toLowerCase(Locale.ROOT)))
-                    Logs.logWarning("Item " + section.getName() + " uses legacy mechanics." + mechanicID
-                            + "; migrate it to mechanics.block or this mechanic will be ignored.");
+                    Logs.logWarning("Item <blue>" + section.getName() + "</blue> uses legacy mechanics.<blue>" + mechanicID + "</blue>; migrate it to mechanics.block or this mechanic will be ignored.");
                 continue;
             }
 

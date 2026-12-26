@@ -46,7 +46,7 @@ public final class ActionConditions {
                 Boolean result = expression.getValue(context, Boolean.class);
                 if (!Boolean.TRUE.equals(result)) return false;
             } catch (ParseException | EvaluationException exception) {
-                Logs.logWarning("Failed to evaluate action condition '" + condition + "' for player " + player.getName() + "; blocking action.");
+                Logs.logWarning("Failed to evaluate action condition '<blue>" + condition + "</blue>' for player <blue>" + player.getName() + "</blue>; blocking action.");
                 Logs.debug(exception);
                 return false;
             }

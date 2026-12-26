@@ -18,79 +18,79 @@ public enum Settings {
     PLUGIN_LANGUAGE("general.language"),
     KEEP_UP_TO_DATE("general.auto-update.settings"),
     INTRODUCTION_ENABLED("general.introduction.enabled"),
-    INTRODUCTION_CONSOLE_SENT("general.introduction.console-sent"),
     AUTO_UPDATE_PAPER_CONFIG("general.auto-update.paper-config"),
-    GENERATE_DEFAULT_ASSETS("configuration.defaults.assets"),
-    GENERATE_DEFAULT_CONFIGS("configuration.defaults.configs"),
-    FORMAT_INVENTORY_TITLES("general.formatting.inventory-titles"),
-    FORMAT_TITLES("general.formatting.titles"),
-    FORMAT_SUBTITLES("general.formatting.subtitles"),
-    FORMAT_ACTION_BAR("general.formatting.action-bar"),
-    FORMAT_ANVIL("general.formatting.anvil"),
-    FORMAT_SIGNS("general.formatting.signs"),
-    FORMAT_CHAT("general.formatting.chat"),
-    FORMAT_BOOKS("general.formatting.books"),
-    FORMAT_SCOREBOARD("general.formatting.scoreboard"),
-    FORMAT_TABLIST("general.formatting.tablist"),
+    GENERATE_DEFAULT_ASSETS("general.defaults.assets"),
+    GENERATE_DEFAULT_CONFIGS("general.defaults.configs"),
+    FORMAT_INVENTORY_TITLES("formatting.inventory-titles"),
+    FORMAT_TITLES("formatting.titles"),
+    FORMAT_SUBTITLES("formatting.subtitles"),
+    FORMAT_ACTION_BAR("formatting.action-bar"),
+    FORMAT_ANVIL("formatting.anvil"),
+    FORMAT_SIGNS("formatting.signs"),
+    FORMAT_CHAT("formatting.chat"),
+    FORMAT_BOOKS("formatting.books"),
+    FORMAT_SCOREBOARD("formatting.scoreboard"),
+    FORMAT_TABLIST("formatting.tablist"),
 
     // Glyphs
     SHOW_PERMISSION_EMOJIS("glyphs.emoji-list-permission-only"),
     UNICODE_COMPLETIONS("glyphs.unicode-completions"),
 
     // Config Tools
-    DISABLE_AUTOMATIC_MODEL_DATA("configuration.items.model-data.disable-automatic"),
+    DISABLE_AUTOMATIC_MODEL_DATA("items.model-data.disable-automatic"),
     DISABLE_AUTOMATIC_GLYPH_CODE("glyphs.disable-automatic-code"),
-    SKIPPED_MODEL_DATA_NUMBERS("configuration.items.model-data.skipped-numbers"),
-    ERROR_ITEM("configuration.items.fallback"),
+    SKIPPED_MODEL_DATA_NUMBERS("items.model-data.skipped-numbers"),
+    ERROR_ITEM("items.fallback"),
 
     // Custom Armor
     CUSTOM_ARMOR_TYPE("custom-armor.type"),
-    CUSTOM_ARMOR_AUTO_SELECT_TYPE("custom-armor.auto-select-type"),
     CUSTOM_ARMOR_COMPONENT_ASSIGN("custom-armor.component.auto-assign-component"),
     DISABLE_LEATHER_REPAIR_CUSTOM("custom-armor.disable-leather-repair"),
     CUSTOM_ARMOR_TRIMS_MATERIAL("custom-armor.trims.material-replacement"),
     CUSTOM_ARMOR_TRIMS_ASSIGN("custom-armor.trims.auto-assign-settings"),
 
     // ItemUpdater
-    UPDATE_ITEMS("updater.items.update-items"),
-    UPDATE_ITEMS_ON_RELOAD("updater.items.update-on-reload"),
-    UPDATE_TILE_ENTITY_CONTENTS("updater.items.update-tile-entity-contents"),
-    UPDATE_ENTITY_CONTENTS("updater.items.update-entity-contents"),
-    OVERRIDE_RENAMED_ITEMS("updater.items.override-renamed-items"),
-    OVERRIDE_ITEM_LORE("updater.items.override-item-lore"),
+    UPDATE_ITEMS("updater.items"),
+    UPDATE_ITEMS_ON_RELOAD("updater.item-options.update-on-reload", true),
+    UPDATE_TILE_ENTITY_CONTENTS("updater.item-options.update-tile-entity-contents", true),
+    UPDATE_ENTITY_CONTENTS("updater.item-options.update-entity-contents", true),
+    OVERRIDE_RENAMED_ITEMS("updater.item-options.override-renamed-items", false),
+    OVERRIDE_ITEM_LORE("updater.item-options.override-item-lore", false),
 
     // FurnitureUpdater
-    UPDATE_FURNITURE("updater.furniture.update-furniture"),
-    UPDATE_FURNITURE_ON_RELOAD("updater.furniture.update-on-reload"),
-    UPDATE_FURNITURE_ON_LOAD("updater.furniture.update-on-load"),
-    EXPERIMENTAL_FURNITURE_TYPE_UPDATE("updater.furniture.experimental-type-update"),
-    EXPERIMENTAL_FIX_BROKEN_FURNITURE("updater.furniture.experimental-fix-broken"),
+    UPDATE_FURNITURE("updater.furniture"),
+    UPDATE_FURNITURE_ON_RELOAD("updater.furniture-options.update-on-reload", true),
+    UPDATE_FURNITURE_ON_LOAD("updater.furniture-options.update-on-load", true),
+    EXPERIMENTAL_FURNITURE_TYPE_UPDATE("updater.furniture-options.experimental-type-update", false),
+    EXPERIMENTAL_FIX_BROKEN_FURNITURE("updater.furniture-options.experimental-fix-broken", false),
 
     //Misc
-    RESET_RECIPES("utils.recipes.reset"),
-    ADD_RECIPES_TO_BOOK("utils.recipes.add-to-book"),
-    ARMOR_EQUIP_EVENT_BYPASS("utils.armor-equip-event-bypass"),
-    SHIELD_DISPLAY("utils.display.shield"),
-    BOW_DISPLAY("utils.display.bow"),
-    CROSSBOW_DISPLAY("utils.display.crossbow"),
-    HIDE_SCOREBOARD_NUMBERS("utils.hide.scoreboard.numbers"),
-    HIDE_SCOREBOARD_BACKGROUND("utils.hide.scoreboard.background"),
+    RESET_RECIPES("recipes.reset"),
+    ADD_RECIPES_TO_BOOK("recipes.add-to-book"),
+    ARMOR_EQUIP_EVENT_BYPASS("custom-armor.equip-event-bypass"),
+    SHIELD_DISPLAY("pack.generation.display.shield"),
+    BOW_DISPLAY("pack.generation.display.bow"),
+    CROSSBOW_DISPLAY("pack.generation.display.crossbow"),
+    HIDE_SCOREBOARD_NUMBERS("scoreboard.hide-numbers"),
+    HIDE_SCOREBOARD_BACKGROUND("scoreboard.hide-background"),
 
     //Pack
     GENERATE("pack.generation.generate"),
-    UNPROTECTED_PACK_LOCATION("pack.generation.unprotected-location"),
-    PACK_LOCATION("pack.generation.location"),
+    UNPROTECTED_PACK_LOCATION("pack.output.unprotected-location"),
+    PACK_LOCATION("pack.output.location"),
     GENERATE_MCMETA("pack.generation.mcmeta"),
     MULTI_VERSION_PACKS("pack.generation.multi-version-packs"),
-    EXCLUDED_FILE_EXTENSIONS("pack.excluded-file-extensions"),
+    EXCLUDED_FILE_EXTENSIONS("pack.output.excluded-file-extensions"),
     FIX_FORCE_UNICODE_GLYPHS("pack.generation.fix-force-unicode-glyphs"),
     VERIFY_PACK_FILES("pack.verification"),
     GENERATE_ATLAS_FILE("pack.generation.atlas.generate"),
     EXCLUDE_MALFORMED_ATLAS("pack.generation.atlas.exclude-malformed-from-atlas"),
     ATLAS_GENERATION_TYPE("pack.generation.atlas.type"),
     GENERATE_MODEL_BASED_ON_TEXTURE_PATH("pack.generation.auto-generated-models-follow-texture-path"),
-    COMPRESSION("pack.compression"),
+    COMPRESSION("pack.output.compression"),
     PACK_OBFUSCATION_TYPE("pack.protection.obfuscation.type"),
+    PACK_TEXTURE_SCRAMBLING("experimental.pack.protection.texture-scrambling"),
+    PACK_REPLACEMENT("pack.protection.replacement"),
     PACK_SIZE_SPOOFING("pack.protection.size-spoofing"),
     // 1.21.4+ appearance systems (can be combined)
     APPEARANCE_ITEM_PROPERTIES("pack.generation.model-definitions"),
@@ -103,7 +103,7 @@ public enum Settings {
     @Deprecated APPEARANCE_FORCE_PREDICATES("pack.generation.appearance.force-predicates"),
     @Deprecated APPEARANCE_ITEM_MODEL("pack.generation.appearance.item-model"),
     @Deprecated APPEARANCE_PREDICATES("pack.generation.appearance.predicates"),
-    COMMENT("pack.comment"),
+    COMMENT("pack.output.comment"),
     IMPORT_MODEL_ENGINE("pack.import.modelengine"),
     MERGE_DUPLICATE_FONTS("pack.import.merge.fonts"),
     MERGE_SHADERS("pack.import.merge.shaders"),
@@ -128,7 +128,6 @@ public enum Settings {
     SEND_PACK_DELAY("pack.dispatch.delay"),
     SEND_PACK_MANDATORY("pack.dispatch.mandatory"),
     SEND_PACK_PROMPT("pack.dispatch.prompt"),
-    SEND_PACK_LAYER("pack.dispatch.layer"),
     DISABLE_MOVEMENT_ON_LOAD("pack.dispatch.disable.movement"),
     DISABLE_DAMAGE_ON_LOAD("pack.dispatch.disable.damage"),
 
@@ -159,6 +158,7 @@ public enum Settings {
     STUDIO_AUTO_SYNC("studio.auto-sync");
 
     private final String path;
+    private final Boolean fallback;
 
     /**
      * Cached result of the last YAML lookup for this setting. Hot paths (packet
@@ -180,18 +180,28 @@ public enum Settings {
     private static final AtomicLong CACHE_GENERATION = new AtomicLong();
 
     Settings(String path) {
+        this(path, null);
+    }
+
+    Settings(String path, Boolean fallback) {
         this.path = path;
+        this.fallback = fallback;
     }
 
     public String getPath() {
         return path;
     }
 
+    private YamlConfiguration configuration() {
+        return OraxenPlugin.get().getConfigsManager().getSettings();
+    }
+
     public Object getValue() {
         Object value = cachedValue;
         if (value == null) {
             long generation = CACHE_GENERATION.get();
-            value = OraxenPlugin.get().getConfigsManager().getSettings().get(path);
+            value = configuration().get(path);
+            if (value == null) value = fallback;
             cachedValue = value;
             // An invalidation may have raced with the config read above. Invalidators
             // bump the generation before nulling caches, so a changed generation means
@@ -202,12 +212,12 @@ public enum Settings {
     }
     public void setValue(Object value) { setValue(value, true); }
     public void setValue(Object value, boolean save) {
-        YamlConfiguration settingFile = OraxenPlugin.get().getConfigsManager().getSettings();
+        YamlConfiguration settingFile = configuration();
         settingFile.set(path, value);
         CACHE_GENERATION.incrementAndGet();
         cachedValue = null;
         try {
-            if (save) settingFile.save(OraxenPlugin.get().getDataFolder().toPath().resolve("settings.yml").toFile());
+            if (save) OraxenPlugin.get().getConfigsManager().saveSetting(path, value);
         } catch (Exception e) {
             Logs.logError("Failed to apply changes to settings.yml.");
         }
@@ -241,11 +251,11 @@ public enum Settings {
     }
 
     public List<String> toStringList() {
-        return OraxenPlugin.get().getConfigsManager().getSettings().getStringList(path);
+        return configuration().getStringList(path);
     }
 
     public ConfigurationSection toConfigSection() {
-        return OraxenPlugin.get().getConfigsManager().getSettings().getConfigurationSection(path);
+        return configuration().getConfigurationSection(path);
     }
 
 }

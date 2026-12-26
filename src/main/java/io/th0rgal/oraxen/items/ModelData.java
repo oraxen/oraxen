@@ -108,7 +108,7 @@ public class ModelData {
                 for (long i = min; i <= max; i++)
                     skippedCustomModelData.add((int) i);
             } catch (NumberFormatException e) {
-                Logs.logWarning("Invalid skipped model data number \"" + entry + "\" in settings.yml, ignoring it.");
+                Logs.logWarning("Invalid skipped model data number \"<blue>" + entry + "</blue>\" in settings.yml, ignoring it.");
             }
         }
         return Set.copyOf(skippedCustomModelData);

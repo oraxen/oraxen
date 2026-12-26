@@ -87,7 +87,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
 
         if (!isSupportedServerVersion()) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("Shaped block mechanic is disabled on this server version. It requires Minecraft " + MINIMUM_VERSION + "+.");
+                Logs.logWarning("Shaped block mechanic is disabled on this server version. It requires Minecraft <blue>" + MINIMUM_VERSION + "</blue>+.");
             }
             return;
         }
@@ -98,7 +98,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
         }
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logSuccess("ShapedBlockMechanicFactory initialized with tool types: " + toolTypes);
+            Logs.logSuccess("The shaped block mechanic factory was initialized with the tool types <blue>" + toolTypes + "</blue>.");
         }
     }
 
@@ -156,7 +156,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
     @Override
     public Mechanic parse(ConfigurationSection section) {
         if (!isSupportedServerVersion()) {
-            Logs.logWarning("Ignoring shaped block mechanic for " + itemId(section) + ": shaped blocks require Minecraft " + MINIMUM_VERSION + "+.");
+            Logs.logWarning("Ignoring the shaped block mechanic for <blue>" + itemId(section) + "</blue> because shaped blocks require Minecraft <blue>" + MINIMUM_VERSION + "</blue>+.");
             return null;
         }
 
@@ -170,8 +170,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
         Map<Integer, String> variations = usedVariations.get(type);
         String previousItem = variations.get(variation);
         if (previousItem != null && !previousItem.equals(mechanic.getItemID())) {
-            Logs.logError("Duplicate custom_variation " + variation + " for " + type +
-                " shaped block in item: " + mechanic.getItemID() + " (already used by " + previousItem + ")");
+            Logs.logError("The custom_variation <blue>" + variation + "</blue> for the <blue>" + type + "</blue> shaped block in the item <blue>" + mechanic.getItemID() + "</blue> is already used by <blue>" + previousItem + "</blue>.");
             return null;
         }
         variations.put(variation, mechanic.getItemID());
@@ -183,13 +182,13 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
         // Store model name for blockstate generation
         String modelName = mechanic.getModel(section.getParent().getParent());
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Shaped block " + mechanic.getItemID() + " model: " + modelName);
+            Logs.logInfo("The shaped block <blue>" + mechanic.getItemID() + "</blue> uses the model <blue>" + modelName + "</blue>.");
         }
         if (modelName != null) {
             modelByMaterial.put(mechanic.getPlacedMaterial(), modelName);
             typeByMaterial.put(mechanic.getPlacedMaterial(), type);
             if (Settings.DEBUG.toBool()) {
-                Logs.logInfo("Stored model for " + mechanic.getPlacedMaterial() + " -> " + modelName);
+                Logs.logInfo("Stored model for <blue>" + mechanic.getPlacedMaterial() + "</blue> -> <blue>" + modelName + "</blue>");
             }
 
             // Store textures for generating variant models
@@ -205,7 +204,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
             }
             if (!blockTextures.isEmpty()) {
                 if (Settings.DEBUG.toBool()) {
-                    Logs.logInfo("Storing textures for " + mechanic.getPlacedMaterial() + ": " + blockTextures);
+                    Logs.logInfo("The textures <blue>" + blockTextures + "</blue> were stored for <blue>" + mechanic.getPlacedMaterial() + "</blue>.");
                 }
                 texturesByMaterial.put(mechanic.getPlacedMaterial(), blockTextures);
             }
@@ -215,13 +214,12 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
                 parentModelByMaterial.put(mechanic.getPlacedMaterial(), parentModel);
             }
         } else {
-            Logs.logWarning("No model found for shaped block " + mechanic.getItemID());
+            Logs.logWarning("No model found for shaped block <blue>" + mechanic.getItemID() + "</blue>");
         }
 
         addToImplemented(mechanic);
         if (Settings.DEBUG.toBool()) {
-            Logs.logSuccess("Registered shaped block item: " + mechanic.getItemID() + " -> " +
-                type + " variation " + variation + " (" + mechanic.getPlacedMaterial() + ")");
+            Logs.logSuccess("The shaped block item <blue>" + mechanic.getItemID() + "</blue> was registered as the <blue>" + type + "</blue> variation <blue>" + variation + "</blue> with the material <blue>" + mechanic.getPlacedMaterial() + "</blue>.");
         }
         return mechanic;
     }
@@ -264,7 +262,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
      */
     private void generateBlockstates() {
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Generating blockstates for " + modelByMaterial.size() + " shaped blocks");
+            Logs.logInfo("Generating blockstates for <blue>" + modelByMaterial.size() + "</blue> shaped blocks");
         }
         for (Map.Entry<Material, String> entry : modelByMaterial.entrySet()) {
             Material material = entry.getKey();
@@ -285,7 +283,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
                 "assets/minecraft/blockstates", blockstateName, blockstateContent);
 
             if (Settings.DEBUG.toBool()) {
-                Logs.logSuccess("Generated blockstate for " + material + " -> " + modelName);
+                Logs.logSuccess("Generated blockstate for <blue>" + material + "</blue> -> <blue>" + modelName + "</blue>");
             }
         }
     }
@@ -333,7 +331,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
         String secondaryTexture = textureList.size() > 1 ? normalizeTexturePath(textureList.get(1)) : primaryTexture;
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Generating base block model " + modelName + " with textures: " + primaryTexture + ", " + secondaryTexture);
+            Logs.logInfo("The base block model <blue>" + modelName + "</blue> is being generated with the textures <blue>" + primaryTexture + "</blue> and <blue>" + secondaryTexture + "</blue>.");
         }
 
         switch (type) {
@@ -388,7 +386,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
                         "assets/minecraft/models/block", modelName + ".json", model.toString());
 
                     if (Settings.DEBUG.toBool()) {
-                        Logs.logInfo("Generated base block model for " + modelName);
+                        Logs.logInfo("Generated base block model for <blue>" + modelName + "</blue>");
                     }
                     return;
                 }
@@ -413,7 +411,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
             "assets/minecraft/models/block", modelName + ".json", model.toString());
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Generated base block model for " + modelName);
+            Logs.logInfo("Generated base block model for <blue>" + modelName + "</blue>");
         }
     }
 
@@ -491,7 +489,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
             "assets/minecraft/models/block", modelName + "_double.json", doubleModel.toString());
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Generated slab variant models for " + modelName);
+            Logs.logInfo("Generated slab variant models for <blue>" + modelName + "</blue>");
         }
     }
 
@@ -526,7 +524,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
             "assets/minecraft/models/block", modelName + "_outer.json", outerModel.toString());
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Generated stair variant models for " + modelName);
+            Logs.logInfo("Generated stair variant models for <blue>" + modelName + "</blue>");
         }
     }
 
@@ -572,7 +570,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
         }
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Generated door variant models for " + modelName + " (bottom: " + bottomTexture + ", top: " + topTexture + ")");
+            Logs.logInfo("Door variant models were generated for <blue>" + modelName + "</blue> with the bottom texture <blue>" + bottomTexture + "</blue> and the top texture <blue>" + topTexture + "</blue>.");
         }
     }
 
@@ -625,7 +623,7 @@ public class ShapedBlockMechanicFactory extends MechanicFactory {
             "assets/minecraft/models/block", modelName + "_top.json", topModel.toString());
 
         if (Settings.DEBUG.toBool()) {
-            Logs.logInfo("Generated trapdoor variant models for " + modelName);
+            Logs.logInfo("Generated trapdoor variant models for <blue>" + modelName + "</blue>");
         }
     }
 

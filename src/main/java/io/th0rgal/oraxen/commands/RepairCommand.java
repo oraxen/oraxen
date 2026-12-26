@@ -1,9 +1,10 @@
 package io.th0rgal.oraxen.commands;
 
+import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.commands.arguments.ArgumentSuggestions;
 import io.th0rgal.oraxen.commands.arguments.TextArgument;
-import io.th0rgal.oraxen.api.OraxenItems;
 import io.th0rgal.oraxen.configs.Message;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.durability.DurabilityMechanic;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.durability.DurabilityMechanicFactory;
 import io.th0rgal.oraxen.utils.AdventureUtils;
@@ -40,8 +41,9 @@ public class RepairCommand {
                             Message.CANNOT_BE_REPAIRED.send(sender);
 
                     } else if (!"all".equals(type)) {
-                        AdventureUtils.sendMessage(sender, AdventureUtils.MINI_MESSAGE.deserialize(
-                                "<prefix> <red>Unknown repair type <white>" + AdventureUtils.MINI_MESSAGE.escapeTags(type) + "<red>. Use <white>hand<red> or <white>all<red>."));
+                        AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
+                                "The repair type <type> is unknown. Use <accent>hand</accent> or <accent>all</accent>.",
+                                MessageStyle.value("type", type)));
                     } else if (player.hasPermission("oraxen.command.repair.all")) {
                         ItemStack[] items = ArrayUtils.addAll(player.getInventory().getStorageContents(),
                                 player.getInventory().getArmorContents());

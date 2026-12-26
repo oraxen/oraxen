@@ -22,7 +22,7 @@ public class EnergyBlastMechanic extends SpellMechanic {
         ConfigurationSection particleSection = section.getConfigurationSection("particle");
         String particleType = particleSection == null ? null : particleSection.getString("type");
         if (particleType == null || particleType.isBlank()) {
-            Logs.logError("Energyblast mechanic of item " + getItemID() + " has no particle.type set, using CRIT");
+            Logs.logError("Energyblast mechanic of item <blue>" + getItemID() + "</blue> has no particle.type set, using CRIT");
             this.particle = Particle.CRIT;
         } else this.particle = ParticleWrapper.resolve(particleType);
 

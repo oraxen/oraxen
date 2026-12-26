@@ -41,8 +41,8 @@ public class ZipUtils {
         String configured = String.valueOf(Settings.COMPRESSION.getValue());
         Integer level = COMPRESSION_LEVELS.get(configured.toUpperCase(Locale.ROOT));
         if (level != null) return level;
-        Logs.logWarning("Invalid pack.compression value " + configured + ", using BEST_COMPRESSION. Valid values are "
-                + String.join(", ", COMPRESSION_LEVELS.keySet()));
+        Logs.logWarning("The pack.output.compression value <blue>" + configured + "</blue> is invalid. Oraxen will use BEST_COMPRESSION. The valid values are <blue>"
+                + String.join(", ", COMPRESSION_LEVELS.keySet()) + "</blue>.");
         return Deflater.BEST_COMPRESSION;
     }
 
@@ -55,7 +55,7 @@ public class ZipUtils {
             final List<VirtualFile> fileList) {
         try {
             writeZip(outputFile.toPath(), fileList, compressionLevel(), Settings.COMMENT.toString(),
-                    Settings.PACK_SIZE_SPOOFING.toBool());
+                    Settings.PACK_SIZE_SPOOFING.toBool(), Boolean.TRUE.equals(Settings.PACK_REPLACEMENT.getValue()));
             return true;
         } catch (final IOException | RuntimeException ex) {
             Logs.logError("Failed to write resource pack zip " + outputFile.getName() + ", keeping the previous one");
@@ -65,7 +65,7 @@ public class ZipUtils {
     }
 
     static void writeZip(Path target, List<VirtualFile> files, int compressionLevel, String comment,
-            boolean spoofSize) throws IOException {
+            boolean spoofSize, boolean replaceStrings) throws IOException {
         target = target.toAbsolutePath();
         Files.createDirectories(target.getParent());
         // Root-level ZIPs are not collected as pack sources, so a leftover temporary file is ignored.
@@ -78,7 +78,7 @@ public class ZipUtils {
                 zos.setComment(comment);
                 for (; written < files.size(); written++) {
                     VirtualFile file = files.get(written);
-                    addToZip(file.getPath(), file.getInputStream(), zos);
+                    addToZip(file.getPath(), file.getInputStream(), zos, replaceStrings);
                 }
             }
             if (spoofSize) ZipSizeSpoofer.spoof(temporary);
@@ -108,6 +108,11 @@ public class ZipUtils {
     }
 
     public static void addToZip(String zipFilePath, final InputStream fis, ZipOutputStream zos) throws IOException {
+        addToZip(zipFilePath, fis, zos, false);
+    }
+
+    private static void addToZip(String zipFilePath, InputStream fis, ZipOutputStream zos,
+            boolean replaceStrings) throws IOException {
         final ZipEntry zipEntry = new ZipEntry(zipFilePath);
         zipEntry.setLastModifiedTime(FileTime.fromMillis(0L));
         if (!DuplicationHandler.tryOpenEntry(zos, zipEntry)) {
@@ -118,7 +123,11 @@ public class ZipUtils {
         if (fis == null) throw new IOException("Failed to open zip entry " + zipFilePath);
 
         try (InputStream in = fis) {
-            in.transferTo(zos);
+            if (replaceStrings && (zipFilePath.endsWith(".json") || zipFilePath.endsWith(".mcmeta"))) {
+                JsonStringReplacement.write(in, zos);
+            } else {
+                in.transferTo(zos);
+            }
         } catch (IOException exception) {
             throw new IOException("Failed to write zip entry " + zipFilePath, exception);
         } finally {

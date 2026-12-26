@@ -55,7 +55,7 @@ class StorageMechanicTest extends MechanicTestSupport {
             StorageMechanic mechanic = new StorageMechanic(standaloneSection("type", "chest"));
 
             assertEquals(StorageMechanic.StorageType.STORAGE, mechanic.getStorageType());
-            logs.verify(() -> Logs.logWarning("Valid types are: STORAGE, PERSONAL, ENDERCHEST, DISPOSAL, SHULKER"));
+            logs.verify(() -> Logs.logWarning("The valid types are <blue>STORAGE, PERSONAL, ENDERCHEST, DISPOSAL, SHULKER</blue>"));
         }
     }
 }

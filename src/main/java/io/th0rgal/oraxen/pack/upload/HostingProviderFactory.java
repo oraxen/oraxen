@@ -67,7 +67,7 @@ public final class HostingProviderFactory {
         };
 
         if (provider == null) {
-            Logs.logError("Unknown Hosting-Provider type: " + Settings.UPLOAD_TYPE);
+            Logs.logError("The hosting provider type <blue>" + Settings.UPLOAD_TYPE + "</blue> is unknown.");
             Logs.logError("Polymath will be used instead.");
             provider = new Polymath(Settings.POLYMATH_SERVER.toString());
         }

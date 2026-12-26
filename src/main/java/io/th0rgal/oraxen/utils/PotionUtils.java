@@ -44,7 +44,7 @@ public class PotionUtils {
                 return effectType;
         }
 
-        Logs.logWarning("Invalid PotionEffectType: " + effect);
+        Logs.logWarning("The potion effect type <blue>" + effect + "</blue> is invalid.");
         return null;
     }
 

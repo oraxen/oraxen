@@ -47,34 +47,8 @@ public final class RecipeMigration {
     public static boolean migrate(File file) throws IOException {
         Path source = file.toPath();
         String original = Files.readString(source, StandardCharsets.UTF_8);
-        LoaderOptions loaderOptions = new LoaderOptions();
-        loaderOptions.setProcessComments(true);
-        loaderOptions.setAllowDuplicateKeys(false);
-        DumperOptions dumperOptions = new DumperOptions();
-        dumperOptions.setProcessComments(true);
-        dumperOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
-        Yaml yaml = new Yaml(new SafeConstructor(loaderOptions), new Representer(dumperOptions), dumperOptions, loaderOptions);
-        String migrated;
-        try {
-            Node root = yaml.compose(new StringReader(original));
-            if (!(root instanceof MappingNode recipes)) return false;
-            assertUniqueKeys(recipes);
-            boolean changed = false;
-            for (int i = 0; i < recipes.getValue().size(); i++) {
-                NodeTuple entry = recipes.getValue().get(i);
-                Node migratedRecipe = migrateRecipe(entry.getValueNode());
-                if (migratedRecipe != entry.getValueNode()) {
-                    recipes.getValue().set(i, new NodeTuple(entry.getKeyNode(), migratedRecipe));
-                    changed = true;
-                }
-            }
-            if (!changed) return false;
-            StringWriter writer = new StringWriter();
-            yaml.serialize(root, writer);
-            migrated = writer.toString();
-        } catch (RuntimeException exception) {
-            throw new IOException("Could not migrate recipe file " + file.getName(), exception);
-        }
+        String migrated = migrateYaml(original, file.getName());
+        if (original.equals(migrated)) return false;
 
         Path temporary = Files.createTempFile(source.toAbsolutePath().getParent(), ".recipe-migration-", ".tmp");
         try {
@@ -88,6 +62,36 @@ public final class RecipeMigration {
             Files.deleteIfExists(temporary);
         }
         return true;
+    }
+
+    public static String migrateYaml(String original, String fileName) throws IOException {
+        LoaderOptions loaderOptions = new LoaderOptions();
+        loaderOptions.setProcessComments(true);
+        loaderOptions.setAllowDuplicateKeys(false);
+        DumperOptions dumperOptions = new DumperOptions();
+        dumperOptions.setProcessComments(true);
+        dumperOptions.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
+        Yaml yaml = new Yaml(new SafeConstructor(loaderOptions), new Representer(dumperOptions), dumperOptions, loaderOptions);
+        try {
+            Node root = yaml.compose(new StringReader(original));
+            if (!(root instanceof MappingNode recipes)) return original;
+            assertUniqueKeys(recipes);
+            boolean changed = false;
+            for (int i = 0; i < recipes.getValue().size(); i++) {
+                NodeTuple entry = recipes.getValue().get(i);
+                Node migratedRecipe = migrateRecipe(entry.getValueNode());
+                if (migratedRecipe != entry.getValueNode()) {
+                    recipes.getValue().set(i, new NodeTuple(entry.getKeyNode(), migratedRecipe));
+                    changed = true;
+                }
+            }
+            if (!changed) return original;
+            StringWriter writer = new StringWriter();
+            yaml.serialize(root, writer);
+            return writer.toString();
+        } catch (RuntimeException exception) {
+            throw new IOException("Could not migrate recipe file " + fileName, exception);
+        }
     }
 
     private static Node migrateRecipe(Node node) {

@@ -29,8 +29,8 @@ public class HatMechanicFactory extends MechanicFactory {
         Mechanic mechanic = new HatMechanic(this, itemMechanicConfiguration);
 
         if (VersionUtil.atOrAbove("1.21.2")) {
-            Logs.logWarning(mechanic.getItemID() + " is using deprecated Hat-Mechanic...");
-            Logs.logWarning("It is heavily advised to swap to the new `equippable`-component on 1.21.2+ servers...");
+            Logs.logWarning("The item <blue>" + mechanic.getItemID() + "</blue> uses the deprecated hat mechanic.");
+            Logs.logWarning("Use the new `equippable` component on 1.21.2+ servers.");
         }
 
         addToImplemented(mechanic);

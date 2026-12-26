@@ -238,7 +238,7 @@ public class KnockbackStrikeMechanicListener implements Listener {
             }
         } catch (Exception | LinkageError e) {
             // LinkageError covers NoSuchFieldError/NoSuchMethodError from particles missing on this server version
-            Logs.logWarning("Failed to spawn particle " + mechanic.getParticleType() + ": " + e.getMessage());
+            Logs.logWarning("Failed to spawn particle <blue>" + mechanic.getParticleType() + "</blue> because <blue>" + e.getMessage() + "</blue>");
         }
     }
 }

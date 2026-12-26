@@ -142,16 +142,39 @@ public final class RecipeCrafting {
         if (choices.isEmpty() || choices.size() > 9 || counts.size() != choices.size()
                 || counts.stream().anyMatch(amount -> amount < 1) || sourceIndex < -1 || sourceIndex >= choices.size())
             throw new IllegalArgumentException("Invalid shapeless ingredients or transform source");
-        return matrix -> {
+        return new ShapelessMatcher(choices, counts, sourceIndex);
+    }
+
+    private record ShapelessMatcher(List<RecipeChoice> choices, List<Integer> counts, int sourceIndex) implements Matcher {
+        @Override
+        public Match match(ItemStack[] matrix) {
             if (gridSize(matrix) == 0) return null;
             int occupied = 0;
-            for (ItemStack item : matrix) if (!empty(item)) occupied++;
-            if (occupied != choices.size()) return null;
-            int[] assignment = new int[choices.size()];
-            int[] used = new int[matrix.length];
-            if (!assign(choices, counts, matrix, 0, used, assignment)) return null;
-            return new Match(sourceIndex < 0 ? null : matrix[assignment[sourceIndex]], used);
-        };
+            for (int slot = 0; slot < matrix.length; slot++) {
+                if (!empty(matrix[slot])) occupied |= 1 << slot;
+            }
+            if (Integer.bitCount(occupied) != choices.size()) return null;
+            return assign(matrix, occupied, new BitSet(), new int[matrix.length], null);
+        }
+
+        private Match assign(ItemStack[] matrix, int remaining, BitSet failed, int[] used, ItemStack source) {
+            if (remaining == 0) return new Match(source, used);
+            // Ingredients are tried in order, so the remaining slots alone determine whether we can finish.
+            int index = choices.size() - Integer.bitCount(remaining);
+            int amount = counts.get(index);
+            for (int slot = 0; slot < matrix.length; slot++) {
+                int bit = 1 << slot;
+                if ((remaining & bit) == 0) continue;
+                int next = remaining & ~bit;
+                if (failed.get(next) || !matches(choices.get(index), matrix[slot], amount)) continue;
+                used[slot] = amount;
+                Match match = assign(matrix, next, failed, used, index == sourceIndex ? matrix[slot] : source);
+                if (match != null) return match;
+                used[slot] = 0;
+            }
+            failed.set(remaining);
+            return null;
+        }
     }
 
     private static List<String> trimmedShape(List<String> shape) {
@@ -171,20 +194,6 @@ public final class RecipeCrafting {
         List<String> rows = new ArrayList<>();
         for (int row = top; row <= bottom; row++) rows.add(shape.get(row).substring(left, right + 1));
         return List.copyOf(rows);
-    }
-
-    private static boolean assign(List<RecipeChoice> choices, List<Integer> counts, ItemStack[] matrix,
-                                  int index, int[] used, int[] assignment) {
-        if (index == choices.size()) return true;
-        int amount = counts.get(index);
-        for (int slot = 0; slot < matrix.length; slot++) {
-            if (used[slot] != 0 || !matches(choices.get(index), matrix[slot], amount)) continue;
-            used[slot] = amount;
-            assignment[index] = slot;
-            if (assign(choices, counts, matrix, index + 1, used, assignment)) return true;
-            used[slot] = 0;
-        }
-        return false;
     }
 
     private static boolean matches(RecipeChoice choice, ItemStack item, int amount) {

@@ -68,7 +68,7 @@ public class PlayerVersionDetector {
 
             return true;
         } catch (Exception e) {
-            Logs.logWarning("ViaVersion detected but API initialization failed: " + e.getMessage());
+            Logs.logWarning("ViaVersion detected but API initialization failed because <blue>" + e.getMessage() + "</blue>");
             return false;
         }
     }
@@ -117,7 +117,7 @@ public class PlayerVersionDetector {
             }
         } catch (Exception e) {
             String playerName = player.getName();
-            Logs.logWarning("Failed to detect protocol version for " + playerName + ": " + e.getMessage());
+            Logs.logWarning("Failed to detect protocol version for <blue>" + playerName + "</blue> because <blue>" + e.getMessage() + "</blue>");
             return null;
         }
     }

@@ -138,7 +138,7 @@ class GlyphTest {
             assertEquals(Key.key("minecraft", "default"), glyph.getTargetFont());
             assertEquals(Key.key("minecraft", "default"), glyph.getFont());
             assertEquals(Key.key("oraxen", "animations/loading"), animated.getAnimationFont());
-            logs.verify(() -> Logs.logWarning("Glyph 'static' targets reserved font 'oraxen:shift'. Using the default glyph font instead."));
+            logs.verify(() -> Logs.logWarning("Glyph '<blue>static</blue>' targets reserved font '<blue>oraxen:shift</blue>'. Using the default glyph font instead."));
         }
     }
 

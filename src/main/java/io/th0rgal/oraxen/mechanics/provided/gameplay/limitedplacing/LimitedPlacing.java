@@ -66,8 +66,8 @@ public class LimitedPlacing {
         try {
             return LimitedPlacingType.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            Logs.logWarning("Invalid limited_placing type " + value + " in " + section.getCurrentPath() + ", using DENY");
-            Logs.logWarning("Valid types are: " + StringUtils.join(LimitedPlacingType.values(), ", "));
+            Logs.logWarning("Invalid limited_placing type <blue>" + value + "</blue> in <blue>" + section.getCurrentPath() + "</blue>, using DENY");
+            Logs.logWarning("The valid types are <blue>" + StringUtils.join(LimitedPlacingType.values(), ", ") + "</blue>");
             return LimitedPlacingType.DENY;
         }
     }

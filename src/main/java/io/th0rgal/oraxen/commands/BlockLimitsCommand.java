@@ -2,6 +2,7 @@ package io.th0rgal.oraxen.commands;
 
 import io.th0rgal.oraxen.commands.arguments.ArgumentSuggestions;
 import io.th0rgal.oraxen.commands.arguments.StringArgument;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.mechanics.Mechanic;
 import io.th0rgal.oraxen.mechanics.MechanicFactory;
 import io.th0rgal.oraxen.mechanics.MechanicsManager;
@@ -36,8 +37,9 @@ public class BlockLimitsCommand {
                     String type = normalizeType(args.getOrDefault("type", "").toString());
                     List<Usage> usages = usages();
                     if (!type.isEmpty() && usages.stream().noneMatch(usage -> usage.type().equals(type))) {
-                        AdventureUtils.sendMessage(sender, Component.text("Unknown block type. Choose from "
-                                + String.join(", ", usages.stream().map(Usage::type).toList()) + ".", NamedTextColor.RED));
+                        AdventureUtils.sendMessage(sender, MessageStyle.ERROR.prefixed(
+                                "The block type is unknown. Choose from <types>.",
+                                MessageStyle.value("types", String.join(", ", usages.stream().map(Usage::type).toList()))));
                         return;
                     }
                     AdventureUtils.sendMessage(sender, report(usages.stream()
@@ -95,15 +97,15 @@ public class BlockLimitsCommand {
             if (!report.equals(Component.empty())) report = report.append(Component.newline()).append(Component.newline());
             int filled = (int) Math.round((double) usage.used() / usage.max() * BAR_WIDTH);
             String percent = String.format(Locale.ROOT, "%.1f", 100.0 * usage.used() / usage.max());
-            report = report.append(Component.text(usage.title(), NamedTextColor.AQUA))
+            report = report.append(Component.text(usage.title(), MessageStyle.INFO.color))
                     .append(Component.newline())
-                    .append(Component.text("[", NamedTextColor.WHITE))
-                    .append(Component.text("|".repeat(filled), NamedTextColor.GREEN))
+                    .append(Component.text("[", NamedTextColor.GRAY))
+                    .append(Component.text("|".repeat(filled), MessageStyle.SUCCESS.color))
                     .append(Component.text("|".repeat(BAR_WIDTH - filled), NamedTextColor.DARK_GRAY))
-                    .append(Component.text("]", NamedTextColor.WHITE))
+                    .append(Component.text("]", NamedTextColor.GRAY))
                     .append(Component.newline())
                     .append(Component.text(usage.used() + " / " + usage.max() + " used (" + percent + "%) • "
-                            + (usage.max() - usage.used()) + " free", NamedTextColor.WHITE));
+                            + (usage.max() - usage.used()) + " free", MessageStyle.ACCENT.color));
         }
         return report;
     }

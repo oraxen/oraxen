@@ -105,14 +105,54 @@ public final class FurnitureAppearance {
         ItemMeta source = variant.build().getItemMeta();
         ItemMeta target = result.getItemMeta();
         if (source == null || target == null) return result;
-        if (VersionUtil.atOrAbove("1.21.2"))
-            target.setItemModel(source.hasItemModel() ? source.getItemModel() : null);
-        CustomModelDataHelper.setCustomModelData(target, CustomModelDataHelper.getCustomModelData(source));
-        CustomModelDataHelper.ComponentData component = CustomModelDataHelper.getComponentData(source);
-        CustomModelDataHelper.setComponentData(target,
-                component != null ? component.strings() : List.of(),
-                component != null ? component.floats() : List.of());
+        copyModel(source, target);
         result.setItemMeta(target);
         return result;
+    }
+
+    boolean matches(Material material, ItemMeta placed) {
+        return matches(getRenderItems(material).get(id), placed);
+    }
+
+    static boolean matches(ItemBuilder variant, ItemMeta placed) {
+        if (VersionUtil.atOrAbove("1.21.2") && (placed.hasItemModel() || variant.hasItemModel()))
+            return placed.hasItemModel() && placed.getItemModel().equals(variant.getItemModel());
+
+        ItemMeta model = variant.build().getItemMeta();
+        if (model == null) return false;
+        var expected = CustomModelDataHelper.getComponentData(model);
+        if (expected != null && !expected.strings().isEmpty()) {
+            var actual = CustomModelDataHelper.getComponentData(placed);
+            return actual != null && !actual.strings().isEmpty()
+                    && expected.strings().getFirst().equals(actual.strings().getFirst());
+        }
+        Integer data = CustomModelDataHelper.getCustomModelData(model);
+        return data != null && data.equals(CustomModelDataHelper.getCustomModelData(placed));
+    }
+
+    @Nullable String displayedModel(Material material, ItemMeta placed) {
+        for (var entry : getRenderItems(material).entrySet()) {
+            if (!matches(entry.getValue(), placed)) continue;
+            OraxenMeta meta = entry.getValue().getOraxenMeta();
+            // Scaled armor stands render external models through a generated wrapper.
+            if (armorStandScale != null && (!entry.getKey().equals(id) || !appearance.getBoolean("generate_model")))
+                return meta.getParentModel();
+            return meta.getModelName();
+        }
+        return null;
+    }
+
+    // Placement keeps the inventory schema hash, so drops must reverse the model swap explicitly.
+    public static void copyModel(ItemMeta source, ItemMeta target) {
+        if (VersionUtil.atOrAbove("1.21.2"))
+            target.setItemModel(source.hasItemModel() ? source.getItemModel() : null);
+        CustomModelDataHelper.ComponentData component = CustomModelDataHelper.getComponentData(source);
+        if (component != null)
+            CustomModelDataHelper.setComponentData(target, component.strings(), component.floats());
+        else {
+            // A legacy model must not keep the previous appearance model's string selector.
+            CustomModelDataHelper.setComponentData(target, List.of(), List.of());
+            CustomModelDataHelper.setCustomModelData(target, CustomModelDataHelper.getCustomModelData(source));
+        }
     }
 }

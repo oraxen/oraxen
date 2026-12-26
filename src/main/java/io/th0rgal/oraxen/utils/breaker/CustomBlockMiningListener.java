@@ -40,7 +40,7 @@ public class CustomBlockMiningListener implements Listener {
     private static double computeFullBlockMiningCost() {
         double noteBlockHardness = Material.NOTE_BLOCK.getHardness();
         if (Math.abs(noteBlockHardness - EXPECTED_NOTE_BLOCK_HARDNESS) > 0.0001D) {
-            Logs.logWarning("NOTE_BLOCK hardness is " + noteBlockHardness + " instead of " + EXPECTED_NOTE_BLOCK_HARDNESS + "; shaped-block mining speed compensation may need adjustment.");
+            Logs.logWarning("NOTE_BLOCK hardness is <blue>" + noteBlockHardness + "</blue> instead of <blue>" + EXPECTED_NOTE_BLOCK_HARDNESS + "</blue>; shaped-block mining speed compensation may need adjustment.");
         }
         return noteBlockHardness * HARVESTABLE_BLOCK_DIVISOR;
     }

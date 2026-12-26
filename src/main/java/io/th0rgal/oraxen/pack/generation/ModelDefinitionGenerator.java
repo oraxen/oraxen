@@ -35,6 +35,12 @@ public class ModelDefinitionGenerator {
     }
     public JsonObject toJSON() {
         JsonObject root = new JsonObject();
+        JsonObject definition = oraxenMeta.getItemDefinition();
+        if (definition != null) {
+            addItemModelProperties(root);
+            definition.entrySet().forEach(entry -> root.add(entry.getKey(), entry.getValue()));
+            return root;
+        }
         
         JsonObject baseModel = createBaseModel();
         JsonObject itemModel = createItemSpecificModel(baseModel);
@@ -51,9 +57,7 @@ public class ModelDefinitionGenerator {
     }
     
     private JsonObject createBaseModel() {
-        JsonObject baseModel = new JsonObject();
-        baseModel.addProperty("type", "minecraft:model");
-        baseModel.addProperty("model", oraxenMeta.getModelName());
+        JsonObject baseModel = createModelObject(oraxenMeta.getModelName());
         
         addTintsIfNeeded(baseModel);
         return baseModel;
@@ -340,13 +344,19 @@ public class ModelDefinitionGenerator {
         return selectModel;
     }
     
+    static JsonObject createAlias(String modelPath) {
+        JsonObject definition = new JsonObject();
+        definition.add("model", createModelObject(modelPath));
+        return definition;
+    }
+
     /**
      * Creates a model JsonObject with the given model name.
      *
      * @param modelName The name of the model
      * @return A JsonObject representing a minecraft:model type
      */
-    private JsonObject createModelObject(String modelName) {
+    private static JsonObject createModelObject(String modelName) {
         JsonObject modelObj = new JsonObject();
         modelObj.addProperty("type", "minecraft:model");
         modelObj.addProperty("model", modelName);

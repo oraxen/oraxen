@@ -49,6 +49,6 @@ public class WrappedEcoItem {
         ReloadCommand.reloadItems(null);
         ReloadCommand.reloadRecipes(null);
         if (!UNRESOLVED_IDS.isEmpty())
-            Logs.logWarning("Could not find these EcoItems items: " + String.join(", ", UNRESOLVED_IDS));
+            Logs.logWarning("The EcoItems items <blue>" + String.join(", ", UNRESOLVED_IDS) + "</blue> could not be found.");
     }
 }

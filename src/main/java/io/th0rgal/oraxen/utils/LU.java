@@ -60,7 +60,7 @@ public class LU {
                 return "";
             }
             if (jsonOutput.equals(new JsonObject())) {
-                Logs.logInfo(p + ": jo i e");
+                Logs.logInfo("<blue>" + p + "</blue>: jo i e");
                 return "";
             }
 

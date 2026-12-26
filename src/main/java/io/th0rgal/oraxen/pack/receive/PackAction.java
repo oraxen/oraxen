@@ -1,5 +1,6 @@
 package io.th0rgal.oraxen.pack.receive;
 
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.commands.CommandsParser;
 import io.th0rgal.oraxen.utils.logs.Logs;
@@ -46,11 +47,46 @@ public class PackAction {
             assert messageSection != null;
             if (messageSection.getBoolean("enabled", false)) {
                 messageType = parseMessageType(messageSection);
-                messageContent = AdventureUtils.MINI_MESSAGE.deserialize(messageSection.getString("content", ""), tagResolver);
+                messageContent = parseMessage(messageSection, messageType, tagResolver);
             }
         }
 
         commandsParser = new CommandsParser(configurationSection.getConfigurationSection("commands"), tagResolver);
+    }
+
+    private static Component parseMessage(ConfigurationSection section, MessageType type, TagResolver resolver) {
+        String content = section.getString("content", "");
+        String path = section.getCurrentPath() + ".content";
+        String defaultContent = defaultContent(path);
+        if (defaultContent == null || !migrateDefaultContent(content).equals(defaultContent))
+            return AdventureUtils.MINI_MESSAGE.deserialize(content, resolver);
+
+        // Keep the click and hover events on the retry link, including the hover text's own color.
+        String template = defaultContent.replace("<red><bold>", "<accent><bold>")
+                .replace("<red>", "<error>").replace("</red>", "</error>")
+                .replace("<green>", "<accent>");
+        return MessageStyle.parse(type == MessageType.CHAT ? "<prefix>" + template : template, resolver);
+    }
+
+    static String defaultContent(String path) {
+        if (path.contains(".loaded.")) return "<#55ffa4><bold>The resource pack was loaded.";
+        if (path.contains(".accepted.")) return "<#55ffa4><bold>The resource pack was accepted.";
+        if (path.contains(".denied."))
+            return "<red>You refused the resource pack, but it is required to see the new items. Please </red><click:run_command:'/oraxen pack send'><hover:show_text:'<green>Display more information'><green><bold>CLICK HERE</bold></hover></click> <red>or type <bold>/oraxen pack send</bold>.";
+        if (path.contains(".failed-download."))
+            return "<red>The resource pack download failed, but it is required to see the new items. Please </red><click:run_command:'/oraxen pack send'><hover:show_text:'<red>Loading the resource pack in game can cause lag'><red><bold>CLICK HERE</bold></hover></click> <red>to retry or type <bold>/oraxen pack send</bold>.";
+        return null;
+    }
+
+    static String migrateDefaultContent(String content) {
+        content = content.replace("ResourcePack", "resource pack")
+                .replace("resource pack loaded", "The resource pack was loaded.")
+                .replace("resource pack accepted", "The resource pack was accepted.")
+                .replace("You refused the resource pack, but you need it in order to see the new items. Please ",
+                        "You refused the resource pack, but it is required to see the new items. Please ")
+                .replace("You failed to download the resource pack, but you need it in order to see the new items. Please ",
+                        "The resource pack download failed, but it is required to see the new items. Please ");
+        return content.endsWith("</bold>") ? content + "." : content;
     }
 
     private static MessageType parseMessageType(ConfigurationSection messageSection) {
@@ -61,7 +97,7 @@ public class PackAction {
             } catch (IllegalArgumentException ignored) {
             }
         }
-        Logs.logWarning("Invalid message type '" + type + "' at " + messageSection.getCurrentPath() + ".type. Falling back to CHAT.");
+        Logs.logWarning("Invalid message type '<blue>" + type + "</blue>' at <blue>" + messageSection.getCurrentPath() + "</blue>.type. Falling back to CHAT.");
         return MessageType.CHAT;
     }
 

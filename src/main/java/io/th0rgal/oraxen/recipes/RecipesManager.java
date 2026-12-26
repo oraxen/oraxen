@@ -98,7 +98,7 @@ public class RecipesManager {
                         if (section == null) throw new IllegalArgumentException("Entry must be a recipe section");
                         recipe.registerRecipe();
                     } catch (RuntimeException exception) {
-                        Logs.logError("Could not load recipe " + file.getName() + "." + name + ": " + exception.getMessage());
+                        Logs.logError("Could not load recipe <blue>" + file.getName() + "." + name + "</blue> because <blue>" + exception.getMessage() + "</blue>");
                         Logs.debug(exception);
                         if (recipe != null) recipe.retainPreviousVersion();
                     }
@@ -119,7 +119,7 @@ public class RecipesManager {
             RecipeLoader.completeRegistrationPass();
             completed = true;
         } catch (Exception exception) {
-            Logs.logError("Could not reload recipes. Previous recipes have been retained: " + exception.getMessage());
+            Logs.logError("Could not reload recipes. Previous recipes have been retained because <blue>" + exception.getMessage() + "</blue>");
             Logs.debug(exception);
         } finally {
             if (!completed) {
@@ -146,7 +146,7 @@ public class RecipesManager {
             try {
                 new File(folder, name + ".yml").createNewFile();
             } catch (IOException exception) {
-                Logs.logError("Could not create recipe file " + name + ".yml");
+                Logs.logError("Could not create recipe file <blue>" + name + "</blue>.yml");
                 Logs.debug(exception);
             }
         }

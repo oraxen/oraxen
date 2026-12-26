@@ -493,7 +493,7 @@ public class Glyph {
         }
         if (!ctx.isVanillaTexture && !isBitMap() && ctx.image != null
                 && (ctx.image.getHeight() > ctx.maxHeight || ctx.image.getWidth() > ctx.maxWidth)) {
-            Logs.logWarning("The maximum image size is " + ctx.maxWidth + "x" + ctx.maxHeight + ".");
+            Logs.logWarning("The maximum image size is <blue>" + ctx.maxWidth + "</blue>x<blue>" + ctx.maxHeight + "</blue>.");
             return "The texture specified for " + name
                     + " is larger than the supported size. This will break all your glyphs.";
         }

@@ -119,19 +119,22 @@ public class PackReceiver implements Listener {
     private static void processStatus(Player player, PlayerResourcePackStatusEvent.Status status) {
         if (!Settings.RECEIVE_ENABLED.toBool()) return;
 
-        TagResolver playerResolver = AdventureUtils.tagResolver("player", player.getName());
-        PackAction packAction = switch (status) {
-            case ACCEPTED -> new PackAction(Settings.RECEIVE_ALLOWED_ACTIONS.toConfigSection(), playerResolver);
-            case DECLINED -> new PackAction(Settings.RECEIVE_DENIED_ACTIONS.toConfigSection(), playerResolver);
-            case FAILED_DOWNLOAD -> new PackAction(Settings.RECEIVE_FAILED_ACTIONS.toConfigSection(), playerResolver);
-            case SUCCESSFULLY_LOADED -> new PackAction(Settings.RECEIVE_LOADED_ACTIONS.toConfigSection(), playerResolver);
+        Settings actions = switch (status) {
+            case ACCEPTED -> Settings.RECEIVE_ALLOWED_ACTIONS;
+            case DECLINED -> Settings.RECEIVE_DENIED_ACTIONS;
+            case FAILED_DOWNLOAD -> Settings.RECEIVE_FAILED_ACTIONS;
+            case SUCCESSFULLY_LOADED -> Settings.RECEIVE_LOADED_ACTIONS;
 
             // 1.20.3+ only. switch statement should never reach this however on lower versions
-            case DOWNLOADED -> new PackAction(Settings.RECEIVE_DOWNLOADED_ACTIONS.toConfigSection(), playerResolver);
-            case INVALID_URL -> new PackAction(Settings.RECEIVE_INVALID_URL_ACTIONS.toConfigSection(), playerResolver);
-            case FAILED_RELOAD -> new PackAction(Settings.RECEIVE_FAILED_RELOAD_ACTIONS.toConfigSection(), playerResolver);
-            case DISCARDED -> new PackAction(Settings.RECEIVE_DISCARDED_ACTIONS.toConfigSection(), playerResolver);
+            case DOWNLOADED -> Settings.RECEIVE_DOWNLOADED_ACTIONS;
+            case INVALID_URL -> Settings.RECEIVE_INVALID_URL_ACTIONS;
+            case FAILED_RELOAD -> Settings.RECEIVE_FAILED_RELOAD_ACTIONS;
+            case DISCARDED -> Settings.RECEIVE_DISCARDED_ACTIONS;
         };
+        var section = actions.toConfigSection();
+        if (section == null) return;
+        TagResolver playerResolver = AdventureUtils.tagResolver("player", player.getName());
+        PackAction packAction = new PackAction(section, playerResolver);
         SchedulerUtil.runForEntityLater(player, packAction.getDelay(), () -> {
             if (packAction.hasMessage())
                 sendMessage(player, packAction.getMessageType(), packAction.getMessageContent());

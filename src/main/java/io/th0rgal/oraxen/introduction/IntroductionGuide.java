@@ -5,13 +5,13 @@ import io.th0rgal.oraxen.configs.Message;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
 import io.th0rgal.oraxen.utils.logs.Logs;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -19,12 +19,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Sends the first-run introduction guide:
  *   - once to console on first successful enable, AND
  *   - once to the first eligible player who joins after that startup.
- *
- * Single source of truth for "first run" is {@link Settings#INTRODUCTION_CONSOLE_SENT}.
- * The "player guide pending" state is derived from "console message was sent during this
- * startup" rather than persisted to settings.yml — that avoids the bootstrap problem
- * where existing installs whose settings.yml is missing the new key would silently
- * never deliver the player message.
  */
 public class IntroductionGuide implements Listener {
 
@@ -53,8 +47,8 @@ public class IntroductionGuide implements Listener {
             return;
         }
 
-        boolean alreadySent = Boolean.TRUE.equals(Settings.INTRODUCTION_CONSOLE_SENT.toBool());
-        if (alreadySent) {
+        if (sentMarker(plugin.getDataFolder()).exists()
+                || plugin.getConfigsManager().getSettings().getBoolean("general.introduction.console-sent")) {
             HandlerList.unregisterAll(this);
             return;
         }
@@ -96,12 +90,13 @@ public class IntroductionGuide implements Listener {
         return player.hasPermission(PERMISSION);
     }
 
+    public static File sentMarker(File dataFolder) {
+        return new File(dataFolder, ".introduction-sent");
+    }
+
     private boolean persistConsoleSent() {
-        YamlConfiguration settings = plugin.getConfigsManager().getSettings();
-        settings.set(Settings.INTRODUCTION_CONSOLE_SENT.getPath(), true);
-        Settings.invalidateCache();
         try {
-            settings.save(plugin.getConfigsManager().getSettingsFile());
+            sentMarker(plugin.getDataFolder()).createNewFile();
             return true;
         } catch (IOException exception) {
             Logs.logWarning("Failed to save introduction guide state.");

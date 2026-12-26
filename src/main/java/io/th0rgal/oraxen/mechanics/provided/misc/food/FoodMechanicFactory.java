@@ -47,8 +47,8 @@ public class FoodMechanicFactory extends MechanicFactory {
         Mechanic mechanic = new FoodMechanic(this, itemMechanicConfiguration);
 
         if (VersionUtil.atOrAbove("1.20.5")) {
-            Logs.logWarning(mechanic.getItemID() + " is using deprecated Food-Mechanic...");
-            Logs.logWarning("It is heavily advised to swap to the new `food`-property on 1.20.5+ servers...");
+            Logs.logWarning("The item <blue>" + mechanic.getItemID() + "</blue> uses the deprecated food mechanic.");
+            Logs.logWarning("Use the new `food` property on 1.20.5+ servers.");
         }
 
         addToImplemented(mechanic);

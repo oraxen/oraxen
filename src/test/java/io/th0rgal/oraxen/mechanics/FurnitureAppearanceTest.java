@@ -232,8 +232,8 @@ class FurnitureAppearanceTest extends MechanicTestSupport {
             Map<String, ItemBuilder> renders = appearance.getRenderItems(Material.PAPER);
             ItemMeta base = visualMeta(renders.get("furniture/plant"), "furniture/plant");
             ItemMeta grown = visualMeta(renders.get("furniture/plant/grown"), "furniture/plant/grown");
-            customData.when(() -> CustomModelDataHelper.getCustomModelData(base)).thenReturn(4001);
-            customData.when(() -> CustomModelDataHelper.getCustomModelData(grown)).thenReturn(4002);
+            customData.when(() -> CustomModelDataHelper.getComponentData(base)).thenReturn(
+                    new CustomModelDataHelper.ComponentData(List.of(), List.of(4001f), List.of(), List.of()));
             customData.when(() -> CustomModelDataHelper.getComponentData(grown)).thenReturn(
                     new CustomModelDataHelper.ComponentData(List.of("grown"), List.of(4002f), List.of(), List.of()));
 
@@ -242,8 +242,7 @@ class FurnitureAppearanceTest extends MechanicTestSupport {
             customData.verify(() -> CustomModelDataHelper.setComponentData(target, List.of("grown"), List.of(4002f)));
             assertSame(clone, appearance.apply(original, null));
             verify(target).setItemModel(new NamespacedKey("oraxen", "furniture/plant"));
-            customData.verify(() -> CustomModelDataHelper.setCustomModelData(target, 4001));
-            customData.verify(() -> CustomModelDataHelper.setComponentData(target, List.of(), List.of()));
+            customData.verify(() -> CustomModelDataHelper.setComponentData(target, List.of(), List.of(4001f)));
             verify(clone, times(2)).setItemMeta(target);
             assertEquals(originalName, target.displayName());
             assertEquals(originalLore, target.lore());

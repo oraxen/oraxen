@@ -375,6 +375,10 @@ paper {
         description = "Bypasses protection-plugin checks performed by Oraxen"
         default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.FALSE
     }
+    permissions.create("oraxen.command.convert") {
+        description = "Allows converting offline plugin setups"
+        default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.OP
+    }
     permissions.create("oraxen.introduction") {
         description = "Allows the player to receive Oraxen's first-run introduction guide"
         default = net.minecrell.pluginyml.bukkit.BukkitPluginDescription.Permission.Default.OP

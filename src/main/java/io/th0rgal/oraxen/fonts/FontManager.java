@@ -91,9 +91,7 @@ public class FontManager {
         if (fontConfiguration.isConfigurationSection("fonts"))
             loadFonts(fontConfiguration.getConfigurationSection("fonts"));
 
-        Logs.logSuccess("Loaded " + (glyphMap.size() - referenceGlyphMap.size()) + " glyphs, " +
-                referenceGlyphMap.size() + " reference glyphs, " +
-                animatedGlyphMap.size() + " animated glyphs");
+        Logs.logSuccess("Loaded <blue>" + (glyphMap.size() - referenceGlyphMap.size()) + "</blue> glyphs, <blue>" + referenceGlyphMap.size() + "</blue> reference glyphs, <blue>" + animatedGlyphMap.size() + "</blue> animated glyphs");
     }
 
     public static GlyphBitMap getGlyphBitMap(String id) {
@@ -134,7 +132,7 @@ public class FontManager {
                     .forEach(character -> {
                         String existing = reverse.put(character, glyph.getName());
                         if (existing != null && !existing.equals(glyph.getName()))
-                            Logs.logWarning("Character '" + character + "' claimed by both '" + existing + "' and '" + glyph.getName() + "'");
+                            Logs.logWarning("Character '<blue>" + character + "</blue>' claimed by both '<blue>" + existing + "</blue>' and '<blue>" + glyph.getName() + "</blue>'");
                     });
         }
         for (final String placeholder : glyph.getPlaceholders())
@@ -170,7 +168,7 @@ public class FontManager {
         for (final String fontName : section.getKeys(false)) {
             final ConfigurationSection fontSection = section.getConfigurationSection(fontName);
             if (fontSection == null || fontSection.getString("file") == null) {
-                Logs.logWarning("Font " + fontName + " in font.yml has no file, skipping it");
+                Logs.logWarning("Font <blue>" + fontName + "</blue> in font.yml has no file, skipping it");
                 continue;
             }
             fonts.add(new Font(fontSection.getString("type"),
@@ -201,8 +199,7 @@ public class FontManager {
                 List<String> tempKeys = OraxenYaml.loadConfiguration(tempFile).getKeys(false).stream().toList();
                 List<String> requiredKeys = OraxenYaml.loadConfiguration(file).getKeys(false).stream().toList();
                 if (!new HashSet<>(requiredKeys).containsAll(tempKeys) && regenerateYaml(file))
-                    Logs.logWarning("glyphs/" + file.getName()
-                            + " was incorrect, renamed to .old and regenerated the default one");
+                    Logs.logWarning("glyphs/<blue>" + file.getName() + "</blue> was incorrect, renamed to .old and regenerated the default one");
             }
         } catch (IOException e) {
             regenerateYaml(file);
@@ -216,7 +213,7 @@ public class FontManager {
                 Files.move(file.toPath(), file.toPath().resolveSibling(file.getName() + ".old"),
                         StandardCopyOption.REPLACE_EXISTING);
             } catch (IOException e) {
-                Logs.logError("Failed to back up glyphs/" + file.getName() + " to " + file.getName() + ".old");
+                Logs.logError("Failed to back up glyphs/<blue>" + file.getName() + "</blue> to <blue>" + file.getName() + "</blue>.old");
                 Logs.debug(e);
                 return false;
             }

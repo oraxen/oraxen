@@ -75,7 +75,7 @@ class PackImportCompositionTest {
         merger.mergeUploadedPacks();
         String high = "#version 150\nuniform vec2 value;\nvoid main() {}";
         assertEquals(high, contents(merger.mergeWithHigherPriorityFiles(List.of(vfile(path, high)))).get(path));
-        logs.verify(() -> Logs.logWarning("Failed to merge core shader " + path + ". Keeping the higher priority file."));
+        logs.verify(() -> Logs.logWarning("Failed to merge core shader <blue>" + path + "</blue>. Keeping the higher priority file."));
     }
 
     @Test void shaderFailureKeepsWholeHigherPriorityProgramIncludingLinkedStages() throws Exception {
@@ -163,7 +163,7 @@ class PackImportCompositionTest {
         Map<String, String> files = contents(new PackMerger(tempDir.toFile()).mergeUploadedPacks());
 
         assertEquals("yes", json(files, "assets/test/lang/en_us.json").get("valid").getAsString());
-        logs.verify(() -> Logs.logError("Failed to import resource pack a-bad.zip"));
+        logs.verify(() -> Logs.logError("Failed to import resource pack <blue>a-bad.zip</blue>"));
     }
 
     @Test void normalizesDeeplyNestedPackRootsAndSkipsNonPackFiles() throws Exception {
@@ -384,7 +384,7 @@ class PackImportCompositionTest {
 
         Map<String, String> files = contents(new PackMerger(tempDir.toFile()).mergeUploadedPacks());
         assertEquals(equipment, files.get(path));
-        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '" + path + "' from 'a' replaced by 'b'."));
+        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '<blue>" + path + "</blue>' from '<blue>a</blue>' replaced by '<blue>b</blue>'."));
     }
 
     @Test void deduplicatesAtlasSourcesAndFontProvidersWithoutChangingPriority() throws Exception {
@@ -435,8 +435,8 @@ class PackImportCompositionTest {
         settings.set(Settings.DEBUG.getPath(), true);
         Settings.invalidateCache();
         assertEquals("high", contents(new PackMerger(tempDir.toFile()).mergeUploadedPacks()).get(texture));
-        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '" + texture + "' from 'a-low' replaced by 'b-high.zip'."));
-        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '" + model + "' from 'a-low' replaced by 'b-high.zip'."));
+        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '<blue>" + texture + "</blue>' from '<blue>a-low</blue>' replaced by '<blue>b-high.zip</blue>'."));
+        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '<blue>" + model + "</blue>' from '<blue>a-low</blue>' replaced by '<blue>b-high.zip</blue>'."));
         logs.verifyNoMoreInteractions();
     }
 
@@ -454,7 +454,7 @@ class PackImportCompositionTest {
         Map<String, String> files = contents(new PackMerger(tempDir.toFile()).mergeUploadedPacks());
         assertEquals("new", files.get(changed));
         assertEquals("high", files.get(filtered));
-        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '" + changed + "' from 'b/wrapper' replaced by 'c'."));
+        logs.verify(() -> Logs.logInfo("[Debug] Resource pack override '<blue>" + changed + "</blue>' from '<blue>b/wrapper</blue>' replaced by '<blue>c</blue>'."));
         logs.verifyNoMoreInteractions();
     }
 

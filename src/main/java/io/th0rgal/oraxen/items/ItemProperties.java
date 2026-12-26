@@ -72,13 +72,13 @@ public final class ItemProperties {
         Set<DamageCause> invulnerable = EnumSet.noneOf(DamageCause.class);
         for (Object entry : mergedSection.getList("invulnerable", List.of())) {
             if (!(entry instanceof String name)) {
-                Logs.logWarning("Invalid invulnerable damage cause for " + section.getName() + ": " + entry);
+                Logs.logWarning("The invulnerable damage cause <blue>" + entry + "</blue> for the item <blue>" + section.getName() + "</blue> is invalid.");
                 continue;
             }
             try {
                 invulnerable.add(DamageCause.valueOf(name.trim().toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException exception) {
-                Logs.logWarning("Invalid invulnerable damage cause for " + section.getName() + ": " + name);
+                Logs.logWarning("The invulnerable damage cause <blue>" + name + "</blue> for the item <blue>" + section.getName() + "</blue> is invalid.");
             }
         }
         item.setInvulnerable(invulnerable);
@@ -93,9 +93,9 @@ public final class ItemProperties {
             String colorName = mergedSection.getString("glowing", "").toLowerCase(Locale.ROOT);
             NamedTextColor glowing = NamedTextColor.NAMES.value(colorName);
             if (glowing == null)
-                Logs.logWarning("Glowing color " + colorName + " for " + section.getName() + " is invalid.");
+                Logs.logWarning("Glowing color <blue>" + colorName + "</blue> for <blue>" + section.getName() + "</blue> is invalid.");
             else if (!VersionUtil.atOrAbove("1.21.4"))
-                Logs.logWarning("The glowing option for item \"" + section.getName() + "\" requires Minecraft 1.21.4+");
+                Logs.logWarning("The glowing option for item \"<blue>" + section.getName() + "</blue>\" requires Minecraft 1.21.4+");
             else
                 oraxenMeta.setGlowing(glowing);
         }
@@ -103,7 +103,7 @@ public final class ItemProperties {
             try {
                 oraxenMeta.setCraftRemainder(ItemReference.parse(mergedSection.get("craft_remainder")));
             } catch (IllegalArgumentException exception) {
-                Logs.logWarning("Invalid craft_remainder for item \"" + section.getName() + "\": " + exception.getMessage());
+                Logs.logWarning("The craft_remainder for the item <blue>" + section.getName() + "</blue> is invalid because <blue>" + exception.getMessage() + "</blue>.");
             }
         }
         oraxenMeta.setExcludedFromInventory(mergedSection.getBoolean("excludeFromInventory", false));
@@ -145,7 +145,7 @@ public final class ItemProperties {
             }
         }
 
-        Logs.logWarning("Invalid item flag " + configuredName + " in item " + section.getName() + ", skipping.");
+        Logs.logWarning("Invalid item flag <blue>" + configuredName + "</blue> in item <blue>" + section.getName() + "</blue>, skipping.");
         return null;
     }
 
@@ -164,8 +164,7 @@ public final class ItemProperties {
             for (final Map<String, Object> serializedPotionEffect : potionEffects) {
                 final PotionEffectType effect = PotionUtils.getEffectType((String) serializedPotionEffect.getOrDefault("type", ""));
                 if (effect == null) {
-                    Logs.logWarning("Invalid potion effect type " + serializedPotionEffect.get("type")
-                            + " in item " + section.getName() + ", skipping.");
+                    Logs.logWarning("Invalid potion effect type <blue>" + serializedPotionEffect.get("type") + "</blue> in item <blue>" + section.getName() + "</blue>, skipping.");
                     continue;
                 }
                 final int duration = (int) serializedPotionEffect.getOrDefault("duration", 60);
@@ -178,10 +177,10 @@ public final class ItemProperties {
         }
         if (section.contains("PersistentData")) {
             if (!section.isList("PersistentData"))
-                Logs.logWarning("PersistentData in item " + section.getName() + " must be a list, skipping.");
+                Logs.logWarning("PersistentData in item <blue>" + section.getName() + "</blue> must be a list, skipping.");
             for (final Object entry : section.getList("PersistentData", List.of())) {
                 if (!addPersistentData(item, entry))
-                    Logs.logWarning("Invalid PersistentData entry " + entry + " in item " + section.getName() + ", skipping.");
+                    Logs.logWarning("Invalid PersistentData entry <blue>" + entry + "</blue> in item <blue>" + section.getName() + "</blue>, skipping.");
             }
         }
         parseAttributeModifiers(item, section);
@@ -192,12 +191,12 @@ public final class ItemProperties {
                 final int level = enchantSection.getInt(enchant, 1);
                 final NamespacedKey namespacedKey = NamespacedKey.fromString(enchant);
                 if (namespacedKey == null) {
-                    Logs.logWarning("Invalid enchantment key: " + enchant + " in item: " + section.getName());
+                    Logs.logWarning("The enchantment key <blue>" + enchant + "</blue> in the item <blue>" + section.getName() + "</blue> is invalid.");
                     continue;
                 }
                 final Enchantment enchantment = EnchantmentWrapper.getByKey(namespacedKey);
                 if (enchantment == null)
-                    Logs.logWarning("Enchantment not found for key: " + enchant + " in item: " + section.getName());
+                    Logs.logWarning("No enchantment was found for the key <blue>" + enchant + "</blue> in the item <blue>" + section.getName() + "</blue>.");
                 else
                     item.addEnchant(enchantment, level);
             }
@@ -229,7 +228,7 @@ public final class ItemProperties {
         final ConfigurationSection attrSection = OraxenYaml.getConfigurationSection(section, "AttributeModifiers");
         if (attrSection != null) {
             if (!VersionUtil.atOrAbove("1.20.5")) {
-                Logs.logWarning("Modern AttributeModifiers config format requires server 1.20.5+, skipping for item: " + section.getName());
+                Logs.logWarning("The modern AttributeModifiers config format requires server 1.20.5+, so the item <blue>" + section.getName() + "</blue> was skipped.");
                 return;
             }
             for (final String key : attrSection.getKeys(false)) {
@@ -238,11 +237,11 @@ public final class ItemProperties {
                 try {
                     final AttributeModifierEntry entry = AttributeModifierEntry.fromConfigSection(section.getName(), key, modifierSection);
                     if (entry != null) item.addAttributeEntry(entry);
-                    else Logs.logWarning("Invalid attribute modifier '" + key + "' in item: " + section.getName());
+                    else Logs.logWarning("The attribute modifier <blue>" + key + "</blue> in the item <blue>" + section.getName() + "</blue> is invalid.");
                 } catch (final NoClassDefFoundError | NoSuchMethodError linkageError) {
-                    Logs.logWarning("Modern attribute API unavailable for '" + key + "' in " + section.getName() + ", skipping");
+                    Logs.logWarning("Modern attribute API unavailable for '<blue>" + key + "</blue>' in <blue>" + section.getName() + "</blue>, skipping");
                 } catch (final Exception e) {
-                    Logs.logWarning("Error parsing AttributeModifier '" + key + "' in " + section.getName());
+                    Logs.logWarning("Error parsing AttributeModifier '<blue>" + key + "</blue>' in <blue>" + section.getName() + "</blue>");
                     Logs.debug(e);
                 }
             }
@@ -258,9 +257,9 @@ public final class ItemProperties {
                     final AttributeModifier attributeModifier = AttributeModifier.deserialize(attributeJson);
                     final Attribute attribute = AttributeWrapper.fromString((String) attributeJson.get("attribute"));
                     if (attribute != null) item.addAttributeModifiers(attribute, attributeModifier);
-                    else Logs.logWarning("Attribute not found for key: " + attributeJson.get("attribute") + " in item: " + section.getName());
+                    else Logs.logWarning("No attribute was found for the key <blue>" + attributeJson.get("attribute") + "</blue> in the item <blue>" + section.getName() + "</blue>.");
                 } catch (final Exception e) {
-                    Logs.logWarning("Error parsing AttributeModifiers in " + section.getName());
+                    Logs.logWarning("Error parsing AttributeModifiers in <blue>" + section.getName() + "</blue>");
                     Logs.debug(e);
                 }
             }
@@ -268,14 +267,19 @@ public final class ItemProperties {
     }
 
     public void applyAppearance(final ItemBuilder item) {
-        if (VersionUtil.atOrAbove("1.21.4")) {
+        if (ItemTemplate.isTemplate(section.getName())) return;
+        boolean modern = VersionUtil.atOrAbove("1.21.4");
+        if (modern) {
             if (AppearanceMode.isItemPropertiesEnabled()) applyItemModelComponent(item);
             if (AppearanceMode.isModelDataIdsEnabled()) applyModelDataIds(item);
-            if (AppearanceMode.isModelDataFloatEnabled()) {
-                applyModelDataFloat(item);
-                applyLegacyCustomModelData(item);
-            }
-        } else applyLegacyCustomModelData(item);
+            if (!AppearanceMode.isModelDataFloatEnabled()) return;
+        }
+        if (oraxenMeta.isExcludedFromPredicates()) return;
+        Integer customModelData = resolveCustomModelData();
+        if (customModelData == null) return;
+        if (modern) item.setCustomModelDataFloats(List.of(customModelData.floatValue()));
+        item.setCustomModelData(customModelData);
+        oraxenMeta.setCustomModelData(customModelData);
     }
 
     private void applyItemModelComponent(ItemBuilder item) {
@@ -291,24 +295,6 @@ public final class ItemProperties {
         item.setCustomModelDataStrings(List.of(new NamespacedKey(OraxenPlugin.get(), itemId).toString()));
     }
 
-    private void applyModelDataFloat(ItemBuilder item) {
-        if (oraxenMeta.isExcludedFromPredicates()) return;
-        final Integer customModelData = resolveCustomModelData();
-        if (customModelData != null) {
-            item.setCustomModelDataFloats(List.of((float) customModelData));
-            oraxenMeta.setCustomModelData(customModelData);
-        }
-    }
-
-    private void applyLegacyCustomModelData(ItemBuilder item) {
-        if (oraxenMeta.isExcludedFromPredicates()) return;
-        final Integer customModelData = resolveCustomModelData();
-        if (customModelData != null) {
-            item.setCustomModelData(customModelData);
-            oraxenMeta.setCustomModelData(customModelData);
-        }
-    }
-
     private Integer resolveCustomModelData() {
         final ModelData modelData = modelDatasById.get(section.getName());
         if (modelData != null)
@@ -317,16 +303,18 @@ public final class ItemProperties {
         if (!oraxenMeta.hasPackInfos())
             return null;
 
-        final Integer customModelData = ModelData.generateId(oraxenMeta.getModelName(), type);
-        if (migrator != null)
-            migrator.markConfigUpdated();
-
+        final Integer customModelData = ModelData.generateId(oraxenMeta.modelDataKey(section.getName()), type);
         if (!Settings.DISABLE_AUTOMATIC_MODEL_DATA.toBool()) {
-            Optional.ofNullable(section.getConfigurationSection("pack"))
-                    .ifPresent(packSection -> {
-                        packSection.set("custom_model_data", customModelData);
-                        OraxenYaml.invalidateKeyCache(packSection);
-                    });
+            ConfigurationSection pack = section.getConfigurationSection("pack");
+            if (pack == null && oraxenMeta.getItemDefinition() != null) {
+                pack = section.createSection("pack");
+                OraxenYaml.invalidateKeyCache(section);
+            }
+            if (pack != null) {
+                pack.set("custom_model_data", customModelData);
+                OraxenYaml.invalidateKeyCache(pack);
+                if (migrator != null) migrator.markConfigUpdated();
+            }
         }
         return customModelData;
     }

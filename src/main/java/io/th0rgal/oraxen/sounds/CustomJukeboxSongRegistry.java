@@ -66,8 +66,7 @@ public final class CustomJukeboxSongRegistry {
                 .toList();
         if (!supportsCustomJukeboxSongs()) {
             if (!jukeboxSounds.isEmpty())
-                Logs.logWarning("Custom jukebox songs require Paper 1.21.2 or newer. Skipping "
-                        + jukeboxSounds.size() + " custom jukebox song(s).");
+                Logs.logWarning("Custom jukebox songs require Paper 1.21.2 or newer. Skipping <blue>" + jukeboxSounds.size() + "</blue> custom jukebox song(s).");
             return;
         }
 
@@ -79,7 +78,7 @@ public final class CustomJukeboxSongRegistry {
             Ref ref = Ref.get();
             Object registry = ref.jukeboxSongRegistry();
             if (!ref.mappedRegistryClass().isInstance(registry)) {
-                Logs.logWarning("Could not hot reload custom jukebox songs: jukebox song registry is not mutable.");
+                Logs.logWarning("The jukebox song registry is not mutable, so custom jukebox songs could not be hot reloaded.");
                 return;
             }
 
@@ -123,13 +122,12 @@ public final class CustomJukeboxSongRegistry {
 
             rememberManagedSongIds(managedSongIds);
             if (injected > 0 || updated > 0 || removed > 0) {
-                Logs.logInfo("Hot reloaded " + injected + " new custom jukebox song(s), " + updated
-                        + " updated, " + removed + " removed, " + unchanged + " unchanged.");
+                Logs.logInfo("Hot reload added <blue>" + injected + "</blue> new custom jukebox song(s), updated <blue>" + updated + "</blue>, removed <blue>" + removed + "</blue>, and left <blue>" + unchanged + "</blue> unchanged.");
             } else {
-                Logs.logInfo("Custom jukebox songs already hot reloaded (" + unchanged + " unchanged).");
+                Logs.logInfo("All <blue>" + unchanged + "</blue> custom jukebox songs were already up to date.");
             }
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            Logs.logWarning("Failed to hot reload custom jukebox songs: " + exception.getMessage());
+            Logs.logWarning("Failed to hot reload custom jukebox songs because <blue>" + exception.getMessage() + "</blue>.");
             Logs.debug(exception);
         }
     }

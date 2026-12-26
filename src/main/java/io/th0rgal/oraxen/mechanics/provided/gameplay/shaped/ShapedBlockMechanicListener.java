@@ -301,8 +301,7 @@ public class ShapedBlockMechanicListener implements Listener {
         }
 
         if (Settings.DEBUG.toBool() && converted > 0) {
-            Logs.logInfo("[ShapedBlock] Converted " + converted + " waxed copper blocks in chunk " +
-                chunk.getX() + ", " + chunk.getZ());
+            Logs.logInfo("[ShapedBlock] Converted <blue>" + converted + "</blue> waxed copper blocks in chunk <blue>" + chunk.getX() + "</blue>, <blue>" + chunk.getZ() + "</blue>");
         }
     }
 
@@ -438,7 +437,7 @@ public class ShapedBlockMechanicListener implements Listener {
         consumeItem(player, item);
         shapedMechanic.runPlaceEvents(player);
         if (Settings.DEBUG.toBool()) {
-            Logs.logSuccess("[ShapedBlock] Placed " + itemId + " as " + shapedMechanic.getBlockType());
+            Logs.logSuccess("[ShapedBlock] Placed <blue>" + itemId + "</blue> as <blue>" + shapedMechanic.getBlockType() + "</blue>");
         }
     }
 

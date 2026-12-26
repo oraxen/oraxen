@@ -1,12 +1,11 @@
 package io.th0rgal.oraxen.utils.drops;
 
 import io.th0rgal.oraxen.api.OraxenItems;
-import io.th0rgal.oraxen.api.OraxenFurniture;
+import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureAppearance;
 import io.th0rgal.oraxen.mechanics.provided.gameplay.furniture.FurnitureMechanic;
 import io.th0rgal.oraxen.mechanics.provided.misc.itemtype.ItemTypeMechanic;
 import io.th0rgal.oraxen.mechanics.provided.misc.itemtype.ItemTypeMechanicFactory;
 import io.th0rgal.oraxen.utils.BlockHelpers;
-import io.th0rgal.oraxen.utils.ItemUtils;
 import io.th0rgal.oraxen.utils.logs.Logs;
 import io.th0rgal.oraxen.utils.wrappers.EnchantmentWrapper;
 import org.bukkit.Location;
@@ -49,7 +48,7 @@ public class Drop {
                     .max()
                     .orElse(0.0D);
             double maxFortuneMultiplier = MAX_DROP_LEVEL_FORTUNE_MULTIPLIER * (1.0D + maxLootFortuneBonus * 3.0D);
-            Logs.logWarning("Drop config for " + sourceID + " uses both drop-level fortune and loot-level fortune; both bonuses will apply. With Fortune III this can multiply a loot amount by up to " + maxFortuneMultiplier + "x.");
+            Logs.logWarning("Drop config for <blue>" + sourceID + "</blue> uses both drop-level fortune and loot-level fortune; both bonuses will apply. With Fortune III this can multiply a loot amount by up to <blue>" + maxFortuneMultiplier + "</blue>x.");
         }
         return new Drop(toolTypes, loots, dropSection.getBoolean("silktouch"),
                 fortune, sourceID,
@@ -178,17 +177,7 @@ public class Drop {
 
         ItemStack baseItem = OraxenItems.getItemById(sourceID).build();
         Location location = baseEntity.getLocation().toBlockLocation();
-        ItemStack placedItem = FurnitureMechanic.getFurnitureItem(baseEntity);
-        ItemStack furnitureItem = sourceID.equals(OraxenItems.getIdByItem(placedItem)) ? placedItem : baseItem;
-        FurnitureMechanic mechanic = OraxenFurniture.getFurnitureMechanic(baseEntity);
-        boolean placementModel = furnitureItem == placedItem && mechanic != null && mechanic.getPlacementModel(baseEntity) != null;
-        ItemUtils.editItemMeta(furnitureItem, (itemMeta) -> {
-            ItemMeta baseMeta = baseItem.getItemMeta();
-            // Clear the placement's empty custom name too, so it cannot hide the item name.
-            if (baseMeta != null)
-                ItemUtils.setDisplayName(itemMeta, ItemUtils.getDisplayName(baseMeta));
-            if (placementModel) itemMeta.setItemModel(baseMeta != null && baseMeta.hasItemModel() ? baseMeta.getItemModel() : null);
-        });
+        ItemStack furnitureItem = FurnitureMechanic.getDropItem(baseEntity, sourceID, baseItem);
 
         if (!canDrop(itemInHand) || !location.isWorldLoaded()) return;
         assert location.getWorld() != null;

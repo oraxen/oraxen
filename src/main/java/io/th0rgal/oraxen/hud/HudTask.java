@@ -41,13 +41,13 @@ public class HudTask implements Runnable {
 
         if (hud == null) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] No HUD found for player " + player.getName());
+                Logs.logWarning("[HUD] No HUD found for player <blue>" + player.getName() + "</blue>");
             }
             return;
         }
         if (manager.getHudID(hud) == null) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] HUD ID is null for player " + player.getName());
+                Logs.logWarning("[HUD] HUD ID is null for player <blue>" + player.getName() + "</blue>");
             }
             return;
         }
@@ -59,7 +59,7 @@ public class HudTask implements Runnable {
         }
         if (!hud.hasPermission(player)) {
             if (Settings.DEBUG.toBool()) {
-                Logs.logWarning("[HUD] Player " + player.getName() + " doesn't have permission: " + hud.getPerm());
+                Logs.logWarning("The player <blue>" + player.getName() + "</blue> does not have the permission <blue>" + hud.getPerm() + "</blue>.");
             }
             return;
         }

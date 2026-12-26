@@ -104,8 +104,7 @@ public final class PackObfuscator {
             }
 
             if (logSummary) {
-                Logs.logInfo("Obfuscated resource pack keys: " + modelKeys.size() + " models, "
-                        + textureKeys.size() + " textures, " + soundKeys.size() + " sounds");
+                Logs.logInfo("Resource pack keys were obfuscated for <blue>" + modelKeys.size() + "</blue> models, <blue>" + textureKeys.size() + "</blue> textures, and <blue>" + soundKeys.size() + "</blue> sounds.");
             }
         }
 

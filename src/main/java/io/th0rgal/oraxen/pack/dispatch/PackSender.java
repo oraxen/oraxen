@@ -1,6 +1,7 @@
 package io.th0rgal.oraxen.pack.dispatch;
 
 import io.th0rgal.oraxen.OraxenPlugin;
+import io.th0rgal.oraxen.configs.MessageStyle;
 import io.th0rgal.oraxen.configs.Settings;
 import io.th0rgal.oraxen.utils.AdventureUtils;
 import io.th0rgal.oraxen.utils.SchedulerUtil;
@@ -164,7 +165,14 @@ public abstract class PackSender implements Listener {
     }
 
     private static Component prompt() {
-        return AdventureUtils.MINI_MESSAGE.deserialize(Settings.SEND_PACK_PROMPT.toString());
+        String prompt = Settings.SEND_PACK_PROMPT.toString();
+        String path = Settings.SEND_PACK_PROMPT.getPath();
+        boolean currentDefault = OraxenPlugin.get().getConfigsManager().isDefaultSetting(path, prompt);
+        boolean legacyDefault = !currentDefault
+                && OraxenPlugin.get().getConfigsManager().isDefaultSetting(path, prompt + ".");
+        if (!currentDefault && !legacyDefault) return AdventureUtils.MINI_MESSAGE.deserialize(prompt);
+        String content = legacyDefault ? prompt + "." : prompt;
+        return MessageStyle.parse(content.replace("<#fa4943>", "<info>"));
     }
 
     private static ResourcePackRequest createResourcePackRequest(SendablePack pack, @Nullable ResourcePackCallback callback) {
@@ -227,7 +235,7 @@ public abstract class PackSender implements Listener {
             }
         }
 
-        Logs.logWarning("Invalid " + setting.getPath() + " '" + value + "'. Falling back to " + fallbackMillis / 1000L + "s.");
+        Logs.logWarning("Invalid <blue>" + setting.getPath() + "</blue> '<blue>" + value + "</blue>'. Falling back to <blue>" + fallbackMillis / 1000L + "</blue>s.");
         return fallbackMillis;
     }
 
@@ -268,7 +276,7 @@ public abstract class PackSender implements Listener {
             case "PRE-JOIN", "PREJOIN" -> DispatchMode.PRE_JOIN;
             case "JOIN" -> DispatchMode.JOIN;
             default -> {
-                Logs.logWarning("Invalid pack.dispatch.mode '" + mode + "'. Falling back to JOIN.");
+                Logs.logWarning("Invalid pack.dispatch.mode '<blue>" + mode + "</blue>'. Falling back to JOIN.");
                 yield DispatchMode.JOIN;
             }
         };

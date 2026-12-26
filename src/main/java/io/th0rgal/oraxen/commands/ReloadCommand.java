@@ -24,6 +24,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.PlayerInventory;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.UncheckedIOException;
+
 public class ReloadCommand {
 
     private static final String PACK_RELOAD = "pack";
@@ -74,11 +76,14 @@ public class ReloadCommand {
     }
 
     public static void reloadHud(@Nullable CommandSender sender) {
-        sendReloadMessage(sender, HUD_RELOAD);
-        OraxenPlugin.get().reloadConfigs();
+        if (loadConfigs(sender)) refreshHud(sender);
+    }
+
+    private static void refreshHud(@Nullable CommandSender sender) {
         HudManager hudManager = new HudManager(OraxenPlugin.get().getConfigsManager());
         OraxenPlugin.get().setHudManager(hudManager);
         hudManager.registerTask();
+        sendReloadMessage(sender, HUD_RELOAD);
     }
 
     public static void reloadRecipes(@Nullable CommandSender sender) {
@@ -86,8 +91,8 @@ public class ReloadCommand {
     }
 
     public static void reloadConfigs(@Nullable CommandSender sender) {
+        if (!loadConfigs(sender)) return;
         sendReloadMessage(sender, CONFIGS_RELOAD);
-        OraxenPlugin.get().reloadConfigs();
         reloadCustomPaintings(sender);
         reloadCustomJukeboxSongs(sender);
         if (OraxenPlugin.get().getStudioSyncService() != null) {
@@ -96,20 +101,33 @@ public class ReloadCommand {
     }
 
     public static void reloadMessages(@Nullable CommandSender sender) {
-        sendReloadMessage(sender, MESSAGES_RELOAD);
-        OraxenPlugin.get().reloadConfigs();
+        if (loadConfigs(sender)) sendReloadMessage(sender, MESSAGES_RELOAD);
+    }
+
+    private static boolean loadConfigs(@Nullable CommandSender sender) {
+        try {
+            OraxenPlugin.get().reloadConfigs();
+            return true;
+        } catch (UncheckedIOException exception) {
+            Logs.logError("Could not load settings.yml. Keeping the previous configuration.");
+            Logs.debug(exception.getCause());
+            if (sender instanceof Player)
+                AdventureUtils.sendMessage(sender, AdventureUtils.MINI_MESSAGE.deserialize(
+                        "<prefix><red>Reload failed. Check settings.yml and try again."));
+            return false;
+        }
     }
 
     public static void reloadPaintings(@Nullable CommandSender sender) {
-        if (!VersionUtil.isFoliaServer()) sendReloadMessage(sender, PAINTINGS_RELOAD);
-        OraxenPlugin.get().reloadConfigs();
+        if (!loadConfigs(sender)) return;
         reloadCustomPaintings(sender);
+        if (!VersionUtil.isFoliaServer()) sendReloadMessage(sender, PAINTINGS_RELOAD);
     }
 
     public static void reloadDiscs(@Nullable CommandSender sender) {
-        if (!VersionUtil.isFoliaServer()) sendReloadMessage(sender, DISCS_RELOAD);
-        OraxenPlugin.get().reloadConfigs();
+        if (!loadConfigs(sender)) return;
         reloadCustomJukeboxSongs(sender);
+        if (!VersionUtil.isFoliaServer()) sendReloadMessage(sender, DISCS_RELOAD);
     }
 
     // Region threads read the painting and jukebox song registries without locks, so Folia only registers them at startup.
@@ -157,15 +175,21 @@ public class ReloadCommand {
             case "PAINTINGS" -> reloadPaintings(sender);
             case "DISCS" -> reloadDiscs(sender);
             default -> {
+                // Read once before tearing down mechanics so a failed reload leaves them running.
+                if (!loadConfigs(sender)) return;
+                sendReloadMessage(sender, MESSAGES_RELOAD);
+                reloadCustomPaintings(sender);
+                reloadCustomJukeboxSongs(sender);
+                if (!VersionUtil.isFoliaServer()) {
+                    sendReloadMessage(sender, PAINTINGS_RELOAD);
+                    sendReloadMessage(sender, DISCS_RELOAD);
+                }
                 MechanicsManager.unloadListeners();
                 MechanicsManager.unregisterTasks();
-                reloadMessages(sender);
-                reloadPaintings(sender);
-                reloadDiscs(sender);
                 MechanicsManager.registerNativeMechanics();
                 reloadItems(sender);
                 reloadPack(sender);
-                reloadHud(sender);
+                refreshHud(sender);
                 reloadRecipes(sender);
             }
         }

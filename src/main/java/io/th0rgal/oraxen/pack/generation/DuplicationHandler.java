@@ -108,7 +108,7 @@ public class DuplicationHandler {
         if (duplicatesOnly.isEmpty())
             return;
 
-        Logs.logSuccess("Attempting to merge " + duplicatesOnly.size() + " duplicate vanilla item definition files");
+        Logs.logSuccess("Attempting to merge <blue>" + duplicatesOnly.size() + "</blue> duplicate vanilla item definition files");
 
         for (Map.Entry<String, List<VirtualFile>> entry : duplicatesOnly.entrySet()) {
             List<VirtualFile> duplicates = entry.getValue();
@@ -133,7 +133,7 @@ public class DuplicationHandler {
             // Replace duplicates with merged file
             output.removeAll(duplicates);
             output.add(merged);
-            Logs.logSuccess("Merged " + duplicates.size() + " item definitions into " + merged.getPath());
+            Logs.logSuccess("Merged <blue>" + duplicates.size() + "</blue> item definitions into <blue>" + merged.getPath() + "</blue>");
         }
     }
 
@@ -181,7 +181,7 @@ public class DuplicationHandler {
                 JsonObject predicate = override.getAsJsonObject().getAsJsonObject("predicate");
                 if (predicate.has("custom_model_data") && predicate.keySet().stream().anyMatch(key ->
                         !Set.of("custom_model_data", "damage", "pull", "pulling", "blocking", "cast").contains(key)))
-                    Logs.logWarning("Cannot convert legacy item rule for " + itemName + " with predicates " + predicate.keySet());
+                    Logs.logWarning("Cannot convert legacy item rule for <blue>" + itemName + "</blue> with predicates <blue>" + predicate.keySet() + "</blue>");
             }
             JsonObject itemDef = ItemModelMerger.convertLegacy(legacyJson, itemName);
             if (itemDef == null)
@@ -195,7 +195,7 @@ public class DuplicationHandler {
             newDefinitions.add(newDef);
 
 
-            Logs.logSuccess("Converted legacy predicates for " + itemName + " to modern item definition");
+            Logs.logSuccess("Converted legacy predicates for <blue>" + itemName + "</blue> to modern item definition");
         }
 
         output.addAll(newDefinitions);
@@ -227,7 +227,7 @@ public class DuplicationHandler {
         );
 
         if (!finalFontsToMerge.isEmpty()) {
-            Logs.logWarning("Attempting to merge imported font files...");
+            Logs.logWarning("Oraxen is attempting to merge the imported font files.");
             for (List<VirtualFile> duplicates : finalFontsToMerge.values()) {
                 JsonObject mainFont = new JsonObject();
                 JsonArray mainFontArray = getFontProviders(duplicates);
@@ -244,13 +244,12 @@ public class DuplicationHandler {
                 // Replace the original duplicate files.
                 output.removeAll(duplicates);
                 output.add(newFont);
-                Logs.logSuccess(
-                        "Merged " + duplicates.size() + " duplicate font files into a final " + newFont.getPath());
+                Logs.logSuccess("Merged <blue>" + duplicates.size() + "</blue> duplicate font files into a final <blue>" + newFont.getPath() + "</blue>");
             }
             Logs.logWarning("The imported font files have not been deleted.");
             Logs.logWarning("If anything seems wrong, there might be conflicting unicodes assigned.");
         } else if (Settings.DEBUG.toBool())
-            Logs.logInfo("No duplicate font files found!");
+            Logs.logInfo("No duplicate font files found.");
     }
 
     private static JsonArray getFontProviders(List<VirtualFile> duplicates) {
@@ -283,7 +282,7 @@ public class DuplicationHandler {
         try {
             tryOpenEntry(out, entry);
         } catch (IOException exception) {
-            Logs.logError("Failed to open zip entry " + entry.getName());
+            Logs.logError("Failed to open zip entry <blue>" + entry.getName() + "</blue>");
             Logs.debug(exception);
         }
     }
@@ -294,7 +293,7 @@ public class DuplicationHandler {
             return true;
         } catch (java.util.zip.ZipException exception) {
             if (exception.getMessage() != null && exception.getMessage().startsWith("duplicate entry:")) {
-                Logs.logWarning("Skipping duplicate zip entry " + entry.getName());
+                Logs.logWarning("Skipping duplicate zip entry <blue>" + entry.getName() + "</blue>");
                 migrateRejectedLocalDuplicate(entry.getName());
                 return false;
             }
@@ -312,7 +311,7 @@ public class DuplicationHandler {
         try {
             migrateLocalDuplicate(source, () -> attemptToMigrateDuplicate(name));
         } catch (IOException | RuntimeException exception) {
-            Logs.logWarning("Failed to migrate duplicate local resource " + name);
+            Logs.logWarning("Failed to migrate duplicate local resource <blue>" + name + "</blue>");
             Logs.debug(exception);
         }
     }
@@ -338,8 +337,7 @@ public class DuplicationHandler {
         } else if (name.startsWith("assets/minecraft/shaders/core/rendertype_text")
                 && Settings.HIDE_SCOREBOARD_NUMBERS.toBool()) {
             Logs.logWarning("You are importing another copy of a shader file used to hide scoreboard numbers");
-            Logs.logWarning("Either disable <#22b14c>" + Settings.HIDE_SCOREBOARD_NUMBERS.getPath()
-                    + "</#22b14c> in settings.yml or delete this file");
+            Logs.logWarning("Either disable <accent><blue>" + Settings.HIDE_SCOREBOARD_NUMBERS.getPath() + "</blue></accent> in settings.yml or delete this file.");
             return false;
         } else if (name.startsWith("assets/minecraft/shaders/core/rendertype")) {
             Logs.logWarning("Failed to migrate duplicate file-entry, file is a shader file");
@@ -366,8 +364,7 @@ public class DuplicationHandler {
         String materialName = FilenameUtils.getBaseName(name).toUpperCase();
         Material material = Material.getMaterial(materialName);
         if (material == null) {
-            Logs.logWarning(
-                    "Failed to migrate duplicate file-entry, could not find a matching material for " + materialName);
+            Logs.logWarning("Failed to migrate duplicate file-entry, could not find a matching material for <blue>" + materialName + "</blue>");
             return false;
         }
 
@@ -378,8 +375,7 @@ public class DuplicationHandler {
 
         YamlConfiguration migratedYaml = loadMigrateItemYaml(material);
         if (migratedYaml == null) {
-            Logs.logWarning("Failed to migrate duplicate file-entry, failed to load "
-                    + getDuplicateItemFile(material).getPath());
+            Logs.logWarning("Failed to migrate duplicate file-entry, failed to load <blue>" + getDuplicateItemFile(material).getPath() + "</blue>");
             return false;
         }
 
@@ -571,7 +567,7 @@ public class DuplicationHandler {
             for (String soundKey : sounds.keySet()) {
                 String id = namespace.equals("minecraft") ? soundKey : namespace + ":" + soundKey;
                 if (containsSoundId(configuredIds, id)) {
-                    Logs.logWarning("Sound " + id + " is already defined in sounds.yml, skipping");
+                    Logs.logWarning("Sound <blue>" + id + "</blue> is already defined in sounds.yml, skipping");
                     continue;
                 }
 
